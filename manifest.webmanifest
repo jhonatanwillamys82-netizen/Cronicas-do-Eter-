@@ -1,0 +1,10 @@
+{
+  "name": "Mundo dos 7 — Simulador de Combate",
+  "short_name": "Mundo dos 7",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101219",
+  "theme_color": "#171923",
+  "description": "Simulador de combate do RPG Mundo dos 7",
+  "icons": []
+}
