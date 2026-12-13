@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v21-stability';
+const CACHE = 'm7-combat-v22-extras';
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {

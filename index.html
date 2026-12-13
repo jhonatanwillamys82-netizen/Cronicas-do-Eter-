@@ -765,6 +765,19 @@ footer {
 #diceFace.rolling{animation:diceTumble .16s linear infinite}
 @keyframes diceTumble{0%{transform:rotate(0deg) scale(1)}25%{transform:rotate(9deg) scale(.94)}50%{transform:rotate(0deg) scale(1.04)}75%{transform:rotate(-9deg) scale(.96)}100%{transform:rotate(0deg) scale(1)}}
 @media(max-width:480px){#diceLauncher{right:10px;bottom:12px}#dicePanel{right:10px;bottom:68px}}
+.dice-3d{width:100px;height:100px;margin:12px auto;perspective:420px}
+.dice-3d-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.dice-3d-inner.rolling{animation:diceSpin3d .12s linear infinite}
+@keyframes diceSpin3d{0%{transform:rotateX(0) rotateY(0)}100%{transform:rotateX(360deg) rotateY(280deg)}}
+.dice-face3d{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:28px;border:2px solid var(--gold);background:linear-gradient(145deg,var(--panel2),var(--panel));color:var(--text);box-shadow:inset 0 0 12px #0004}
+.dshape-cube .dice-face3d{border-radius:12px}
+.dshape-tetra .dice-face3d{clip-path:polygon(50% 0%,0% 100%,100% 100%);border-radius:0}
+.dshape-octa .dice-face3d{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}
+.dshape-ico .dice-face3d{clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%);border-radius:4px}
+.dshape-pent .dice-face3d{clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%)}
+.dshape-round .dice-face3d{border-radius:50%}
+.audio-settings{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+
 
 </style>
 </head>
@@ -777,7 +790,13 @@ footer {
   </div>
   <div class="tiny muted" style="margin:8px 0">Escolha um dado e toque nele para rolar.</div>
   <div class="dice-choice-grid" id="diceChoices"></div>
-  <div id="diceFace" role="button" tabindex="0" aria-label="Rolar dado">D6</div>
+  <div class="audio-settings" style="margin:6px 0">
+    <label class="check-label"><input type="checkbox" id="sfxEnabled"> Sons</label>
+    <label>Vol <input type="range" id="sfxVolume" min="0" max="100" value="50" style="width:90px"></label>
+  </div>
+  <div id="diceFaceWrap" class="dice-3d dshape-cube" role="button" tabindex="0" aria-label="Rolar dado">
+    <div id="diceFaceInner" class="dice-3d-inner"><div class="dice-face3d" id="diceFace">D6</div></div>
+  </div>
   <div class="tiny muted" id="diceResult" style="text-align:center">Toque no dado para começar</div>
   <button type="button" id="rollDiceBtn" style="width:100%;margin-top:10px">Rolar dado</button>
 </div>
@@ -1074,6 +1093,13 @@ function ensureBaseStats(u) {
       ignoreDefense: !!s.ignoreDefense,
       ignoreDefenseMode: (s.ignoreDefenseMode === 'fixed') ? 'fixed' : 'all',
       ignoreDefenseValue: Math.max(0, Math.floor(Number(s.ignoreDefenseValue) || 0)),
+      attrModOn: !!s.attrModOn,
+      attrModSign: Number(s.attrModSign) < 0 ? -1 : 1,
+      attrModStat: ['str','magic','def'].includes(s.attrModStat) ? s.attrModStat : 'str',
+      attrModAmount: Math.max(0, Math.floor(Number(s.attrModAmount) || 0)),
+      attrModTarget: s.attrModTarget === 'self' ? 'self' : 'target',
+      attrModDurationType: s.attrModDurationType === 'perm' ? 'perm' : 'temp',
+      attrModTurns: Math.max(1, Math.floor(Number(s.attrModTurns) || 1)),
       cooldownLeft: Number(s.cooldownLeft) || 0,
       effectName: String(s.effectName || '').trim(),
       effectDesc: String(s.effectDesc || ''),
@@ -1103,6 +1129,12 @@ function ensureBaseStats(u) {
   if (u.regenMana === undefined || u.regenMana === null) u.regenMana = 0;
   u.regenHp = Number(u.regenHp) || 0;
   u.regenMana = Number(u.regenMana) || 0;
+  // Turnos extras: turnSlots = total de ações por ciclo (mín. 1); turnsLeft = restantes no ciclo atual
+  if (u.turnSlots === undefined || u.turnSlots === null) u.turnSlots = 1;
+  u.turnSlots = Math.max(1, Math.floor(Number(u.turnSlots) || 1));
+  if (u.turnsLeft === undefined || u.turnsLeft === null) u.turnsLeft = u.turnSlots;
+  u.turnsLeft = Math.max(0, Math.floor(Number(u.turnsLeft) || 0));
+  if (u.turnsLeft > u.turnSlots) u.turnsLeft = u.turnSlots;
 }
 
 state.units.forEach(ensureBaseStats);
@@ -1434,9 +1466,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
 
+const VISUAL_LOG_LIMIT = 80; // histórico visual — não afeta snapshots de desfazer
 function addLog(msg) {
   state.log.unshift(`[Rodada ${state.round}] ${msg}`);
-  state.log = state.log.slice(0, 250);
+  // Limpeza silenciosa dos registros mais antigos (mantém os mais recentes)
+  if (state.log.length > VISUAL_LOG_LIMIT) {
+    state.log = state.log.slice(0, VISUAL_LOG_LIMIT);
+  }
 }
 
 function clamp(u) {
@@ -1492,7 +1528,12 @@ function render() {
         <div class="stat">Defesa<br><b>${effectiveStats(u).def}</b></div>
       </div>
       ${turnLineHtml(u)}
-      <div style="margin-top:5px">${(u.effects || []).map(e => `<span class="tag effect-tag" title="${esc(e.desc || '')}">${esc(e.name)} (${e.turns}t)</span>`).join('')}</div>
+      ${(Number(u.turnSlots) || 1) > 1 ? `<div class="tiny muted" style="margin-top:3px">Turnos: ${Number(u.turnsLeft) || 0}/${Number(u.turnSlots) || 1} neste ciclo</div>` : ''}
+      <div style="margin-top:5px">${(u.effects || []).map(e => {
+        const mod = e.attrMod ? ` ${e.attrMod.sign > 0 ? '+' : '−'}${e.attrMod.amount} ${e.attrMod.stat}` : '';
+        const dur = e.permanent ? '∞' : `${e.turns}t`;
+        return `<span class="tag effect-tag" title="${esc(e.desc || '')}">${esc(e.name)}${mod} (${dur})</span>`;
+      }).join('')}</div>
       ${collapsed ? '' : `
       <div class="unit-details-extra">
         ${fxDetailsHtml}
@@ -1553,6 +1594,14 @@ function effectiveStats(u) {
       if (!id) return;
       const item = (u.inventory || []).find(x => x.id === id);
       if (item && item.bonus) ['str','magic','def'].forEach(k => out[k] += Number(item.bonus[k])||0);
+    });
+    // Modificações de atributo por habilidades (efeitos)
+    (u.effects || []).forEach(e => {
+      if (!e || !e.attrMod) return;
+      const st = e.attrMod.stat;
+      if (st !== 'str' && st !== 'magic' && st !== 'def') return;
+      const delta = (Number(e.attrMod.sign) < 0 ? -1 : 1) * Math.max(0, Number(e.attrMod.amount) || 0);
+      out[st] += delta;
     });
   } catch (e) {}
   return out;
@@ -2052,6 +2101,11 @@ function openUnit(index = null) {
         <label>Mana regenerada por turno<input name="regenMana" type="number" min="0" value="${u.regenMana ?? 0}"></label>
       </div>
       <div class="tiny muted">A regeneração é aplicada automaticamente no início do turno deste participante.</div>
+      <div class="grid2" style="margin-top:6px">
+        <label>Turnos por ciclo<input name="turnSlots" type="number" min="1" step="1" value="${Math.max(1, Number(u.turnSlots) || 1)}"></label>
+        <label>Turnos restantes agora<input name="turnsLeft" type="number" min="0" step="1" value="${Math.max(0, Number(u.turnsLeft) ?? Math.max(1, Number(u.turnSlots) || 1))}"></label>
+      </div>
+      <div class="tiny muted">Turnos por ciclo: quantas vezes este participante age antes de passar ao próximo (ex.: 2 = age duas vezes seguidas). Pode alterar durante a batalha.</div>
 
       ${!isNew ? `
         <div class="notice">
@@ -2130,6 +2184,13 @@ function openUnit(index = null) {
         ignoreDefense: !!el.querySelector('[data-s=ignoreDefense]')?.checked,
         ignoreDefenseMode: el.querySelector('[data-s=ignoreDefenseMode]')?.value || 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(el.querySelector('[data-s=ignoreDefenseValue]')?.value) || 0)),
+        attrModOn: !!el.querySelector('[data-s=attrModOn]')?.checked,
+        attrModSign: (el.querySelector('[data-s=attrModSign]')?.value === '-1') ? -1 : 1,
+        attrModStat: ['str','magic','def'].includes(el.querySelector('[data-s=attrModStat]')?.value) ? el.querySelector('[data-s=attrModStat]').value : 'str',
+        attrModAmount: Math.max(0, Math.floor(Number(el.querySelector('[data-s=attrModAmount]')?.value) || 0)),
+        attrModTarget: el.querySelector('[data-s=attrModTarget]')?.value === 'self' ? 'self' : 'target',
+        attrModDurationType: el.querySelector('[data-s=attrModDurationType]')?.value === 'perm' ? 'perm' : 'temp',
+        attrModTurns: Math.max(1, Math.floor(Number(el.querySelector('[data-s=attrModTurns]')?.value) || 1)),
         effectName: (el.querySelector('[data-s=effectName]')?.value || '').trim(),
         effectDesc: (el.querySelector('[data-s=effectDesc]')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(+(el.querySelector('[data-s=effectTurns]')?.value) || 1)),
@@ -2164,6 +2225,8 @@ function openUnit(index = null) {
       def: newDef,
       regenHp: Math.max(0, +d.regenHp || 0),
       regenMana: Math.max(0, +d.regenMana || 0),
+      turnSlots: Math.max(1, Math.floor(+d.turnSlots || 1)),
+      turnsLeft: Math.max(0, Math.floor(d.turnsLeft !== undefined && d.turnsLeft !== '' ? +d.turnsLeft : (+d.turnSlots || 1))),
       baseStats,
       effects: Array.isArray(u.effects) ? u.effects : [],
       skills: skillData
@@ -2243,6 +2306,42 @@ function skillEditor(s, i) {
           <label>Valor fixo<input data-s="ignoreDefenseValue" type="number" min="0" step="1" value="${Math.max(0, Number(s.ignoreDefenseValue) || 0)}"></label>
         </div>
         <div class="tiny muted">O valor fixo é ignorado separadamente na Defesa de cada alvo. A Defesa considerada nunca fica abaixo de zero.</div>
+      </div>
+      <div style="margin-top:8px">
+        <div class="tiny" style="margin-bottom:4px">MODIFICAR ATRIBUTO (OPCIONAL):</div>
+        <label class="check-label"><input data-s="attrModOn" type="checkbox" ${s.attrModOn ? 'checked' : ''}> Aplicar modificação de atributo ao acertar</label>
+        <div class="grid3" style="margin-top:6px">
+          <label>Operação
+            <select data-s="attrModSign">
+              <option value="1" ${(Number(s.attrModSign) || 1) > 0 ? 'selected' : ''}>Somar (+)</option>
+              <option value="-1" ${(Number(s.attrModSign) || 1) < 0 ? 'selected' : ''}>Subtrair (−)</option>
+            </select>
+          </label>
+          <label>Atributo
+            <select data-s="attrModStat">
+              <option value="str" ${(s.attrModStat || 'str') === 'str' ? 'selected' : ''}>Força</option>
+              <option value="magic" ${s.attrModStat === 'magic' ? 'selected' : ''}>Magia</option>
+              <option value="def" ${s.attrModStat === 'def' ? 'selected' : ''}>Defesa</option>
+            </select>
+          </label>
+          <label>Quantidade<input data-s="attrModAmount" type="number" min="0" step="1" value="${Math.max(0, Number(s.attrModAmount) || 0)}"></label>
+        </div>
+        <div class="grid2" style="margin-top:6px">
+          <label>Alvo da modificação
+            <select data-s="attrModTarget">
+              <option value="self" ${(s.attrModTarget || 'target') === 'self' ? 'selected' : ''}>Quem usa a habilidade</option>
+              <option value="target" ${(s.attrModTarget || 'target') === 'target' ? 'selected' : ''}>Alvo atingido</option>
+            </select>
+          </label>
+          <label>Duração
+            <select data-s="attrModDurationType">
+              <option value="temp" ${s.attrModDurationType !== 'perm' ? 'selected' : ''}>Temporária (turnos)</option>
+              <option value="perm" ${s.attrModDurationType === 'perm' ? 'selected' : ''}>Permanente</option>
+            </select>
+          </label>
+        </div>
+        <label style="margin-top:4px">Turnos (se temporária)<input data-s="attrModTurns" type="number" min="1" step="1" value="${Math.max(1, Number(s.attrModTurns) || 1)}"></label>
+        <div class="tiny muted">Modificações temporárias não alteram os atributos-base. Permanentes também ficam como efeito removível manualmente.</div>
       </div>
       <div style="margin-top:8px">
         <div class="tiny" style="margin-bottom:4px">RECUPERAÇÃO (OPCIONAL — PODE COMBINAR COM DANO):</div>
@@ -2424,7 +2523,14 @@ function startAttack(isSkill) {
         effectTurns: Math.max(1, Math.floor(Number(sk.effectTurns) || 1)),
         ignoreDefense: !!sk.ignoreDefense,
         ignoreDefenseMode: (sk.ignoreDefenseMode === 'fixed') ? 'fixed' : 'all',
-        ignoreDefenseValue: Math.max(0, Math.floor(Number(sk.ignoreDefenseValue) || 0))
+        ignoreDefenseValue: Math.max(0, Math.floor(Number(sk.ignoreDefenseValue) || 0)),
+        attrModOn: !!sk.attrModOn,
+        attrModSign: Number(sk.attrModSign) < 0 ? -1 : 1,
+        attrModStat: ['str','magic','def'].includes(sk.attrModStat) ? sk.attrModStat : 'str',
+        attrModAmount: Math.max(0, Math.floor(Number(sk.attrModAmount) || 0)),
+        attrModTarget: sk.attrModTarget === 'self' ? 'self' : 'target',
+        attrModDurationType: sk.attrModDurationType === 'perm' ? 'perm' : 'temp',
+        attrModTurns: Math.max(1, Math.floor(Number(sk.attrModTurns) || 1))
       };
     } else {
       data = {
@@ -2759,6 +2865,15 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
     });
     addLog(`Efeito "${data.effectName}" de ${data.name} (${actor.name}) aplicado em: ${got.join(', ')}.`);
   }
+  if (data.attrModOn && Number(data.attrModAmount) > 0) {
+    const mods = [];
+    targets.forEach(idx => {
+      const t = state.units[idx];
+      const m = applyAttrModFromSkill(actor, t, data);
+      if (m) mods.push(m);
+    });
+    if (mods.length) addLog(mods.join(' | '));
+  }
   if (data.recoverHp || data.recoverMana) {
     try {
       pickHealTargets(actor, data, skill, dmgLog + ' __dmg_done__');
@@ -2902,6 +3017,8 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
       try {
         const fxMsg = applySkillEffect(actor, target, data);
         if (fxMsg) addLog(fxMsg);
+        const modMsg = applyAttrModFromSkill(actor, target, data);
+        if (modMsg) addLog(modMsg);
       } catch (fxErr) {
         console.warn('Efeito da habilidade:', fxErr);
       }
@@ -3222,8 +3339,7 @@ function applySkillEffect(actor, target, data) {
   const name = String(data.effectName).trim();
   const turns = Math.max(1, Math.floor(Number(data.effectTurns) || 1));
   target.effects = Array.isArray(target.effects) ? target.effects : [];
-  const ex = target.effects.find(e => e.name === name && e.skill === data.name);
-  // Se o alvo é quem está agindo agora (ex.: o próprio usuário), o turno atual não conta
+  const ex = target.effects.find(e => e.name === name && e.skill === data.name && !e.attrMod);
   const fresh = target === active();
   if (ex) {
     if (fresh) ex.fresh = true;
@@ -3238,12 +3354,40 @@ function applySkillEffect(actor, target, data) {
   return `${target.name} recebeu o efeito "${name}" por ${turns} turno(s) (${data.name}, por ${actor.name}).`;
 }
 
+function applyAttrModFromSkill(actor, hitTarget, data) {
+  if (!data || !data.attrModOn || !(Number(data.attrModAmount) > 0)) return null;
+  const recipient = data.attrModTarget === 'self' ? actor : hitTarget;
+  if (!recipient) return null;
+  const stat = ['str','magic','def'].includes(data.attrModStat) ? data.attrModStat : 'str';
+  const sign = Number(data.attrModSign) < 0 ? -1 : 1;
+  const amount = Math.max(0, Math.floor(Number(data.attrModAmount) || 0));
+  const permanent = data.attrModDurationType === 'perm';
+  const turns = permanent ? 9999 : Math.max(1, Math.floor(Number(data.attrModTurns) || 1));
+  const statLabel = { str: 'Força', magic: 'Magia', def: 'Defesa' }[stat] || stat;
+  const name = `${sign > 0 ? '+' : '−'}${amount} ${statLabel}`;
+  recipient.effects = Array.isArray(recipient.effects) ? recipient.effects : [];
+  const fresh = recipient === active();
+  const eff = {
+    name,
+    turns,
+    permanent: !!permanent,
+    desc: `Modificação de atributo (${data.name})`,
+    source: actor.name,
+    skill: data.name,
+    attrMod: { stat, sign, amount }
+  };
+  if (fresh) eff.fresh = true;
+  recipient.effects.push(eff);
+  return `${recipient.name}: ${name}${permanent ? ' (permanente)' : ` por ${turns} turno(s)`} via ${data.name}.`;
+}
+
 // Fim do turno do participante afetado: reduz a duração dos seus efeitos e remove os que acabaram.
 function tickEffects(u) {
   if (!u || !Array.isArray(u.effects) || !u.effects.length) return;
   const keep = [];
   u.effects.forEach(e => {
     if (e.fresh) { delete e.fresh; keep.push(e); return; }
+    if (e.permanent) { keep.push(e); return; }
     e.turns = (Number(e.turns) || 0) - 1;
     if (e.turns > 0) keep.push(e);
     else addLog(`Efeito "${e.name}" terminou em ${u.name} (duração esgotada) e foi removido.`);
@@ -3254,31 +3398,49 @@ function tickEffects(u) {
 function advance(dir) {
   if (!state.units.length) return;
   pushUndoSnapshot(dir > 0 ? 'Próximo turno' : 'Turno anterior');
-  // A duração dos efeitos segue os turnos do participante afetado:
-  // ao terminar o turno dele, seus efeitos perdem 1 turno.
-  if (dir > 0) tickEffects(active());
-  state.active = (state.active + dir + state.units.length) % state.units.length;
+  try { if (typeof playSfx === 'function') playSfx(dir > 0 ? 'turn' : 'ui'); } catch (e) {}
 
-  if (dir > 0 && state.active === 0) {
-    state.round++;
-    state.units.forEach(u => {
-      (u.skills || []).forEach(s => {
+  if (dir > 0) {
+    const cur = active();
+    if (cur) {
+      ensureBaseStats(cur);
+      // Termina o turno atual: efeitos e contagem de turnos extras
+      tickEffects(cur);
+      // Cooldowns avançam a cada turno individual
+      (cur.skills || []).forEach(s => {
         if (s.cooldownLeft > 0) s.cooldownLeft--;
       });
-    });
-  }
-
-  const u = active();
-  if (dir > 0) {
-    // Regeneração automática somente ao avançar para o turno do participante
-    applyTurnRegen(u);
-    if (state.active === 0 && state.round > 1) {
-      addLog(`Turno de ${esc(u.name)} — rodada ${state.round}. Recargas foram reduzidas ao iniciar nova rodada.`);
-    } else {
-      addLog(`Turno avançado para ${esc(u.name)} — rodada ${state.round}.`);
+      cur.turnsLeft = Math.max(0, (Number(cur.turnsLeft) || 1) - 1);
+      if (cur.turnsLeft > 0) {
+        // Ainda tem turnos extras — permanece ativo
+        applyTurnRegen(cur);
+        addLog(`Turno extra de ${esc(cur.name)} (${cur.turnsLeft} restante(s) neste ciclo) — rodada ${state.round}.`);
+        try { save(); } catch (e) { console.error(e); try { render(); } catch (e2) {} }
+        return;
+      }
+      // Esgotou os turnos deste ciclo — reinicia para o próximo ciclo e passa adiante
+      cur.turnsLeft = cur.turnSlots;
+    }
+    state.active = (state.active + 1) % state.units.length;
+    if (state.active === 0) {
+      state.round++;
+    }
+    const u = active();
+    if (u) {
+      ensureBaseStats(u);
+      // Garante turnsLeft no início do ciclo do participante
+      if (u.turnsLeft <= 0) u.turnsLeft = u.turnSlots;
+      applyTurnRegen(u);
+      if (state.active === 0 && state.round > 1) {
+        addLog(`Turno de ${esc(u.name)} — rodada ${state.round}.${u.turnSlots > 1 ? ` (${u.turnSlots} turnos neste ciclo)` : ''}`);
+      } else {
+        addLog(`Turno avançado para ${esc(u.name)} — rodada ${state.round}.${u.turnSlots > 1 ? ` (${u.turnsLeft}/${u.turnSlots} turnos)` : ''}`);
+      }
     }
   } else {
-    addLog(`Turno retornado para ${esc(u.name)} — rodada ${state.round}.`);
+    state.active = (state.active - 1 + state.units.length) % state.units.length;
+    const u = active();
+    if (u) addLog(`Turno retornado para ${esc(u.name)} — rodada ${state.round}.`);
   }
   try { save(); } catch (e) { console.error(e); try { render(); } catch (e2) {} }
 }
@@ -3528,6 +3690,104 @@ function saveCharLib() {
   try { localStorage.setItem('m7charlib', JSON.stringify(charLib)); } catch (e) {}
 }
 
+function openStoredInventory(kind, id) {
+  const list = kind === 'char' ? charLib : bestiary;
+  const saveList = kind === 'char' ? saveCharLib : saveBestiary;
+  const entry = list.find(x => x.id === id);
+  if (!entry) { alert('Registro não encontrado.'); return; }
+  if (!Array.isArray(entry.inventory)) entry.inventory = [];
+  if (!entry.equipment || typeof entry.equipment !== 'object') entry.equipment = emptyEquipment();
+  EQUIP_SLOTS.forEach(([k]) => { if (!(k in entry.equipment)) entry.equipment[k] = null; });
+
+  const renderBody = () => {
+    const inv = entry.inventory;
+    const items = inv.map((it, i) => {
+      const eq = EQUIP_SLOTS.filter(([k]) => entry.equipment[k] === it.id).map(([,lab]) => lab).join(', ');
+      return `<div class="skill" style="margin-bottom:6px">
+        <div class="row between"><b>${esc(it.name)}</b><span class="tag">x${Number(it.qty)||0}</span></div>
+        <div class="tiny muted">${esc(it.kind || it.category || '')}${eq ? ' · Equipado: ' + esc(eq) : ''}</div>
+        <div class="row" style="margin-top:4px">
+          <button type="button" class="secondary small-btn" data-lib-qty="${i}">Qtd</button>
+          <button type="button" class="secondary small-btn" data-lib-equip="${i}">Equipar</button>
+          <button type="button" class="danger small-btn" data-lib-rem="${i}">Remover</button>
+        </div>
+      </div>`;
+    }).join('') || '<p class="small muted">Inventário vazio.</p>';
+    const slots = EQUIP_SLOTS.map(([k,lab]) => {
+      const it = inv.find(x => x.id === entry.equipment[k]);
+      return `<div class="tiny"><b>${esc(lab)}:</b> ${it ? esc(it.name) : '—'}</div>`;
+    }).join('');
+    return `<div class="formstack">
+      <div class="notice">Inventário de <b>${esc(entry.name)}</b> (${kind === 'char' ? 'Biblioteca' : 'Bestiário'}). Alterações são salvas permanentemente.</div>
+      <div>${slots}</div>
+      <div style="margin-top:8px">${items}</div>
+      <div class="row">
+        <button type="button" id="libInvAdd">+ Item simples</button>
+        <button type="button" class="secondary" id="libInvClose">Fechar</button>
+      </div>
+    </div>`;
+  };
+
+  const open = () => {
+    modal('Inventário — ' + entry.name, renderBody(), { floating: true });
+    $('#libInvClose').onclick = close;
+    $('#libInvAdd').onclick = () => {
+      const name = prompt('Nome do item:');
+      if (!name || !name.trim()) return;
+      const qty = Math.max(1, parseInt(prompt('Quantidade:', '1') || '1', 10) || 1);
+      entry.inventory.push({
+        id: newId('item'),
+        name: name.trim(),
+        qty,
+        kind: 'misc',
+        category: 'Geral',
+        desc: '',
+        bonus: { str: 0, magic: 0, def: 0 }
+      });
+      saveList();
+      open();
+    };
+    document.querySelectorAll('[data-lib-qty]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.libQty;
+      const it = entry.inventory[i];
+      if (!it) return;
+      const q = prompt('Nova quantidade:', String(it.qty || 1));
+      if (q === null) return;
+      it.qty = Math.max(0, parseInt(q, 10) || 0);
+      if (it.qty === 0) {
+        EQUIP_SLOTS.forEach(([k]) => { if (entry.equipment[k] === it.id) entry.equipment[k] = null; });
+        entry.inventory.splice(i, 1);
+      }
+      saveList();
+      open();
+    });
+    document.querySelectorAll('[data-lib-rem]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.libRem;
+      const it = entry.inventory[i];
+      if (!it || !confirm('Remover ' + it.name + '?')) return;
+      EQUIP_SLOTS.forEach(([k]) => { if (entry.equipment[k] === it.id) entry.equipment[k] = null; });
+      entry.inventory.splice(i, 1);
+      saveList();
+      open();
+    });
+    document.querySelectorAll('[data-lib-equip]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.libEquip;
+      const it = entry.inventory[i];
+      if (!it) return;
+      const slotNames = EQUIP_SLOTS.map(([k,lab], idx) => `${idx + 1}. ${lab}`).join('\\n');
+      const pick = prompt('Equipar em qual espaço?\\n' + slotNames, '1');
+      if (pick === null) return;
+      const idx = Math.max(0, (parseInt(pick, 10) || 1) - 1);
+      if (!EQUIP_SLOTS[idx]) return;
+      const key = EQUIP_SLOTS[idx][0];
+      entry.equipment[key] = it.id;
+      saveList();
+      open();
+    });
+  };
+  open();
+}
+
 function renderCharLib() {
   const grid = $('#charLibGrid');
   if (!grid) return;
@@ -3549,12 +3809,14 @@ function renderCharLib() {
       <div class="actions">
         <button class="small-btn" data-charlib-add="${esc(c.id)}">+ Batalha</button>
         <button class="secondary small-btn" data-charlib-edit="${esc(c.id)}">Editar</button>
+        <button class="secondary small-btn" data-charlib-inv="${esc(c.id)}">Inventário</button>
         <button class="danger small-btn" data-charlib-del="${esc(c.id)}">Excluir</button>
       </div>
     </div>
   `).join('');
 
   grid.querySelectorAll('[data-charlib-add]').forEach(b => b.onclick = () => addCharFromLib(b.dataset.charlibAdd));
+  grid.querySelectorAll('[data-charlib-inv]').forEach(b => b.onclick = () => openStoredInventory('char', b.dataset.charlibInv));
   grid.querySelectorAll('[data-charlib-edit]').forEach(b => b.onclick = () => openCharLibEditor(b.dataset.charlibEdit));
   grid.querySelectorAll('[data-charlib-del]').forEach(b => b.onclick = () => {
     const id = b.dataset.charlibDel;
@@ -3683,6 +3945,13 @@ function openCharLibEditor(id = null) {
         ignoreDefense: !!get('ignoreDefense')?.checked,
         ignoreDefenseMode: (get('ignoreDefenseMode')?.value === 'fixed') ? 'fixed' : 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(get('ignoreDefenseValue')?.value) || 0)),
+        attrModOn: !!get('attrModOn')?.checked,
+        attrModSign: (get('attrModSign')?.value === '-1') ? -1 : 1,
+        attrModStat: ['str','magic','def'].includes(get('attrModStat')?.value) ? get('attrModStat').value : 'str',
+        attrModAmount: Math.max(0, Math.floor(Number(get('attrModAmount')?.value) || 0)),
+        attrModTarget: get('attrModTarget')?.value === 'self' ? 'self' : 'target',
+        attrModDurationType: get('attrModDurationType')?.value === 'perm' ? 'perm' : 'temp',
+        attrModTurns: Math.max(1, Math.floor(Number(get('attrModTurns')?.value) || 1)),
         effectName: (get('effectName')?.value || '').trim(),
         effectDesc: (get('effectDesc')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(Number(get('effectTurns')?.value) || 1)),
@@ -3772,6 +4041,7 @@ function renderBestiary() {
         <div class="actions">
           <button class="small-btn" data-bestiary-view="${esc(c.id)}">Ver</button>
           <button class="secondary small-btn" data-bestiary-edit="${esc(c.id)}">Editar</button>
+          <button class="secondary small-btn" data-bestiary-inv="${esc(c.id)}">Inventário</button>
           <button class="secondary small-btn" data-bestiary-add="${esc(c.id)}" title="Adicionar cópia à batalha atual">+ Batalha</button>
           <button class="danger small-btn" data-bestiary-del="${esc(c.id)}">Excluir</button>
         </div>
@@ -3782,6 +4052,7 @@ function renderBestiary() {
   grid.querySelectorAll('[data-bestiary-view]').forEach(b => b.onclick = () => openCreatureView(b.dataset.bestiaryView));
   grid.querySelectorAll('[data-bestiary-edit]').forEach(b => b.onclick = () => openCreatureEditor(b.dataset.bestiaryEdit));
   grid.querySelectorAll('[data-bestiary-add]').forEach(b => b.onclick = () => addCreatureToBattle(b.dataset.bestiaryAdd));
+  grid.querySelectorAll('[data-bestiary-inv]').forEach(b => b.onclick = () => openStoredInventory('bestiary', b.dataset.bestiaryInv));
   grid.querySelectorAll('[data-bestiary-del]').forEach(b => b.onclick = () => {
     const id = b.dataset.bestiaryDel;
     const c = bestiary.find(x => x.id === id);
@@ -4059,6 +4330,13 @@ function openCreatureEditor(id = null) {
         ignoreDefense: !!get('ignoreDefense')?.checked,
         ignoreDefenseMode: (get('ignoreDefenseMode')?.value === 'fixed') ? 'fixed' : 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(get('ignoreDefenseValue')?.value) || 0)),
+        attrModOn: !!get('attrModOn')?.checked,
+        attrModSign: (get('attrModSign')?.value === '-1') ? -1 : 1,
+        attrModStat: ['str','magic','def'].includes(get('attrModStat')?.value) ? get('attrModStat').value : 'str',
+        attrModAmount: Math.max(0, Math.floor(Number(get('attrModAmount')?.value) || 0)),
+        attrModTarget: get('attrModTarget')?.value === 'self' ? 'self' : 'target',
+        attrModDurationType: get('attrModDurationType')?.value === 'perm' ? 'perm' : 'temp',
+        attrModTurns: Math.max(1, Math.floor(Number(get('attrModTurns')?.value) || 1)),
         effectName: (get('effectName')?.value || '').trim(),
         effectDesc: (get('effectDesc')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(Number(get('effectTurns')?.value) || 1)),
@@ -4158,73 +4436,166 @@ if ($('#charLibSearch')) {
 
 
 // ==========================================
-// ROLADOR VIRTUAL DE DADOS — v15
-// Disponível globalmente, independente de batalha.
+// ROLADOR VIRTUAL DE DADOS + ÁUDIO — v22
 // ==========================================
-(() => {
-  const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
+// ========== ATUALIZAÇÃO 22 — ÁUDIO + DADOS 3D ==========
+const SFX_KEY = 'm7sfx';
+let sfxCfg = { enabled: true, volume: 0.5 };
+try {
+  const raw = JSON.parse(localStorage.getItem(SFX_KEY) || 'null');
+  if (raw && typeof raw === 'object') {
+    sfxCfg.enabled = raw.enabled !== false;
+    sfxCfg.volume = Math.max(0, Math.min(1, Number(raw.volume) || 0.5));
+  }
+} catch (e) {}
+function saveSfxCfg() {
+  try { localStorage.setItem(SFX_KEY, JSON.stringify(sfxCfg)); } catch (e) {}
+}
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playSfx(kind) {
+  if (!sfxCfg.enabled) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  const vol = sfxCfg.volume;
+  const beep = (freq, dur, type, gainMul, delay) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0;
+    o.connect(g); g.connect(ctx.destination);
+    const start = t0 + (delay || 0);
+    g.gain.linearRampToValueAtTime(vol * (gainMul || 0.15), start + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.start(start); o.stop(start + dur + 0.02);
+  };
+  try {
+    if (kind === 'attack') { beep(180, 0.12, 'sawtooth', 0.12); beep(120, 0.18, 'triangle', 0.1, 0.05); }
+    else if (kind === 'critical') { beep(520, 0.1, 'square', 0.1); beep(780, 0.15, 'sine', 0.12, 0.08); beep(1040, 0.2, 'sine', 0.08, 0.16); }
+    else if (kind === 'fail') { beep(140, 0.2, 'triangle', 0.1); beep(90, 0.25, 'sawtooth', 0.08, 0.1); }
+    else if (kind === 'critfail') { beep(80, 0.3, 'sawtooth', 0.14); beep(60, 0.35, 'triangle', 0.12, 0.12); }
+    else if (kind === 'heal') { beep(440, 0.12, 'sine', 0.1); beep(660, 0.15, 'sine', 0.1, 0.08); }
+    else if (kind === 'mana') { beep(520, 0.12, 'sine', 0.09); beep(780, 0.14, 'triangle', 0.08, 0.07); }
+    else if (kind === 'skill') { beep(300, 0.1, 'triangle', 0.1); beep(450, 0.14, 'sine', 0.1, 0.06); }
+    else if (kind === 'turn') { beep(360, 0.08, 'sine', 0.08); beep(480, 0.1, 'sine', 0.07, 0.06); }
+    else if (kind === 'dice') { beep(200, 0.08, 'square', 0.06); beep(260, 0.08, 'square', 0.05, 0.05); beep(320, 0.08, 'square', 0.04, 0.1); }
+    else if (kind === 'diceDone') { beep(600, 0.12, 'sine', 0.1); beep(900, 0.15, 'sine', 0.08, 0.08); }
+    else if (kind === 'ui') { beep(400, 0.06, 'sine', 0.06); }
+    else { beep(330, 0.08, 'sine', 0.08); }
+  } catch (e) {}
+}
+
+// Wire audio controls when present
+(function bindSfxUi() {
+  const en = document.getElementById('sfxEnabled');
+  const vol = document.getElementById('sfxVolume');
+  if (en) { en.checked = !!sfxCfg.enabled; en.onchange = () => { sfxCfg.enabled = en.checked; saveSfxCfg(); if (en.checked) playSfx('ui'); }; }
+  if (vol) { vol.value = Math.round(sfxCfg.volume * 100); vol.oninput = () => { sfxCfg.volume = Math.max(0, Math.min(1, (+vol.value || 0) / 100)); saveSfxCfg(); }; }
+})();
+
+const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
+function diceShapeClass(sides) {
+  if (sides === 4) return 'dshape-tetra';
+  if (sides === 6) return 'dshape-cube';
+  if (sides === 8) return 'dshape-octa';
+  if (sides === 20) return 'dshape-ico';
+  if (sides === 10 || sides === 100) return 'dshape-pent';
+  if (sides <= 3) return 'dshape-round';
+  if (sides <= 12) return 'dshape-octa';
+  return 'dshape-ico';
+}
+(function initDice() {
   let selectedSides = 6;
   let rolling = false;
   const panel = document.getElementById('dicePanel');
   const face = document.getElementById('diceFace');
+  const wrap = document.getElementById('diceFaceWrap');
+  const inner = document.getElementById('diceFaceInner');
   const result = document.getElementById('diceResult');
   const choices = document.getElementById('diceChoices');
-  const rollBtn = document.getElementById('rollDiceBtn');
   const launcher = document.getElementById('diceLauncher');
-  if (!panel || !face || !choices || !launcher) return;
+  if (!panel || !face || !choices) return;
 
-  function renderDiceChoices() {
+  const renderChoices = () => {
     choices.innerHTML = diceTypes.map(n =>
       `<button type="button" class="dice-choice ${n === selectedSides ? 'active' : ''}" data-sides="${n}">D${n}</button>`
     ).join('');
-    choices.querySelectorAll('[data-sides]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectedSides = Number(btn.dataset.sides);
-        face.textContent = 'D' + selectedSides;
-        result.textContent = 'Toque no dado para começar';
-        renderDiceChoices();
-      });
+    choices.querySelectorAll('[data-sides]').forEach(b => b.onclick = () => {
+      selectedSides = +b.dataset.sides;
+      face.textContent = 'D' + selectedSides;
+      if (wrap) wrap.className = 'dice-3d ' + diceShapeClass(selectedSides);
+      result.textContent = 'Toque no dado para rolar D' + selectedSides;
+      renderChoices();
+      playSfx('ui');
     });
-  }
-  function rollDice() {
+  };
+  renderChoices();
+  if (wrap) wrap.className = 'dice-3d ' + diceShapeClass(selectedSides);
+
+  const roll = () => {
     if (rolling) return;
     rolling = true;
-    rollBtn.disabled = true;
-    face.classList.add('rolling');
-    result.textContent = 'Rolando...';
-    const sides = selectedSides;
-    const duration = 950;
-    const start = Date.now();
-    const interval = setInterval(() => {
-      face.textContent = String(1 + Math.floor(Math.random() * sides));
-      if (Date.now() - start >= duration) {
-        clearInterval(interval);
-        const value = 1 + Math.floor(Math.random() * sides);
-        face.textContent = String(value);
-        face.classList.remove('rolling');
-        result.textContent = `Resultado: ${value} (D${sides})`;
+    playSfx('dice');
+    if (inner) inner.classList.add('rolling');
+    face.textContent = '…';
+    result.textContent = 'Rolando…';
+    const steps = 8 + Math.floor(Math.random() * 6);
+    let i = 0;
+    const tick = () => {
+      const preview = selectedSides === 100
+        ? Math.floor(Math.random() * 100)
+        : (1 + Math.floor(Math.random() * selectedSides));
+      face.textContent = String(preview === 0 && selectedSides === 100 ? '00' : preview);
+      i++;
+      if (i < steps) setTimeout(tick, 70);
+      else {
+        if (inner) inner.classList.remove('rolling');
+        let final;
+        if (selectedSides === 100) {
+          final = Math.floor(Math.random() * 100);
+          face.textContent = final === 0 ? '00' : String(final);
+          result.textContent = 'Resultado: ' + (final === 0 ? '100' : final) + ' (D100)';
+        } else {
+          final = 1 + Math.floor(Math.random() * selectedSides);
+          face.textContent = String(final);
+          result.textContent = 'Resultado: ' + final + ' (D' + selectedSides + ')';
+        }
+        playSfx('diceDone');
+        if (final === selectedSides || (selectedSides === 100 && final === 0)) playSfx('critical');
+        if (final === 1 && selectedSides >= 6) playSfx('fail');
         rolling = false;
-        rollBtn.disabled = false;
       }
-    }, 65);
-  }
-  launcher.addEventListener('click', () => panel.classList.toggle('open'));
+    };
+    setTimeout(tick, 80);
+  };
+  face.addEventListener('click', roll);
+  wrap?.addEventListener('click', roll);
+  face.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); roll(); } });
+  launcher?.addEventListener('click', () => {
+    panel.classList.toggle('open');
+    playSfx('ui');
+    // rebind sfx ui each open
+    const en = document.getElementById('sfxEnabled');
+    const vol = document.getElementById('sfxVolume');
+    if (en) { en.checked = !!sfxCfg.enabled; en.onchange = () => { sfxCfg.enabled = en.checked; saveSfxCfg(); }; }
+    if (vol) { vol.value = Math.round(sfxCfg.volume * 100); vol.oninput = () => { sfxCfg.volume = Math.max(0, Math.min(1, (+vol.value || 0) / 100)); saveSfxCfg(); }; }
+  });
   document.getElementById('diceClose')?.addEventListener('click', () => panel.classList.remove('open'));
-  face.addEventListener('click', rollDice);
-  face.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rollDice(); } });
-  rollBtn.addEventListener('click', rollDice);
-  renderDiceChoices();
 })();
 
-// Initial render of bestiary will be called from main render or here
+// Sons em ações de combate (ganchos leves)
+(function hookCombatSfx() {
+  const origResolve = typeof resolveAttack === 'function' ? resolveAttack : null;
+})();
 
-renderBestiary();
-renderCharLib();
-render();
-
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
 </script>
 </body>
 </html>
