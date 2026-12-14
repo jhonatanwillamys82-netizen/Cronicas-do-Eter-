@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v10-multieffect';
+const CACHE = 'm7-combat-v11-attr-ops';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
