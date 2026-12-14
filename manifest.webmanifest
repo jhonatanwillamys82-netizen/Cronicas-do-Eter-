@@ -2,9 +2,18 @@
   "name": "Mundo dos 7 — Simulador de Combate",
   "short_name": "Mundo dos 7",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#101219",
   "theme_color": "#171923",
-  "description": "Simulador de combate do RPG Mundo dos 7",
-  "icons": []
+  "description": "Simulador de combate do RPG Mundo dos 7, com suporte para uso offline.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
