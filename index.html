@@ -1099,19 +1099,12 @@ function ensureBaseStats(u) {
       ignoreDefense: !!s.ignoreDefense,
       ignoreDefenseMode: (s.ignoreDefenseMode === 'fixed') ? 'fixed' : 'all',
       ignoreDefenseValue: Math.max(0, Math.floor(Number(s.ignoreDefenseValue) || 0)),
-      attrModOn: !!s.attrModOn,
-      attrModSign: Number(s.attrModSign) < 0 ? -1 : 1,
-      attrModStat: ['str','magic','def'].includes(s.attrModStat) ? s.attrModStat : 'str',
-      attrModAmount: Math.max(0, Math.floor(Number(s.attrModAmount) || 0)),
-      attrModTarget: s.attrModTarget === 'self' ? 'self' : 'target',
-      attrModDurationType: s.attrModDurationType === 'perm' ? 'perm' : 'temp',
-      attrModTurns: Math.max(1, Math.floor(Number(s.attrModTurns) || 1)),
       cooldownLeft: Number(s.cooldownLeft) || 0,
       effectName: String(s.effectName || '').trim(),
       effectDesc: String(s.effectDesc || ''),
       effectTurns: Math.max(0, Math.floor(Number(s.effectTurns) || 0))
     };
-  });
+  }).map(normalizeSkillEffects);
   u.effects = Array.isArray(u.effects) ? u.effects : [];
   u.xp = Math.max(0, Number(u.xp) || 0);
   u.xpNext = Math.max(1, Number(u.xpNext) || 100);
@@ -1120,22 +1113,7 @@ function ensureBaseStats(u) {
   u.equipment = u.equipment && typeof u.equipment === 'object' ? u.equipment : {};
   // Migração: garante todos os espaços novos sem perder o que já estava equipado
   EQUIP_SLOTS.forEach(([k]) => { if (!(k in u.equipment)) u.equipment[k] = null; });
-  u.passives = (Array.isArray(u.passives) ? u.passives : []).map(p => {
-    const max = Math.max(1, Math.floor(Number(p.max) || 1));
-    return {
-      id: p.id || newId('pas'),
-      name: String(p.name || 'Habilidade passiva'),
-      desc: String(p.desc || ''),
-      max,
-      used: Math.max(0, Math.min(max, Math.floor(Number(p.used) || 0))),
-      effectType: ['none','hp','mana','damage','attr'].includes(p.effectType) ? p.effectType : 'none',
-      effectAmount: Math.max(0, Math.floor(Number(p.effectAmount) || 0)),
-      effectSign: Number(p.effectSign) < 0 ? -1 : 1,
-      effectStat: ['str','magic','def'].includes(p.effectStat) ? p.effectStat : 'str',
-      effectDurationType: p.effectDurationType === 'perm' ? 'perm' : 'temp',
-      effectTurns: Math.max(1, Math.floor(Number(p.effectTurns) || 1))
-    };
-  });
+  u.passives = (Array.isArray(u.passives) ? u.passives : []).map(p => normalizePassive(p));
   if (u.team === undefined || u.team === null) u.team = '';
   if (u.fromCharLib === undefined) u.fromCharLib = null;
   if (u.fromBestiary === undefined) u.fromBestiary = null;
@@ -2215,13 +2193,18 @@ function openUnit(index = null) {
         ignoreDefense: !!el.querySelector('[data-s=ignoreDefense]')?.checked,
         ignoreDefenseMode: el.querySelector('[data-s=ignoreDefenseMode]')?.value || 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(el.querySelector('[data-s=ignoreDefenseValue]')?.value) || 0)),
-        attrModOn: !!el.querySelector('[data-s=attrModOn]')?.checked,
-        attrModSign: (el.querySelector('[data-s=attrModSign]')?.value === '-1') ? -1 : 1,
-        attrModStat: ['str','magic','def'].includes(el.querySelector('[data-s=attrModStat]')?.value) ? el.querySelector('[data-s=attrModStat]').value : 'str',
-        attrModAmount: Math.max(0, Math.floor(Number(el.querySelector('[data-s=attrModAmount]')?.value) || 0)),
-        attrModTarget: el.querySelector('[data-s=attrModTarget]')?.value === 'self' ? 'self' : 'target',
-        attrModDurationType: el.querySelector('[data-s=attrModDurationType]')?.value === 'perm' ? 'perm' : 'temp',
-        attrModTurns: Math.max(1, Math.floor(Number(el.querySelector('[data-s=attrModTurns]')?.value) || 1)),
+        canAttr: !!el.querySelector('[data-s=canAttr]')?.checked,
+        canHealHp: !!el.querySelector('[data-s=canHealHp]')?.checked,
+        canDmgHp: !!el.querySelector('[data-s=canDmgHp]')?.checked,
+        canHealMana: !!el.querySelector('[data-s=canHealMana]')?.checked,
+        canDrainMana: !!el.querySelector('[data-s=canDrainMana]')?.checked,
+        canStatus: !!el.querySelector('[data-s=canStatus]')?.checked,
+        allowedAttrs: [
+          el.querySelector('[data-s=allowStr]')?.checked ? 'str' : null,
+          el.querySelector('[data-s=allowMagic]')?.checked ? 'magic' : null,
+          el.querySelector('[data-s=allowDef]')?.checked ? 'def' : null
+        ].filter(Boolean),
+        effectTargetMode: el.querySelector('[data-s=effectTargetMode]')?.value === 'individual' ? 'individual' : 'single',
         effectName: (el.querySelector('[data-s=effectName]')?.value || '').trim(),
         effectDesc: (el.querySelector('[data-s=effectDesc]')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(+(el.querySelector('[data-s=effectTurns]')?.value) || 1)),
@@ -2341,40 +2324,25 @@ function skillEditor(s, i) {
         <div class="tiny muted">O valor fixo é ignorado separadamente na Defesa de cada alvo. A Defesa considerada nunca fica abaixo de zero.</div>
       </div>
       <div style="margin-top:8px">
-        <div class="tiny" style="margin-bottom:4px">MODIFICAR ATRIBUTO (OPCIONAL):</div>
-        <label class="check-label"><input data-s="attrModOn" type="checkbox" ${s.attrModOn ? 'checked' : ''}> Aplicar modificação de atributo ao acertar</label>
-        <div class="grid3" style="margin-top:6px">
-          <label>Operação
-            <select data-s="attrModSign">
-              <option value="1" ${(Number(s.attrModSign) || 1) > 0 ? 'selected' : ''}>Somar (+)</option>
-              <option value="-1" ${(Number(s.attrModSign) || 1) < 0 ? 'selected' : ''}>Subtrair (−)</option>
-            </select>
-          </label>
-          <label>Atributo
-            <select data-s="attrModStat">
-              <option value="str" ${(s.attrModStat || 'str') === 'str' ? 'selected' : ''}>Força</option>
-              <option value="magic" ${s.attrModStat === 'magic' ? 'selected' : ''}>Magia</option>
-              <option value="def" ${s.attrModStat === 'def' ? 'selected' : ''}>Defesa</option>
-            </select>
-          </label>
-          <label>Quantidade<input data-s="attrModAmount" type="number" min="0" step="1" value="${Math.max(0, Number(s.attrModAmount) || 0)}"></label>
+        <div class="tiny" style="margin-bottom:4px">EFEITOS DIRETOS (OPCIONAL — valores na hora do uso; sem rolagem se a habilidade não causar dano):</div>
+        <label class="check-label"><input data-s="canAttr" type="checkbox" ${s.canAttr || s.attrModOn ? 'checked' : ''}> Modificar atributos</label>
+        <div data-s="allowedAttrsBox" style="margin:4px 0 6px 12px;${(s.canAttr||s.attrModOn)?'':'display:none'}">
+          <label class="check-label"><input type="checkbox" data-s="allowStr" ${(!(s.allowedAttrs&&s.allowedAttrs.length)|| (s.allowedAttrs||[]).includes('str') || s.attrModStat==='str')?'checked':''}> Força</label>
+          <label class="check-label"><input type="checkbox" data-s="allowMagic" ${(!(s.allowedAttrs&&s.allowedAttrs.length)|| (s.allowedAttrs||[]).includes('magic') || s.attrModStat==='magic')?'checked':''}> Magia</label>
+          <label class="check-label"><input type="checkbox" data-s="allowDef" ${(!(s.allowedAttrs&&s.allowedAttrs.length)|| (s.allowedAttrs||[]).includes('def') || s.attrModStat==='def')?'checked':''}> Defesa</label>
         </div>
-        <div class="grid2" style="margin-top:6px">
-          <label>Alvo da modificação
-            <select data-s="attrModTarget">
-              <option value="self" ${(s.attrModTarget || 'target') === 'self' ? 'selected' : ''}>Quem usa a habilidade</option>
-              <option value="target" ${(s.attrModTarget || 'target') === 'target' ? 'selected' : ''}>Alvo atingido</option>
-            </select>
-          </label>
-          <label>Duração
-            <select data-s="attrModDurationType">
-              <option value="temp" ${s.attrModDurationType !== 'perm' ? 'selected' : ''}>Temporária (turnos)</option>
-              <option value="perm" ${s.attrModDurationType === 'perm' ? 'selected' : ''}>Permanente</option>
-            </select>
-          </label>
-        </div>
-        <label style="margin-top:4px">Turnos (se temporária)<input data-s="attrModTurns" type="number" min="1" step="1" value="${Math.max(1, Number(s.attrModTurns) || 1)}"></label>
-        <div class="tiny muted">Modificações temporárias não alteram os atributos-base. Permanentes também ficam como efeito removível manualmente.</div>
+        <label class="check-label"><input data-s="canHealHp" type="checkbox" ${s.canHealHp || s.recoverHp ? 'checked' : ''}> Recuperar HP</label>
+        <label class="check-label"><input data-s="canDmgHp" type="checkbox" ${s.canDmgHp ? 'checked' : ''}> Diminuir HP / causar dano (direto)</label>
+        <label class="check-label"><input data-s="canHealMana" type="checkbox" ${s.canHealMana || s.recoverMana ? 'checked' : ''}> Recuperar Mana</label>
+        <label class="check-label"><input data-s="canDrainMana" type="checkbox" ${s.canDrainMana ? 'checked' : ''}> Diminuir Mana</label>
+        <label class="check-label"><input data-s="canStatus" type="checkbox" ${s.canStatus || (s.effectName && String(s.effectName).trim()) ? 'checked' : ''}> Efeito com duração em turnos</label>
+        <label style="margin-top:6px">Modo de alvos dos efeitos
+          <select data-s="effectTargetMode">
+            <option value="single" ${s.effectTargetMode!=='individual'?'selected':''}>Alvo único</option>
+            <option value="individual" ${s.effectTargetMode==='individual'?'selected':''}>Alvos individuais por efeito</option>
+          </select>
+        </label>
+        <div class="tiny muted">Os valores numéricos são definidos na utilização. Habilidades com potência de dano continuam usando rolagem para o dano; os efeitos diretos são configurados na ativação.</div>
       </div>
       <div style="margin-top:8px">
         <div class="tiny" style="margin-bottom:4px">RECUPERAÇÃO (OPCIONAL — PODE COMBINAR COM DANO):</div>
@@ -2402,6 +2370,83 @@ $('#addMonster').onclick = () => {
 // ==========================================
 // 3 & 10. ATAQUE BÁSICO, HABILIDADES HÍBRIDAS E REGRAS DE COMBATE
 // ==========================================
+function skillHasDirectEffects(sk) {
+  if (!sk) return false;
+  normalizeSkillEffects(sk);
+  return !!(sk.canAttr || sk.canHealHp || sk.canDmgHp || sk.canHealMana || sk.canDrainMana || sk.canStatus);
+}
+
+/** Configura e aplica efeitos diretos de uma habilidade (sem rolagem). Retorna Promise-like via callback. */
+function openSkillDirectEffects(actor, sk, skillRef, after) {
+  normalizeSkillEffects(sk);
+  const individual = sk.effectTargetMode === 'individual';
+  const opts = unitOptionsHtml(state.units.indexOf(actor));
+  const targetBlock = (id, label) => individual ? `<label>${label}<select id="${id}">${opts}</select></label>` : '';
+  let body = `<div class="formstack">
+    <div class="notice"><b>${esc(sk.name)}</b> — configure os efeitos diretos. Aplicação sem rolagem de acerto.${sk.cost ? ` Custo: ${sk.cost} Mana.` : ''}</div>`;
+  if (!individual) body += `<label>Alvo<select id="skFxTarget">${opts}</select></label>`;
+  if (sk.canAttr) {
+    const attrs = (sk.allowedAttrs && sk.allowedAttrs.length) ? sk.allowedAttrs : ['str','magic','def'];
+    body += `<h4 style="margin:8px 0 4px">Modificar atributos</h4>${targetBlock('skAttrTarget','Alvo')}
+      <div id="skRuntimeAttrList">${attrs.map(st => passiveAttrRow({stat:st,sign:1,amount:0})).join('')}</div>
+      <button type="button" class="secondary small-btn" id="skRuntimeAddAttr">+ Atributo</button>
+      <label>Duração<select id="skRuntimeDuration"><option value="temp">Temporária</option><option value="perm">Permanente</option></select></label>
+      <label>Turnos<input id="skRuntimeTurns" type="number" min="1" value="3"></label>`;
+  }
+  if (sk.canHealHp) body += `<h4 style="margin:8px 0 4px">Recuperar HP</h4>${targetBlock('skHealHpTarget','Alvo')}<label>Qtd<input id="skHealHpAmt" type="number" min="0" value="0"></label>`;
+  if (sk.canDmgHp) body += `<h4 style="margin:8px 0 4px">Dano / diminuir HP</h4>${targetBlock('skDmgHpTarget','Alvo')}<label>Qtd<input id="skDmgHpAmt" type="number" min="0" value="0"></label>`;
+  if (sk.canHealMana) body += `<h4 style="margin:8px 0 4px">Recuperar Mana</h4>${targetBlock('skHealManaTarget','Alvo')}<label>Qtd<input id="skHealManaAmt" type="number" min="0" value="0"></label>`;
+  if (sk.canDrainMana) body += `<h4 style="margin:8px 0 4px">Diminuir Mana</h4>${targetBlock('skDrainManaTarget','Alvo')}<label>Qtd<input id="skDrainManaAmt" type="number" min="0" value="0"></label>`;
+  if (sk.canStatus) body += `<h4 style="margin:8px 0 4px">Efeito</h4>${targetBlock('skStatusTarget','Alvo')}
+    <label>Nome<input id="skStatusName" maxlength="40" value="${esc(sk.effectName||'')}"></label>
+    <label>Descrição<textarea id="skStatusDesc">${esc(sk.effectDesc||'')}</textarea></label>
+    <label>Turnos<input id="skStatusTurns" type="number" min="1" value="${Math.max(1,Number(sk.effectTurns)||3)}"></label>`;
+  body += `<button id="confirmSkillFx">Aplicar efeitos</button><button class="secondary" id="cancelSkillFx">Cancelar</button></div>`;
+  modal('Efeitos — ' + esc(sk.name), body);
+  if (sk.canAttr) {
+    $('#skRuntimeAddAttr').onclick = () => $('#skRuntimeAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',sign:1,amount:0}));
+    $('#skRuntimeDuration').onchange = () => { $('#skRuntimeTurns').disabled = $('#skRuntimeDuration').value === 'perm'; };
+  }
+  const pick = (id) => {
+    if (!individual) return state.units[Number($('#skFxTarget').value)];
+    const el = document.getElementById(id);
+    return el ? state.units[Number(el.value)] : null;
+  };
+  $('#cancelSkillFx').onclick = close;
+  $('#confirmSkillFx').onclick = () => {
+    const cost = Math.max(0, Number(sk.cost) || 0);
+    if (actor.mana < cost) { alert('Mana insuficiente.'); return; }
+    pushUndoSnapshot(`${actor.name} — ${sk.name} (efeitos)`);
+    actor.mana = Math.max(0, actor.mana - cost);
+    if (skillRef && Number(sk.cooldown) > 0) skillRef.cooldownLeft = Number(sk.cooldown) || 0;
+    const logs = [];
+    if (sk.canAttr) {
+      const target = pick('skAttrTarget');
+      const changes = [...document.querySelectorAll('#skRuntimeAttrList .passive-attr-row')].map(row => ({
+        stat: row.querySelector('.pasAttrStat').value,
+        sign: Number(row.querySelector('.pasAttrSign').value),
+        amount: Number(row.querySelector('.pasAttrAmount').value)
+      })).filter(x => ['str','magic','def'].includes(x.stat) && Number(x.amount));
+      const permanent = $('#skRuntimeDuration').value === 'perm';
+      const turns = Math.max(1, Math.floor(Number($('#skRuntimeTurns').value) || 1));
+      logs.push(...applyAttrModsToTarget(actor, target, changes, permanent, turns, sk.name));
+    }
+    if (sk.canHealHp) { const t = pick('skHealHpTarget'); const g = applyDirectResource(t, 'hp', Math.max(0, Math.floor(Number($('#skHealHpAmt').value)||0))); if (g) logs.push(`${t.name}: +${g} HP`); }
+    if (sk.canDmgHp) { const t = pick('skDmgHpTarget'); const g = applyDirectResource(t, 'hp', -Math.max(0, Math.floor(Number($('#skDmgHpAmt').value)||0))); if (g) logs.push(`${t.name}: ${g} HP`); }
+    if (sk.canHealMana) { const t = pick('skHealManaTarget'); const g = applyDirectResource(t, 'mana', Math.max(0, Math.floor(Number($('#skHealManaAmt').value)||0))); if (g) logs.push(`${t.name}: +${g} Mana`); }
+    if (sk.canDrainMana) { const t = pick('skDrainManaTarget'); const g = applyDirectResource(t, 'mana', -Math.max(0, Math.floor(Number($('#skDrainManaAmt').value)||0))); if (g) logs.push(`${t.name}: ${g} Mana`); }
+    if (sk.canStatus) {
+      const t = pick('skStatusTarget');
+      const nm = ($('#skStatusName').value||'').trim();
+      if (nm) { const m = applyStatusEffect(actor, t, nm, ($('#skStatusDesc').value||'').trim(), Math.max(1, Math.floor(Number($('#skStatusTurns').value)||1)), sk.name); if (m) logs.push(m); }
+    }
+    addLog(`${actor.name} usou ${sk.name} (efeitos diretos)${logs.length ? ': ' + logs.join(' | ') : ''}. Mana gasta: ${cost}.`);
+    close();
+    save();
+    if (typeof after === 'function') after();
+  };
+}
+
 function startAttack(isSkill) {
   const actor = active();
   if (!actor) return;
@@ -2587,14 +2632,22 @@ function startAttack(isSkill) {
       return;
     }
 
+    // Efeitos diretos multi-sistema (passivas-like) sem componente de dano/área
+    if (isSkill && sk && skillHasDirectEffects(sk) && !(Number(sk.power) > 0) && !sk.aoeEnemies) {
+      openSkillDirectEffects(actor, sk, sk, null);
+      return;
+    }
+
     const hasDamage = (data.power > 0) || data.aoeEnemies || hasSkillEffect(data);
-    const hasHeal = data.recoverHp || data.recoverMana;
+    const hasHeal = data.recoverHp || data.recoverMana || (sk && (sk.canHealHp || sk.canHealMana));
 
     // Pure support / heal skill: skip attack roll, go to heal targeting
-    if (!hasDamage && hasHeal) {
+    if (!hasDamage && hasHeal && !(sk && skillHasDirectEffects(sk))) {
       pickHealTargets(actor, data, sk, null);
       return;
     }
+    // Habilidade com dano + efeitos diretos: configura efeitos após o fluxo normal seria complexo;
+    // se só efeitos diretos já tratado acima. Com dano, mantém rolagem e aplica efeitos antigos no acerto.
 
     // Acerta mais de um participante: o jogador escolhe quais (inimigos, aliados e o próprio usuário)
     if (data.aoeEnemies) {
@@ -3562,6 +3615,140 @@ $('#skillBtn').onclick = () => startAttack(true);
 // ========== BESTIÁRIO v5 ==========
 
 // ========== HABILIDADES PASSIVAS (ATUALIZAÇÃO 12) ==========
+
+// ========== ATUALIZAÇÃO 10 — PASSIVAS E HABILIDADES MULTI-EFEITO ==========
+function normalizePassive(p) {
+  if (!p || typeof p !== 'object') p = {};
+  const max = Math.max(1, Math.floor(Number(p.max) || 1));
+  // Compatibilidade: effectType antigo → flags
+  let canAttr = !!p.canAttr, canHealHp = !!p.canHealHp, canDmgHp = !!p.canDmgHp;
+  let canHealMana = !!p.canHealMana, canDrainMana = !!p.canDrainMana, canStatus = !!p.canStatus;
+  if (p.effectType && p.effectType !== 'none') {
+    if (p.effectType === 'attr') canAttr = true;
+    if (p.effectType === 'hp') canHealHp = true;
+    if (p.effectType === 'damage') canDmgHp = true;
+    if (p.effectType === 'mana') canHealMana = true;
+  }
+  const allowedAttrs = Array.isArray(p.allowedAttrs) && p.allowedAttrs.length
+    ? p.allowedAttrs.filter(s => ['str','magic','def'].includes(s))
+    : (canAttr ? ['str','magic','def'] : []);
+  if (canAttr && !allowedAttrs.length) allowedAttrs.push('str','magic','def');
+  return {
+    id: p.id || newId('pas'),
+    name: String(p.name || 'Habilidade passiva'),
+    desc: String(p.desc || ''),
+    max,
+    used: Math.max(0, Math.min(max, Math.floor(Number(p.used) || 0))),
+    canAttr, canHealHp, canDmgHp, canHealMana, canDrainMana, canStatus,
+    allowedAttrs,
+    targetMode: p.targetMode === 'individual' ? 'individual' : 'single',
+    // legado (mantido para leitura antiga)
+    effectType: p.effectType || 'none',
+    effectAmount: Math.max(0, Math.floor(Number(p.effectAmount) || 0)),
+    effectSign: Number(p.effectSign) < 0 ? -1 : 1,
+    effectStat: ['str','magic','def'].includes(p.effectStat) ? p.effectStat : 'str',
+    effectStats: Array.isArray(p.effectStats) ? p.effectStats : [],
+    effectDurationType: p.effectDurationType === 'perm' ? 'perm' : 'temp',
+    effectTurns: Math.max(1, Math.floor(Number(p.effectTurns) || 1))
+  };
+}
+
+function normalizeSkillEffects(s) {
+  if (!s || typeof s !== 'object') return s;
+  let canAttr = !!s.canAttr, canHealHp = !!s.canHealHp || !!s.recoverHp;
+  let canDmgHp = !!s.canDmgHp, canHealMana = !!s.canHealMana || !!s.recoverMana;
+  let canDrainMana = !!s.canDrainMana, canStatus = !!s.canStatus || !!(s.effectName && String(s.effectName).trim());
+  // Compat: attrModOn antigo
+  if (s.attrModOn) {
+    canAttr = true;
+  }
+  const allowedAttrs = Array.isArray(s.allowedAttrs) && s.allowedAttrs.length
+    ? s.allowedAttrs.filter(x => ['str','magic','def'].includes(x))
+    : (canAttr ? (s.attrModStat ? [s.attrModStat] : ['str','magic','def']) : []);
+  s.canAttr = canAttr;
+  s.canHealHp = canHealHp;
+  s.canDmgHp = canDmgHp;
+  s.canHealMana = canHealMana;
+  s.canDrainMana = canDrainMana;
+  s.canStatus = canStatus;
+  s.allowedAttrs = allowedAttrs;
+  s.effectTargetMode = s.effectTargetMode === 'individual' ? 'individual' : 'single';
+  s.directEffects = !!(canAttr || canHealHp || canDmgHp || canHealMana || canDrainMana || canStatus);
+  return s;
+}
+
+function unitOptionsHtml(selectedIdx) {
+  return state.units.map((u, i) =>
+    `<option value="${i}" ${i === selectedIdx ? 'selected' : ''}>${esc(u.name)}${u.team ? ' — Eq.' + esc(String(u.team)) : ''}</option>`
+  ).join('');
+}
+
+function applyAttrModsToTarget(actor, target, changes, permanent, turns, sourceName) {
+  if (!target || !changes || !changes.length) return [];
+  target.effects = Array.isArray(target.effects) ? target.effects : [];
+  const labels = { str: 'Força', magic: 'Magia', def: 'Defesa' };
+  const applied = [];
+  const t = permanent ? 9999 : Math.max(1, Math.floor(Number(turns) || 1));
+  changes.forEach(x => {
+    const stat = ['str','magic','def'].includes(x.stat) ? x.stat : null;
+    if (!stat) return;
+    const sign = Number(x.sign) < 0 ? -1 : 1;
+    const amount = Math.floor(Number(x.amount));
+    if (!Number.isFinite(amount) || amount === 0) return;
+    const abs = Math.abs(amount);
+    const eff = {
+      name: `${sign > 0 ? '+' : '−'}${abs} ${labels[stat]}`,
+      turns: t,
+      permanent: !!permanent,
+      desc: `Modificação via ${sourceName}`,
+      source: actor.name,
+      skill: sourceName,
+      attrMod: { stat, sign, amount: abs }
+    };
+    if (target === active()) eff.fresh = true;
+    target.effects.push(eff);
+    applied.push(`${target.name}: ${eff.name}${permanent ? ' (perm.)' : ' (' + t + 't)'}`);
+  });
+  return applied;
+}
+
+function applyDirectResource(target, field, delta) {
+  if (!target || !delta) return 0;
+  const before = Number(target[field]) || 0;
+  if (field === 'hp') {
+    target.hp = Math.max(0, Math.min(target.maxHp, before + delta));
+    return target.hp - before;
+  }
+  if (field === 'mana') {
+    target.mana = Math.max(0, Math.min(target.maxMana, before + delta));
+    return target.mana - before;
+  }
+  return 0;
+}
+
+function applyStatusEffect(actor, target, name, desc, turns, sourceName) {
+  if (!target || !name) return null;
+  target.effects = Array.isArray(target.effects) ? target.effects : [];
+  const t = Math.max(1, Math.floor(Number(turns) || 1));
+  const eff = {
+    name: String(name).trim(),
+    turns: t,
+    desc: String(desc || '').trim(),
+    source: actor.name,
+    skill: sourceName
+  };
+  if (target === active()) eff.fresh = true;
+  const ex = target.effects.find(e => e.name === eff.name && e.skill === sourceName && !e.attrMod);
+  if (ex) {
+    ex.turns = t;
+    ex.desc = eff.desc;
+    if (target === active()) ex.fresh = true;
+    return `${target.name}: efeito "${eff.name}" renovado (${t}t)`;
+  }
+  target.effects.push(eff);
+  return `${target.name}: efeito "${eff.name}" (${t}t)`;
+}
+
 function openPassivesManager(unitIndex = state.active) {
   const u = state.units[unitIndex];
   if (!u) return;
@@ -3645,25 +3832,72 @@ function openPassivesManager(unitIndex = state.active) {
 function passiveTargetForm(unitIndex, passiveIndex) {
   const actor = state.units[unitIndex], p = actor && actor.passives[passiveIndex];
   if (!actor || !p) return;
-  const opts = state.units.map((u,i) => `<option value="${i}" ${i===unitIndex?'selected':''}>${esc(u.name)}${u.team ? ` — Equipe ${esc(String(u.team))}` : ''}</option>`).join('');
-  modal(`Ativar passiva — ${esc(p.name)}`, `<div class="formstack">
-    <label>Escolha o alvo<select id="pasTarget">${opts}</select></label>
-    <div class="notice">${esc(p.desc || 'Efeito configurado: ' + p.effectType + '.')}</div>
-    ${p.effectType === 'attr' ? `
-      <h4 style="margin:4px 0">Modificar atributos deste alvo</h4>
-      <div id="pasRuntimeAttrList">${(Array.isArray(p.effectStats) && p.effectStats.length ? p.effectStats : [{stat:p.effectStat || 'str',sign:p.effectSign ?? 1,amount:p.effectAmount || 0}]).map(passiveAttrRow).join('')}</div>
-      <button type="button" class="secondary" id="pasRuntimeAddAttr">+ Adicionar outro atributo</button>
-      <label>Duração<select id="pasRuntimeDuration"><option value="temp" ${p.effectDurationType!=='perm'?'selected':''}>Temporária</option><option value="perm" ${p.effectDurationType==='perm'?'selected':''}>Permanente</option></select></label>
-      <label>Quantidade de turnos<input id="pasRuntimeTurns" type="number" min="1" step="1" value="${Math.max(1, Number(p.effectTurns)||1)}" ${p.effectDurationType==='perm'?'disabled':''}></label>
-    ` : ''}
-    <button id="confirmPassiveUse">Registrar e aplicar</button>
-    <button class="secondary" id="cancelPassiveUse">Cancelar</button>
-  </div>`);
+  ensureBaseStats(actor);
+  const np = normalizePassive(p);
+  Object.assign(p, np);
+  const hasAny = p.canAttr || p.canHealHp || p.canDmgHp || p.canHealMana || p.canDrainMana || p.canStatus;
+  const individual = p.targetMode === 'individual';
+  const opts = unitOptionsHtml(unitIndex);
+
+  const targetBlock = (idPref, label) => individual
+    ? `<label>${label}<select id="${idPref}">${opts}</select></label>`
+    : '';
+
+  let body = `<div class="formstack">
+    <div class="notice"><b>${esc(p.name)}</b>${p.desc ? ' — ' + esc(p.desc) : ''}<br>
+    Modo de alvo: <b>${individual ? 'Alvos individuais por efeito' : 'Alvo único para todos os efeitos'}</b>. Sem rolagem de acerto — aplicação direta.</div>`;
+
+  if (!individual) {
+    body += `<label>Alvo<select id="pasTarget">${opts}</select></label>`;
+  }
+
+  if (p.canAttr) {
+    const attrs = (p.allowedAttrs && p.allowedAttrs.length) ? p.allowedAttrs : ['str','magic','def'];
+    body += `<h4 style="margin:8px 0 4px">Modificar atributos</h4>
+      ${targetBlock('pasAttrTarget', 'Alvo dos atributos')}
+      <div id="pasRuntimeAttrList">${attrs.map(st => passiveAttrRow({stat:st,sign:1,amount:0})).join('')}</div>
+      <button type="button" class="secondary small-btn" id="pasRuntimeAddAttr">+ Atributo</button>
+      <label>Duração<select id="pasRuntimeDuration"><option value="temp">Temporária</option><option value="perm">Permanente</option></select></label>
+      <label>Turnos<input id="pasRuntimeTurns" type="number" min="1" step="1" value="3"></label>`;
+  }
+  if (p.canHealHp) {
+    body += `<h4 style="margin:8px 0 4px">Recuperar HP</h4>
+      ${targetBlock('pasHealHpTarget', 'Alvo')}
+      <label>Quantidade<input id="pasHealHpAmt" type="number" min="0" step="1" value="0"></label>`;
+  }
+  if (p.canDmgHp) {
+    body += `<h4 style="margin:8px 0 4px">Diminuir HP / Dano</h4>
+      ${targetBlock('pasDmgHpTarget', 'Alvo')}
+      <label>Quantidade<input id="pasDmgHpAmt" type="number" min="0" step="1" value="0"></label>`;
+  }
+  if (p.canHealMana) {
+    body += `<h4 style="margin:8px 0 4px">Recuperar Mana</h4>
+      ${targetBlock('pasHealManaTarget', 'Alvo')}
+      <label>Quantidade<input id="pasHealManaAmt" type="number" min="0" step="1" value="0"></label>`;
+  }
+  if (p.canDrainMana) {
+    body += `<h4 style="margin:8px 0 4px">Diminuir Mana</h4>
+      ${targetBlock('pasDrainManaTarget', 'Alvo')}
+      <label>Quantidade<input id="pasDrainManaAmt" type="number" min="0" step="1" value="0"></label>`;
+  }
+  if (p.canStatus) {
+    body += `<h4 style="margin:8px 0 4px">Efeito com duração</h4>
+      ${targetBlock('pasStatusTarget', 'Alvo')}
+      <label>Nome do efeito<input id="pasStatusName" maxlength="40" placeholder="Ex.: Enfraquecido"></label>
+      <label>Descrição<textarea id="pasStatusDesc" maxlength="300"></textarea></label>
+      <label>Turnos<input id="pasStatusTurns" type="number" min="1" step="1" value="3"></label>`;
+  }
+  if (!hasAny) {
+    body += `<div class="notice">Esta passiva não tem efeitos configurados — apenas registra o uso.</div>`;
+  }
+  body += `<button id="confirmPassiveUse">Registrar e aplicar</button>
+    <button class="secondary" id="cancelPassiveUse">Cancelar</button></div>`;
+
+  modal(`Ativar passiva — ${esc(p.name)}`, body);
+
   $('#cancelPassiveUse').onclick = () => openPassivesManager(unitIndex);
-  if (p.effectType === 'attr') {
-    $('#pasRuntimeAddAttr').onclick = () => {
-      $('#pasRuntimeAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',sign:1,amount:1}));
-    };
+  if (p.canAttr) {
+    $('#pasRuntimeAddAttr').onclick = () => $('#pasRuntimeAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',sign:1,amount:0}));
     $('#pasRuntimeAttrList').addEventListener('click', e => {
       if (e.target.classList.contains('pasAttrRemove')) {
         const rows = $('#pasRuntimeAttrList').querySelectorAll('.passive-attr-row');
@@ -3672,51 +3906,65 @@ function passiveTargetForm(unitIndex, passiveIndex) {
     });
     $('#pasRuntimeDuration').onchange = () => { $('#pasRuntimeTurns').disabled = $('#pasRuntimeDuration').value === 'perm'; };
   }
+
+  const pickTarget = (id) => {
+    if (!individual) return state.units[Number($('#pasTarget').value)];
+    const el = document.getElementById(id);
+    return el ? state.units[Number(el.value)] : null;
+  };
+
   $('#confirmPassiveUse').onclick = () => {
-    const targetIndex = Number($('#pasTarget').value), target = state.units[targetIndex];
-    if (!target) return;
     if (p.used >= p.max) { alert('Esta habilidade está esgotada.'); return; }
-    pushUndoSnapshot(`Ativar passiva (${actor.name})`);
-    p.used++;
-    const amount = Math.max(0, Math.floor(Number(p.effectAmount)||0));
-    const sign = Number(p.effectSign)<0 ? -1 : 1;
-    let detail = 'nenhum efeito numérico configurado';
-    if (p.effectType === 'hp') {
-      const before = target.hp;
-      target.hp = Math.max(0, Math.min(target.maxHp, target.hp + sign*amount));
-      detail = `HP ${before} → ${target.hp}/${target.maxHp}`;
-    } else if (p.effectType === 'mana') {
-      const before = target.mana;
-      target.mana = Math.max(0, Math.min(target.maxMana, target.mana + sign*amount));
-      detail = `Mana ${before} → ${target.mana}/${target.maxMana}`;
-    } else if (p.effectType === 'damage') {
-      const before = target.hp;
-      target.hp = Math.max(0, target.hp - amount);
-      detail = `${amount} de dano; HP ${before} → ${target.hp}/${target.maxHp}`;
-    } else if (p.effectType === 'attr') {
-      const rows = [...document.querySelectorAll('#pasRuntimeAttrList .passive-attr-row')];
-      const changes = rows.map(row => ({
+    pushUndoSnapshot(`${actor.name} — passiva ${p.name}`);
+    const logs = [];
+    if (p.canAttr) {
+      const target = pickTarget('pasAttrTarget');
+      const changes = [...document.querySelectorAll('#pasRuntimeAttrList .passive-attr-row')].map(row => ({
         stat: row.querySelector('.pasAttrStat').value,
         sign: Number(row.querySelector('.pasAttrSign').value),
         amount: Number(row.querySelector('.pasAttrAmount').value)
-      })).filter(x => ['str','magic','def'].includes(x.stat) && Number.isFinite(x.amount) && x.amount > 0);
-      target.effects = Array.isArray(target.effects) ? target.effects : [];
-      const labels = {str:'Força',magic:'Magia',def:'Defesa'};
+      })).filter(x => ['str','magic','def'].includes(x.stat) && Number.isFinite(x.amount) && x.amount !== 0);
       const permanent = $('#pasRuntimeDuration').value === 'perm';
-      const turns = permanent ? 9999 : Math.max(1, Math.floor(Number($('#pasRuntimeTurns').value)||1));
-      const applied = [];
-      changes.forEach(x => {
-        const xSign = Number(x.sign)<0 ? -1 : 1;
-        const xAmount = Math.max(0, Math.floor(Number(x.amount)||0));
-        if (!xAmount) return;
-        const eff = {name:`${xSign>0?'+':'−'}${xAmount} ${labels[x.stat]}`, turns, permanent, desc:`Modificação via passiva ${p.name}`, source:actor.name, skill:p.name, attrMod:{stat:x.stat,sign:xSign,amount:xAmount}};
-        if (targetIndex === state.active) eff.fresh = true;
-        target.effects.push(eff);
-        applied.push(eff.name);
-      });
-      detail = applied.length ? `${applied.join(', ')} em ${target.name} (${permanent?'permanente':turns+' turno(s)'})` : 'nenhuma modificação de atributo configurada';
+      const turns = Math.max(1, Math.floor(Number($('#pasRuntimeTurns').value) || 1));
+      logs.push(...applyAttrModsToTarget(actor, target, changes, permanent, turns, p.name));
     }
-    addLog(`${actor.name} ativou a passiva "${p.name}" em ${target.name}: ${detail}. Usos ${p.used}/${p.max}.`);
+    if (p.canHealHp) {
+      const target = pickTarget('pasHealHpTarget');
+      const amt = Math.max(0, Math.floor(Number($('#pasHealHpAmt').value) || 0));
+      const g = applyDirectResource(target, 'hp', amt);
+      if (g) logs.push(`${target.name}: +${g} HP`);
+    }
+    if (p.canDmgHp) {
+      const target = pickTarget('pasDmgHpTarget');
+      const amt = Math.max(0, Math.floor(Number($('#pasDmgHpAmt').value) || 0));
+      const g = applyDirectResource(target, 'hp', -amt);
+      if (g) logs.push(`${target.name}: ${g} HP`);
+    }
+    if (p.canHealMana) {
+      const target = pickTarget('pasHealManaTarget');
+      const amt = Math.max(0, Math.floor(Number($('#pasHealManaAmt').value) || 0));
+      const g = applyDirectResource(target, 'mana', amt);
+      if (g) logs.push(`${target.name}: +${g} Mana`);
+    }
+    if (p.canDrainMana) {
+      const target = pickTarget('pasDrainManaTarget');
+      const amt = Math.max(0, Math.floor(Number($('#pasDrainManaAmt').value) || 0));
+      const g = applyDirectResource(target, 'mana', -amt);
+      if (g) logs.push(`${target.name}: ${g} Mana`);
+    }
+    if (p.canStatus) {
+      const target = pickTarget('pasStatusTarget');
+      const nm = ($('#pasStatusName').value || '').trim();
+      const ds = ($('#pasStatusDesc').value || '').trim();
+      const tr = Math.max(1, Math.floor(Number($('#pasStatusTurns').value) || 1));
+      if (nm) {
+        const m = applyStatusEffect(actor, target, nm, ds, tr, p.name);
+        if (m) logs.push(m);
+      }
+    }
+    p.used = Math.min(p.max, p.used + 1);
+    addLog(`${actor.name} ativou a passiva "${p.name}"${logs.length ? ': ' + logs.join(' | ') : ' (sem efeitos numéricos)'}. Usos ${p.used}/${p.max}.`);
+    close();
     save();
     openPassivesManager(unitIndex);
   };
@@ -3725,87 +3973,80 @@ function passiveTargetForm(unitIndex, passiveIndex) {
 function passiveAttrRow(value = {}) {
   const stat = ['str','magic','def'].includes(value.stat) ? value.stat : 'str';
   const sign = Number(value.sign ?? 1) < 0 ? -1 : 1;
-  const amount = Math.max(0, Math.floor(Number(value.amount)||0));
+  const amount = Math.floor(Number(value.amount) || 0);
   return `<div class="row passive-attr-row" style="gap:6px;align-items:end;flex-wrap:wrap">
     <label style="flex:1;min-width:110px">Atributo<select class="pasAttrStat"><option value="str" ${stat==='str'?'selected':''}>Força</option><option value="magic" ${stat==='magic'?'selected':''}>Magia</option><option value="def" ${stat==='def'?'selected':''}>Defesa</option></select></label>
-    <label style="flex:1;min-width:125px">Operação<select class="pasAttrSign"><option value="1" ${sign>0?'selected':''}>Aumentar</option><option value="-1" ${sign<0?'selected':''}>Diminuir</option></select></label>
-    <label style="width:95px">Valor<input class="pasAttrAmount" type="number" min="1" step="1" value="${amount}"></label>
-    <button type="button" class="danger small-btn pasAttrRemove" aria-label="Remover atributo">Remover</button>
+    <label style="flex:1;min-width:125px">Operação<select class="pasAttrSign"><option value="1" ${sign>0?'selected':''}>Aumentar (+)</option><option value="-1" ${sign<0?'selected':''}>Diminuir (−)</option></select></label>
+    <label style="width:95px">Valor<input class="pasAttrAmount" type="number" step="1" value="${amount}"></label>
+    <button type="button" class="danger small-btn pasAttrRemove">×</button>
   </div>`;
 }
 
 function passiveForm(unitIndex, idx) {
   const u = state.units[unitIndex];
   if (!u) return;
-  const p = idx === null ? { name: '', desc: '', max: 3, used: 0 } : u.passives[idx];
-  if (!p) return;
-  let attrValues = Array.isArray(p.effectStats) && p.effectStats.length ? p.effectStats : [{stat:p.effectStat || 'str', sign:p.effectSign ?? 1, amount:p.effectAmount || 0}];
+  ensureBaseStats(u);
+  const p = idx === null ? normalizePassive({}) : normalizePassive(u.passives[idx] || {});
+  const aa = p.allowedAttrs || [];
   modal(idx === null ? 'Nova habilidade passiva' : 'Editar habilidade passiva', `<div class="formstack">
-    <label>Nome da habilidade<input id="pasName" maxlength="60" value="${esc(p.name)}" placeholder="Ex.: Resistência Glacial"></label>
-    <label>Descrição do que ela faz<textarea id="pasDesc" maxlength="400" placeholder="Ex.: Reduz os efeitos de ataques de gelo recebidos.">${esc(p.desc || '')}</textarea></label>
-    <label>Quantidade máxima de utilizações<input id="pasMax" type="number" min="1" step="1" value="${p.max}"></label>
-    <h3>Efeito aplicado ao ativar</h3>
-    <label>Tipo de efeito<select id="pasEffectType">
-      <option value="none" ${p.effectType==='none'?'selected':''}>Somente registrar uso</option>
-      <option value="hp" ${p.effectType==='hp'?'selected':''}>Alterar HP</option>
-      <option value="mana" ${p.effectType==='mana'?'selected':''}>Alterar Mana</option>
-      <option value="damage" ${p.effectType==='damage'?'selected':''}>Causar dano</option>
-      <option value="attr" ${p.effectType==='attr'?'selected':''}>Modificar atributos</option>
-    </select></label>
-    <div id="pasSingleEffectFields">
-      <label>Quantidade<input id="pasEffectAmount" type="number" min="0" step="1" value="${Number(p.effectAmount)||0}"></label>
-      <label>Operação<select id="pasEffectSign"><option value="1" ${Number(p.effectSign)>=0?'selected':''}>Aumentar / recuperar</option><option value="-1" ${Number(p.effectSign)<0?'selected':''}>Diminuir</option></select></label>
+    <label>Nome<input id="pasName" maxlength="60" value="${esc(p.name === 'Habilidade passiva' ? '' : p.name)}" required></label>
+    <label>Descrição<textarea id="pasDesc" maxlength="400">${esc(p.desc || '')}</textarea></label>
+    <label>Máximo de utilizações<input id="pasMax" type="number" min="1" step="1" value="${p.max || 1}"></label>
+    <div class="tiny" style="margin-top:8px">EFEITOS PERMITIDOS (valores definidos na ativação):</div>
+    <label class="check-label"><input type="checkbox" id="pasCanAttr" ${p.canAttr?'checked':''}> Modificar atributos</label>
+    <div id="pasAllowedAttrs" style="margin:4px 0 8px 12px;${p.canAttr?'':'display:none'}">
+      <label class="check-label"><input type="checkbox" class="pasAllowStat" value="str" ${!aa.length||aa.includes('str')?'checked':''}> Força</label>
+      <label class="check-label"><input type="checkbox" class="pasAllowStat" value="magic" ${!aa.length||aa.includes('magic')?'checked':''}> Magia</label>
+      <label class="check-label"><input type="checkbox" class="pasAllowStat" value="def" ${!aa.length||aa.includes('def')?'checked':''}> Defesa</label>
     </div>
-    <div id="pasAttrFields" class="formstack">
-      <h4 style="margin:4px 0">Atributos a modificar</h4>
-      <div id="pasAttrList">${attrValues.map(passiveAttrRow).join('')}</div>
-      <button type="button" class="secondary" id="pasAddAttr">+ Adicionar outro atributo</button>
-      <label>Duração das modificações<select id="pasEffectDuration"><option value="temp" ${p.effectDurationType!=='perm'?'selected':''}>Temporária</option><option value="perm" ${p.effectDurationType==='perm'?'selected':''}>Permanente</option></select></label>
-      <label>Turnos (se temporária)<input id="pasEffectTurns" type="number" min="1" step="1" value="${Math.max(1,Number(p.effectTurns)||1)}"></label>
-    </div>
+    <label class="check-label"><input type="checkbox" id="pasCanHealHp" ${p.canHealHp?'checked':''}> Recuperar HP</label>
+    <label class="check-label"><input type="checkbox" id="pasCanDmgHp" ${p.canDmgHp?'checked':''}> Diminuir HP / causar dano</label>
+    <label class="check-label"><input type="checkbox" id="pasCanHealMana" ${p.canHealMana?'checked':''}> Recuperar Mana</label>
+    <label class="check-label"><input type="checkbox" id="pasCanDrainMana" ${p.canDrainMana?'checked':''}> Diminuir Mana</label>
+    <label class="check-label"><input type="checkbox" id="pasCanStatus" ${p.canStatus?'checked':''}> Adicionar efeito com duração em turnos</label>
+    <label style="margin-top:8px">Modo de alvos
+      <select id="pasTargetMode">
+        <option value="single" ${p.targetMode!=='individual'?'selected':''}>Alvo único (todos os efeitos no mesmo alvo)</option>
+        <option value="individual" ${p.targetMode==='individual'?'selected':''}>Alvos individuais (cada efeito pode ter seu alvo)</option>
+      </select>
+    </label>
+    <div class="tiny muted">Na ativação você define valores e alvos. Não há rolagem de acerto.</div>
     <button id="savePassive">Salvar</button>
     <button class="secondary" id="cancelPassive">Cancelar</button>
   </div>`);
-  const refreshEffectFields = () => {
-    const isAttr = $('#pasEffectType').value === 'attr';
-    $('#pasAttrFields').style.display = isAttr ? '' : 'none';
-    $('#pasSingleEffectFields').style.display = isAttr ? 'none' : '';
-  };
-  $('#pasEffectType').onchange = refreshEffectFields;
-  refreshEffectFields();
-  $('#pasAddAttr').onclick = () => $('#pasAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',sign:1,amount:1}));
-  $('#pasAttrList').addEventListener('click', e => {
-    const btn = e.target.closest('.pasAttrRemove');
-    if (!btn) return;
-    const rows = $('#pasAttrList').querySelectorAll('.passive-attr-row');
-    if (rows.length <= 1) { alert('Mantenha pelo menos um atributo na lista.'); return; }
-    btn.closest('.passive-attr-row').remove();
-  });
-  $('#pasCancel')?.addEventListener('click', () => openPassivesManager(unitIndex));
+
+  $('#pasCanAttr').onchange = () => { $('#pasAllowedAttrs').style.display = $('#pasCanAttr').checked ? '' : 'none'; };
   $('#cancelPassive').onclick = () => openPassivesManager(unitIndex);
   $('#savePassive').onclick = () => {
     const name = $('#pasName').value.trim();
     const max = Math.floor(Number($('#pasMax').value));
     if (!name || !Number.isFinite(max) || max < 1) { alert('Informe um nome e um limite de utilizações maior que zero.'); return; }
-    const desc = $('#pasDesc').value.trim();
-    const effectType = $('#pasEffectType').value;
-    const effectAmount = Math.max(0, Math.floor(Number($('#pasEffectAmount').value) || 0));
-    const effectSign = Number($('#pasEffectSign').value) < 0 ? -1 : 1;
-    const effectStats = [...document.querySelectorAll('#pasAttrList .passive-attr-row')].map(row => ({
-      stat: row.querySelector('.pasAttrStat').value,
-      sign: Number(row.querySelector('.pasAttrSign').value) < 0 ? -1 : 1,
-      amount: Math.max(0, Math.floor(Number(row.querySelector('.pasAttrAmount').value)||0))
-    })).filter(x => ['str','magic','def'].includes(x.stat) && x.amount > 0);
-    if (effectType === 'attr' && !effectStats.length) { alert('Adicione pelo menos um atributo com valor maior que zero.'); return; }
-    const effectStat = effectStats[0]?.stat || 'str';
-    const effectDurationType = $('#pasEffectDuration').value === 'perm' ? 'perm' : 'temp';
-    const effectTurns = Math.max(1, Math.floor(Number($('#pasEffectTurns').value) || 1));
+    const canAttr = $('#pasCanAttr').checked;
+    const allowedAttrs = canAttr
+      ? [...document.querySelectorAll('.pasAllowStat:checked')].map(c => c.value).filter(v => ['str','magic','def'].includes(v))
+      : [];
+    if (canAttr && !allowedAttrs.length) { alert('Selecione ao menos um atributo permitido.'); return; }
+    const obj = normalizePassive({
+      id: p.id || newId('pas'),
+      name,
+      desc: $('#pasDesc').value.trim(),
+      max,
+      used: idx === null ? 0 : Math.min(u.passives[idx].used, max),
+      canAttr,
+      canHealHp: $('#pasCanHealHp').checked,
+      canDmgHp: $('#pasCanDmgHp').checked,
+      canHealMana: $('#pasCanHealMana').checked,
+      canDrainMana: $('#pasCanDrainMana').checked,
+      canStatus: $('#pasCanStatus').checked,
+      allowedAttrs,
+      targetMode: $('#pasTargetMode').value === 'individual' ? 'individual' : 'single'
+    });
     pushUndoSnapshot(idx === null ? `Nova passiva (${u.name})` : `Editar passiva (${u.name})`);
     if (idx === null) {
-      u.passives.push({ id: newId('pas'), name, desc, max, used: 0, effectType, effectAmount, effectSign, effectStat, effectStats, effectDurationType, effectTurns });
+      u.passives.push(obj);
       addLog(`Habilidade passiva "${name}" cadastrada para ${u.name} (máximo ${max} utilizações).`);
     } else {
-      Object.assign(p, { name, desc, max, used: Math.min(p.used, max), effectType, effectAmount, effectSign, effectStat, effectStats, effectDurationType, effectTurns });
+      u.passives[idx] = obj;
       addLog(`Habilidade passiva "${name}" de ${u.name} atualizada (máximo ${max}).`);
     }
     save();
@@ -4151,13 +4392,14 @@ function openCharLibEditor(id = null) {
         ignoreDefense: !!get('ignoreDefense')?.checked,
         ignoreDefenseMode: (get('ignoreDefenseMode')?.value === 'fixed') ? 'fixed' : 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(get('ignoreDefenseValue')?.value) || 0)),
-        attrModOn: !!get('attrModOn')?.checked,
-        attrModSign: (get('attrModSign')?.value === '-1') ? -1 : 1,
-        attrModStat: ['str','magic','def'].includes(get('attrModStat')?.value) ? get('attrModStat').value : 'str',
-        attrModAmount: Math.max(0, Math.floor(Number(get('attrModAmount')?.value) || 0)),
-        attrModTarget: get('attrModTarget')?.value === 'self' ? 'self' : 'target',
-        attrModDurationType: get('attrModDurationType')?.value === 'perm' ? 'perm' : 'temp',
-        attrModTurns: Math.max(1, Math.floor(Number(get('attrModTurns')?.value) || 1)),
+        canAttr: !!get('canAttr')?.checked,
+        canHealHp: !!get('canHealHp')?.checked,
+        canDmgHp: !!get('canDmgHp')?.checked,
+        canHealMana: !!get('canHealMana')?.checked,
+        canDrainMana: !!get('canDrainMana')?.checked,
+        canStatus: !!get('canStatus')?.checked,
+        allowedAttrs: [get('allowStr')?.checked?'str':null, get('allowMagic')?.checked?'magic':null, get('allowDef')?.checked?'def':null].filter(Boolean),
+        effectTargetMode: get('effectTargetMode')?.value === 'individual' ? 'individual' : 'single',
         effectName: (get('effectName')?.value || '').trim(),
         effectDesc: (get('effectDesc')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(Number(get('effectTurns')?.value) || 1)),
@@ -4538,13 +4780,14 @@ function openCreatureEditor(id = null) {
         ignoreDefense: !!get('ignoreDefense')?.checked,
         ignoreDefenseMode: (get('ignoreDefenseMode')?.value === 'fixed') ? 'fixed' : 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(get('ignoreDefenseValue')?.value) || 0)),
-        attrModOn: !!get('attrModOn')?.checked,
-        attrModSign: (get('attrModSign')?.value === '-1') ? -1 : 1,
-        attrModStat: ['str','magic','def'].includes(get('attrModStat')?.value) ? get('attrModStat').value : 'str',
-        attrModAmount: Math.max(0, Math.floor(Number(get('attrModAmount')?.value) || 0)),
-        attrModTarget: get('attrModTarget')?.value === 'self' ? 'self' : 'target',
-        attrModDurationType: get('attrModDurationType')?.value === 'perm' ? 'perm' : 'temp',
-        attrModTurns: Math.max(1, Math.floor(Number(get('attrModTurns')?.value) || 1)),
+        canAttr: !!get('canAttr')?.checked,
+        canHealHp: !!get('canHealHp')?.checked,
+        canDmgHp: !!get('canDmgHp')?.checked,
+        canHealMana: !!get('canHealMana')?.checked,
+        canDrainMana: !!get('canDrainMana')?.checked,
+        canStatus: !!get('canStatus')?.checked,
+        allowedAttrs: [get('allowStr')?.checked?'str':null, get('allowMagic')?.checked?'magic':null, get('allowDef')?.checked?'def':null].filter(Boolean),
+        effectTargetMode: get('effectTargetMode')?.value === 'individual' ? 'individual' : 'single',
         effectName: (get('effectName')?.value || '').trim(),
         effectDesc: (get('effectDesc')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(Number(get('effectTurns')?.value) || 1)),
