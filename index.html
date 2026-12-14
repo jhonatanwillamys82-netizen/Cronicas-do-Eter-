@@ -735,7 +735,7 @@ footer {
   .header-title { text-align: center; }
 }
 
-/* === v5 Personalizador & Bestiário === */
+/* === v5 Personalizador & Biblioteca de Inimigos === */
 .theme-personalizer { display: grid; gap: 12px; }
 .theme-group { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--panel2); }
 .theme-group h4 { margin: 0 0 8px; color: var(--gold); font-size: 13px; letter-spacing: .04em; }
@@ -833,7 +833,7 @@ footer {
         <option value="wine">Vinho</option>
       </select>
       <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens">👤 Biblioteca</button>
-      <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Bestiário">📖 Bestiário</button>
+      <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
     </div>
   </div>
 </header>
@@ -866,7 +866,7 @@ footer {
       </div>
       <div class="row">
         <button id="addHero">+ Personagem</button>
-        <button class="secondary" id="addMonster">+ Monstro</button>
+        <button class="secondary" id="addMonster">+ Inimigo</button>
         <button class="secondary" id="addFromLibBtn" title="Adicionar da Biblioteca">+ Da Biblioteca</button>
       </div>
     </div>
@@ -898,7 +898,7 @@ footer {
   <section class="panel wide" id="bestiaryPanel">
     <div class="row between">
       <div>
-        <h2 style="margin-bottom:2px">Bestiário</h2>
+        <h2 style="margin-bottom:2px">Biblioteca de Inimigos</h2>
         <div class="tiny">Biblioteca permanente de criaturas. Adicione cópias às batalhas sem alterar a ficha original.</div>
       </div>
       <button id="addCreatureBtn">+ Nova criatura</button>
@@ -1111,6 +1111,9 @@ function ensureBaseStats(u) {
     };
   });
   u.effects = Array.isArray(u.effects) ? u.effects : [];
+  u.xp = Math.max(0, Number(u.xp) || 0);
+  u.xpNext = Math.max(1, Number(u.xpNext) || 100);
+  u.coins = Math.max(0, Number(u.coins) || 0);
   u.inventory = Array.isArray(u.inventory) ? u.inventory : [];
   u.equipment = u.equipment && typeof u.equipment === 'object' ? u.equipment : {};
   // Migração: garante todos os espaços novos sem perder o que já estava equipado
@@ -1212,7 +1215,7 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
-/** Snapshot completo do participante para Biblioteca/Bestiário */
+/** Snapshot completo do participante para Biblioteca/Biblioteca de Inimigos */
 function snapshotUnitForStorage(u) {
   ensureBaseStats(u);
   return {
@@ -1221,6 +1224,8 @@ function snapshotUnitForStorage(u) {
     race: u.race || '',
     className: u.className || '',
     level: u.level || 1,
+    xp: Math.max(0, Number(u.xp)||0), xpNext: Math.max(1, Number(u.xpNext)||100), coins: Math.max(0, Number(u.coins)||0),
+    rewardXp: Math.max(0, Number(u.rewardXp)||0), rewardCoins: Math.max(0, Number(u.rewardCoins)||0), rewardsGranted: !!u.rewardsGranted,
     category: u.category || (u.kind === 'Monstro' ? 'Monstros' : ''),
     isBoss: !!u.isBoss,
     description: u.description || '',
@@ -1265,6 +1270,8 @@ function unitFromStoredRecord(rec, opts) {
     race: snap.race || snap.category || '',
     className: snap.className || (snap.isBoss ? 'Chefe' : ''),
     level: snap.level || 1,
+    xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
+    rewardXp: Math.max(0, Number(snap.rewardXp)||0), rewardCoins: Math.max(0, Number(snap.rewardCoins)||0), rewardsGranted: !!snap.rewardsGranted,
     category: snap.category || '',
     isBoss: !!snap.isBoss,
     description: snap.description || '',
@@ -1344,7 +1351,7 @@ function storeParticipant(index) {
   const u = state.units[index];
   if (!u) return;
   const isChar = (u.kind || '') === 'Personagem';
-  const dest = isChar ? 'Biblioteca de Personagens' : 'Bestiário';
+  const dest = isChar ? 'Biblioteca de Personagens' : 'Biblioteca de Inimigos';
 
   modal('Armazenar — ' + esc(u.name), `
     <div class="formstack">
@@ -1441,7 +1448,7 @@ const save = () => {
     if (healEl) state.heal = +healEl.value || 0;
     if (manaEl) state.mana = +manaEl.value || 0;
   } catch (e) {}
-  // Sincroniza participantes vinculados à Biblioteca/Bestiário
+  // Sincroniza participantes vinculados à Biblioteca/Biblioteca de Inimigos
   try { syncAllLinkedUnits(); } catch (e) { console.warn('syncAllLinkedUnits', e); }
   try {
     localStorage.setItem('m7state', JSON.stringify(state));
@@ -1520,6 +1527,7 @@ function render() {
           <span class="drag-handle" data-drag-index="${i}" title="Arraste para reordenar">☰</span>
           ${u.image ? `<img class="unit-avatar" src="${esc(u.image)}" alt="${esc(u.name)}">` : ''}
           <h3 style="margin:0">${esc(u.name)}</h3>
+          ${u.kind === 'Personagem' ? `<div class="tiny">XP ${Math.max(0,+u.xp||0)}/${Math.max(1,+u.xpNext||100)} · Moedas ${Math.max(0,+u.coins||0)}</div><div class="xp-track"><span style="width:${Math.min(100,Math.max(0,(+u.xp||0)/Math.max(1,+u.xpNext||100)*100))}%"></span></div>` : ''}
           ${(() => { const bc = validColor(u.badgeColor) ? ` data-bcolor="${esc(u.badgeColor)}"` : ''; return u.team ? `<span class="team-badge team-${esc(String(u.team))}"${bc}>Equipe ${esc(String(u.team))}</span>` : `<span class="team-badge team-none"${bc}>Sem equipe</span>`; })()}
         </div>
         <div class="row" style="gap:4px">
@@ -1556,7 +1564,7 @@ function render() {
         <button class="secondary small-btn" data-fx="${i}">Efeitos (${(u.effects || []).length})</button>
         <button class="secondary small-btn" data-inventory="${i}">Inventário (${(u.inventory || []).reduce((n,it)=>n+(Number(it.qty)||0),0)})</button>
         <button class="secondary small-btn" data-passives="${i}">Passivas (${(u.passives || []).length})</button>
-        <button class="secondary small-btn" data-store="${i}" title="Armazenar na Biblioteca ou Bestiário">💾 Armazenar</button>
+        <button class="secondary small-btn" data-store="${i}" title="Armazenar na Biblioteca ou Biblioteca de Inimigos">💾 Armazenar</button>
       </div>
     </div>
   `;
@@ -1637,6 +1645,9 @@ function inventoryItemForm(unitIndex, itemIndex=null, location='unit') {
       <div class="notice">Bônus de equipamento (somente quando equipado). Deixe zero se não houver bônus.</div>
       <div class="grid3"><label>+ Força<input id="itStr" type="number" value="${+old.bonus?.str||0}"></label><label>+ Magia<input id="itMagic" type="number" value="${+old.bonus?.magic||0}"></label><label>+ Defesa<input id="itDef" type="number" value="${+old.bonus?.def||0}"></label></div>
       <label>Espaço de equipamento<select id="itSlot">${[['weapon','Arma (principal, secundária ou terciária)'],['armor','Armadura'],['accessory1','Acessório (espaço 1, 2 ou 3)']].map(([v,n])=>`<option value="${v}" ${slotGroupOf(old.slot)===slotGroupOf(v)?'selected':''}>${n}</option>`).join('')}</select></label>
+      <div class="notice">Penetração de defesa (somente enquanto equipado).</div>
+      <label class="check-label"><input type="checkbox" id="itIgnoreDefOn" ${old.ignoreDefOn?'checked':''}> Este equipamento ignora Defesa</label>
+      <div class="grid2"><label>Modo<select id="itIgnoreDefMode"><option value="all" ${old.ignoreDefMode!=='fixed'?'selected':''}>Ignorar toda a Defesa</option><option value="fixed" ${old.ignoreDefMode==='fixed'?'selected':''}>Ignorar valor fixo</option></select></label><label>Valor fixo<input id="itIgnoreDefValue" type="number" min="0" value="${Math.max(0,+old.ignoreDefValue||0)}"></label></div>
       <div id="itFxBox">
         <div class="notice">Efeitos por turno: aplicados automaticamente no início do turno do personagem, somente enquanto o item estiver equipado. Marque a opção para ativá-la; desativada, o valor é ignorado. Podem ser combinados.</div>
         ${TURN_FX_DEFS.map(([k,n])=>`<div class="fx-row"><label class="check-label"><input type="checkbox" id="itFx_${k}_on" ${fx[k].on?'checked':''}> ${n}</label><input id="itFx_${k}_val" type="number" min="0" step="1" value="${fx[k].val}" aria-label="${n} — quantidade"></div>`).join('')}
@@ -1657,7 +1668,7 @@ function inventoryItemForm(unitIndex, itemIndex=null, location='unit') {
     const name=$('#itName').value.trim(), qty=Math.floor(Number($('#itQty').value));
     if(!name||!Number.isFinite(qty)||qty<1){alert('Informe um nome e uma quantidade válida.');return;}
     pushUndoSnapshot('Editar inventário');
-    const item={id:old.id||('item-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)),name,desc:$('#itDesc').value.trim(),category:$('#itCategory').value,qty,kind:$('#itKind').value,slot:$('#itSlot').value,bonus:{str:+$('#itStr').value||0,magic:+$('#itMagic').value||0,def:+$('#itDef').value||0},hp:Math.max(0,+$('#itHp').value||0),mana:Math.max(0,+$('#itMana').value||0),turnFx:Object.fromEntries(TURN_FX_DEFS.map(([k])=>[k,{on:$('#itFx_'+k+'_on').checked,val:Math.max(0,Math.floor(+$('#itFx_'+k+'_val').value||0))}])),dmgOn:$('#itKind').value==='consumable'&&$('#itDmgOn').checked,dmg:Math.max(0,Math.floor(+$('#itDmg').value||0))};
+    const item={id:old.id||('item-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)),name,desc:$('#itDesc').value.trim(),category:$('#itCategory').value,qty,kind:$('#itKind').value,slot:$('#itSlot').value,bonus:{str:+$('#itStr').value||0,magic:+$('#itMagic').value||0,def:+$('#itDef').value||0},ignoreDefOn:$('#itIgnoreDefOn').checked,ignoreDefMode:$('#itIgnoreDefMode').value,ignoreDefValue:Math.max(0,Math.floor(+$('#itIgnoreDefValue').value||0)),hp:Math.max(0,+$('#itHp').value||0),mana:Math.max(0,+$('#itMana').value||0),turnFx:Object.fromEntries(TURN_FX_DEFS.map(([k])=>[k,{on:$('#itFx_'+k+'_on').checked,val:Math.max(0,Math.floor(+$('#itFx_'+k+'_val').value||0))}])),dmgOn:$('#itKind').value==='consumable'&&$('#itDmgOn').checked,dmg:Math.max(0,Math.floor(+$('#itDmg').value||0))};
     if(item.dmgOn&&item.dmg<1){alert('Informe uma quantidade de dano maior que zero ou desmarque "Este item causa dano".');return;}
     if(item.kind==='consumable' && item.hp===0 && item.mana===0 && !item.dmgOn){alert('Configure uma recuperação de HP ou Mana, ou dano, para este consumível.');return;}
     if(itemIndex===null) list.push(item); else list[itemIndex]=item;
@@ -2059,7 +2070,7 @@ function openUnit(index = null) {
         kind: 'Personagem',
         race: '',
         className: '',
-        level: 1,
+        level: 1, xp: 0, xpNext: 100, coins: 0, rewardXp: 0, rewardCoins: 0,
         hp: 60,
         maxHp: 60,
         mana: 100,
@@ -2088,6 +2099,7 @@ function openUnit(index = null) {
         </label>
         <label>Nível<input name="level" type="number" min="1" value="${u.level || 1}"></label>
       </div>
+      ${u.kind === 'Personagem' ? `<div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div>` : `<div class="grid2"><label>XP ao derrotar<input name="rewardXp" type="number" min="0" value="${u.rewardXp||0}"></label><label>Moedas ao derrotar<input name="rewardCoins" type="number" min="0" value="${u.rewardCoins||0}"></label></div>`}
       <div class="grid2">
         <label>Raça<input name="race" value="${esc(u.race)}"></label>
         <label>Classe<input name="className" value="${esc(u.className)}"></label>
@@ -2225,6 +2237,7 @@ function openUnit(index = null) {
       name: d.name.trim(),
       kind: d.kind,
       level: Math.max(1, +d.level || 1),
+      xp: Math.max(0, Number(d.xp ?? u.xp)||0), xpNext: Math.max(1, Number(d.xpNext ?? u.xpNext)||100), coins: Math.max(0, Number(d.coins ?? u.coins)||0), rewardXp: Math.max(0, Number(d.rewardXp ?? u.rewardXp)||0), rewardCoins: Math.max(0, Number(d.rewardCoins ?? u.rewardCoins)||0),
       race: d.race.trim(),
       className: d.className.trim(),
       hp: +d.hp || 0,
@@ -2261,8 +2274,8 @@ function openUnit(index = null) {
 
   if (!isNew) {
     $('#deleteUnit').onclick = () => {
-      if (!confirm('Remover este participante da batalha?\n\nO cadastro permanente (Biblioteca/Bestiário) NÃO será apagado.')) return;
-      // Sincroniza estado completo para Biblioteca/Bestiário antes de remover
+      if (!confirm('Remover este participante da batalha?\n\nO cadastro permanente (Biblioteca/Biblioteca de Inimigos) NÃO será apagado.')) return;
+      // Sincroniza estado completo para Biblioteca/Biblioteca de Inimigos antes de remover
       if (u.syncToLib || u.fromCharLib || u.fromBestiary) {
         u.syncToLib = true;
         try { syncUnitToLibrary(u); } catch (e) {}
@@ -2806,17 +2819,33 @@ function chooseOutcomeAoE(actor, data, skill) {
   $('#criticalFail').onclick = () => go('criticalFail');
 }
 
+function grantEnemyRewardsIfDefeated(enemy) {
+  if (!enemy || enemy.kind !== 'Monstro' || Number(enemy.hp) > 0 || enemy.rewardsGranted) return;
+  enemy.rewardsGranted = true;
+  const xp = Math.max(0, Math.floor(Number(enemy.rewardXp)||0));
+  const coins = Math.max(0, Math.floor(Number(enemy.rewardCoins)||0));
+  const recipients = state.units.filter(u => u.kind === 'Personagem' && Number(u.hp) > 0);
+  if (!recipients.length || (!xp && !coins)) return;
+  recipients.forEach(u => { u.xp = Math.max(0,Number(u.xp)||0)+xp; u.coins = Math.max(0,Number(u.coins)||0)+coins; });
+  addLog(`Recompensas de ${esc(enemy.name)}: ${recipients.map(u=>esc(u.name)).join(', ')} receberam ${xp} XP e ${coins} moedas cada.`);
+}
+
 function skillEffectiveDefense(target, data) {
   try {
     if (!target) return 0;
     const defense = Math.max(0, Number(effectiveStats(target).def) || 0);
-    if (!data || !data.ignoreDefense) return defense;
-    const mode = data.ignoreDefenseMode === 'fixed' ? 'fixed' : 'all';
-    if (mode === 'fixed') {
-      const ignore = Math.max(0, Math.floor(Number(data.ignoreDefenseValue) || 0));
-      return Math.max(0, defense - ignore);
+    let ignore = 0, ignoreAll = false;
+    if (data && data.ignoreDefense) {
+      if (data.ignoreDefenseMode === 'fixed') ignore += Math.max(0, Math.floor(Number(data.ignoreDefenseValue)||0));
+      else ignoreAll = true;
     }
-    return 0;
+    (Object.values(target.equipment||{})).forEach(id => {
+      const item=(target.inventory||[]).find(x=>x.id===id);
+      if (!item || !item.ignoreDefOn) return;
+      if (item.ignoreDefMode === 'all') ignoreAll = true;
+      else ignore += Math.max(0,Math.floor(Number(item.ignoreDefValue)||0));
+    });
+    return ignoreAll ? 0 : Math.max(0, defense - Math.min(defense,ignore));
   } catch (e) {
     console.warn('skillEffectiveDefense', e);
     return 0;
@@ -2863,6 +2892,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
     if (result === 'critical') amount = amount * 2;
     amount = Math.max(0, Math.floor(amount));
     target.hp = Math.max(0, target.hp - amount);
+    grantEnemyRewardsIfDefeated(target);
     details.push(`${esc(target.name)}${idx === actorIdx ? ' (si mesmo)' : ''}: ${amount} dano (Def ${effectiveStats(target).def}, considerada ${usedDefense}) → HP ${target.hp}/${target.maxHp}`);
   });
 
@@ -3022,6 +3052,7 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
       actor.mana = Math.max(0, (Number(actor.mana) || 0) - cost);
       amount = Math.max(0, Math.floor(Number(amount) || 0));
       target.hp = Math.max(0, (Number(target.hp) || 0) - amount);
+      grantEnemyRewardsIfDefeated(target);
       if (skill && Number(data.cooldown) > 0) skill.cooldownLeft = Number(data.cooldown) || 0;
 
       const msg = `${esc(actor.name)} usou ${esc(data.name)} contra ${esc(target.name)}: ${result === 'critical' ? 'acerto crítico' : 'acerto normal'}. Dano final ${amount}. ${detail} Mana gasta: ${cost}. HP do alvo: ${target.hp}/${target.maxHp}.`;
@@ -3141,6 +3172,9 @@ function openEffectsManager(unitIndex = state.active) {
   const u = state.units[unitIndex];
   if (!u) return;
   u.effects = Array.isArray(u.effects) ? u.effects : [];
+  u.xp = Math.max(0, Number(u.xp) || 0);
+  u.xpNext = Math.max(1, Number(u.xpNext) || 100);
+  u.coins = Math.max(0, Number(u.coins) || 0);
   u.inventory = Array.isArray(u.inventory) ? u.inventory : [];
   ensureBaseStats(u);
 
@@ -3740,7 +3774,7 @@ function openStoredInventory(kind, id) {
       return `<div class="tiny"><b>${esc(lab)}:</b> ${it ? esc(it.name) : '—'}</div>`;
     }).join('');
     return `<div class="formstack">
-      <div class="notice">Inventário de <b>${esc(entry.name)}</b> (${kind === 'char' ? 'Biblioteca' : 'Bestiário'}). Alterações são salvas permanentemente.</div>
+      <div class="notice">Inventário de <b>${esc(entry.name)}</b> (${kind === 'char' ? 'Biblioteca' : 'Biblioteca de Inimigos'}). Alterações são salvas permanentemente.</div>
       <div>${slots}</div>
       <div style="margin-top:8px">${items}</div>
       <div class="row">
@@ -4058,7 +4092,7 @@ function renderBestiary() {
   grid.innerHTML = list.map(c => {
     const imgHtml = c.image
       ? `<img class="creature-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=\\'creature-img\\'>🐉</div>'">`
-      : `<div class="creature-img">🐉</div>`;
+      : `<div class="creature-img"></div>`;
     return `
       <div class="creature-card ${c.isBoss ? 'boss' : ''}" data-creature-id="${esc(c.id)}"${validColor(c.panelColor) ? ` data-pcolor="${esc(c.panelColor)}"` : ''}>
         ${c.isBoss ? '<span class="boss-badge">CHEFE</span>' : ''}
@@ -4084,7 +4118,7 @@ function renderBestiary() {
   grid.querySelectorAll('[data-bestiary-del]').forEach(b => b.onclick = () => {
     const id = b.dataset.bestiaryDel;
     const c = bestiary.find(x => x.id === id);
-    if (!c || !confirm(`Excluir permanentemente "${c.name}" do Bestiário?\n\nCópias já presentes em batalhas NÃO serão afetadas.`)) return;
+    if (!c || !confirm(`Excluir permanentemente "${c.name}" do Biblioteca de Inimigos?\n\nCópias já presentes em batalhas NÃO serão afetadas.`)) return;
     bestiary = bestiary.filter(x => x.id !== id);
     saveBestiary();
     renderBestiary();
@@ -4216,7 +4250,7 @@ function openCreatureEditor(id = null) {
       <div id="creatureSkillList">${skills.map((s, i) => skillEditor(s, i)).join('')}</div>
 
       <div class="row" style="margin-top:14px">
-        <button type="submit">Salvar no Bestiário</button>
+        <button type="submit">Salvar no Biblioteca de Inimigos</button>
         <button type="button" class="secondary" id="cancelCreature">Cancelar</button>
       </div>
     </form>
@@ -4379,13 +4413,13 @@ function openCreatureEditor(id = null) {
     saveBestiary();
     close();
     renderBestiary();
-    addLog(`Criatura "${obj.name}" ${isNew ? 'cadastrada' : 'atualizada'} no Bestiário.`);
+    addLog(`Criatura "${obj.name}" ${isNew ? 'cadastrada' : 'atualizada'} no Biblioteca de Inimigos.`);
   };
 }
 
 function addCreatureToBattle(id) {
   const c = bestiary.find(x => x.id === id);
-  if (!c) { alert('Criatura não encontrada no Bestiário.'); return; }
+  if (!c) { alert('Criatura não encontrada no Biblioteca de Inimigos.'); return; }
 
   modal('Adicionar à batalha — ' + esc(c.name), `
     <div class="formstack">
@@ -4393,7 +4427,7 @@ function addCreatureToBattle(id) {
       <button id="addRestoreAllMon">Restaurar tudo</button>
       <div class="tiny muted">HP e Mana no máximo, recargas e passivas reiniciadas, efeitos temporários removidos.</div>
       <button class="secondary" id="addKeepStateMon">Manter estado atual</button>
-      <div class="tiny muted">Entra exatamente como está salvo no Bestiário.</div>
+      <div class="tiny muted">Entra exatamente como está salvo no Biblioteca de Inimigos.</div>
       <button class="secondary" id="cancelAddMon">Cancelar</button>
     </div>
   `);
@@ -4404,10 +4438,10 @@ function addCreatureToBattle(id) {
     const sameNameCount = state.units.filter(u => u.name === copy.name || u.name.startsWith(copy.name + ' #')).length;
     if (sameNameCount > 0) copy.name = `${copy.name} #${sameNameCount + 1}`;
     ensureBaseStats(copy);
-    pushUndoSnapshot('Adicionar criatura do Bestiário');
+    pushUndoSnapshot('Adicionar criatura do Biblioteca de Inimigos');
     state.units.push(copy);
     if (state.units.length === 1) state.active = 0;
-    addLog(`${esc(copy.name)} foi adicionado à batalha a partir do Bestiário (${restoreAll ? 'tudo restaurado' : 'estado atual preservado'}).`);
+    addLog(`${esc(copy.name)} foi adicionado à batalha a partir do Biblioteca de Inimigos (${restoreAll ? 'tudo restaurado' : 'estado atual preservado'}).`);
     close();
     save();
     render();
@@ -4617,7 +4651,7 @@ const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
   document.getElementById('diceClose')?.addEventListener('click', () => panel.classList.remove('open'));
 })();
 
-// Renderização inicial (restaurada: a v22 abria com participantes, Biblioteca e Bestiário em branco até a primeira ação)
+// Renderização inicial (restaurada: a v22 abria com participantes, Biblioteca e Biblioteca de Inimigos em branco até a primeira ação)
 renderBestiary();
 renderCharLib();
 render();

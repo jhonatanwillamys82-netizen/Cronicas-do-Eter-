@@ -2,7 +2,7 @@
    Estratégia: arquivos essenciais em cache; navegação tenta a rede e
    usa a cópia local quando estiver sem conexão. */
 const CACHE_PREFIX = 'm7-solo-offline-';
-const CACHE_VERSION = 'v24';
+const CACHE_VERSION = 'atualizacao-5';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = [
   './',
