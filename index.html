@@ -882,7 +882,7 @@ footer {
       <button class="secondary" id="healBtn">Recuperar HP</button>
       <button class="secondary" id="manaBtn">Recuperar Mana</button>
       <button class="secondary" id="effectBtn">Gerenciar efeitos</button>
-      <button class="secondary" id="passiveBtn">Habilidades passivas</button>
+      <button class="secondary" id="passiveBtn">Usar Passiva / Gerenciar</button>
       <button class="secondary" id="battleInventoryBtn">Inventário / Usar item</button>
       <button class="secondary" id="editBtn">Editar participante</button>
     </div>
@@ -3649,10 +3649,29 @@ function passiveTargetForm(unitIndex, passiveIndex) {
   modal(`Ativar passiva — ${esc(p.name)}`, `<div class="formstack">
     <label>Escolha o alvo<select id="pasTarget">${opts}</select></label>
     <div class="notice">${esc(p.desc || 'Efeito configurado: ' + p.effectType + '.')}</div>
-    <button id="confirmPassiveUse">Ativar e aplicar</button>
+    ${p.effectType === 'attr' ? `
+      <h4 style="margin:4px 0">Modificar atributos deste alvo</h4>
+      <div id="pasRuntimeAttrList">${(Array.isArray(p.effectStats) && p.effectStats.length ? p.effectStats : [{stat:p.effectStat || 'str',sign:p.effectSign ?? 1,amount:p.effectAmount || 0}]).map(passiveAttrRow).join('')}</div>
+      <button type="button" class="secondary" id="pasRuntimeAddAttr">+ Adicionar outro atributo</button>
+      <label>Duração<select id="pasRuntimeDuration"><option value="temp" ${p.effectDurationType!=='perm'?'selected':''}>Temporária</option><option value="perm" ${p.effectDurationType==='perm'?'selected':''}>Permanente</option></select></label>
+      <label>Quantidade de turnos<input id="pasRuntimeTurns" type="number" min="1" step="1" value="${Math.max(1, Number(p.effectTurns)||1)}" ${p.effectDurationType==='perm'?'disabled':''}></label>
+    ` : ''}
+    <button id="confirmPassiveUse">Registrar e aplicar</button>
     <button class="secondary" id="cancelPassiveUse">Cancelar</button>
   </div>`);
   $('#cancelPassiveUse').onclick = () => openPassivesManager(unitIndex);
+  if (p.effectType === 'attr') {
+    $('#pasRuntimeAddAttr').onclick = () => {
+      $('#pasRuntimeAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',sign:1,amount:1}));
+    };
+    $('#pasRuntimeAttrList').addEventListener('click', e => {
+      if (e.target.classList.contains('pasAttrRemove')) {
+        const rows = $('#pasRuntimeAttrList').querySelectorAll('.passive-attr-row');
+        if (rows.length > 1) e.target.closest('.passive-attr-row').remove();
+      }
+    });
+    $('#pasRuntimeDuration').onchange = () => { $('#pasRuntimeTurns').disabled = $('#pasRuntimeDuration').value === 'perm'; };
+  }
   $('#confirmPassiveUse').onclick = () => {
     const targetIndex = Number($('#pasTarget').value), target = state.units[targetIndex];
     if (!target) return;
@@ -3675,12 +3694,16 @@ function passiveTargetForm(unitIndex, passiveIndex) {
       target.hp = Math.max(0, target.hp - amount);
       detail = `${amount} de dano; HP ${before} → ${target.hp}/${target.maxHp}`;
     } else if (p.effectType === 'attr') {
-      const legacy = p.effectStats && p.effectStats.length ? p.effectStats : [{stat:p.effectStat, sign:p.effectSign, amount:p.effectAmount}];
-      const changes = legacy.filter(x => ['str','magic','def'].includes(x.stat) && Number(x.amount)>0);
+      const rows = [...document.querySelectorAll('#pasRuntimeAttrList .passive-attr-row')];
+      const changes = rows.map(row => ({
+        stat: row.querySelector('.pasAttrStat').value,
+        sign: Number(row.querySelector('.pasAttrSign').value),
+        amount: Number(row.querySelector('.pasAttrAmount').value)
+      })).filter(x => ['str','magic','def'].includes(x.stat) && Number.isFinite(x.amount) && x.amount > 0);
       target.effects = Array.isArray(target.effects) ? target.effects : [];
       const labels = {str:'Força',magic:'Magia',def:'Defesa'};
-      const permanent = p.effectDurationType === 'perm';
-      const turns = permanent ? 9999 : Math.max(1, Math.floor(Number(p.effectTurns)||1));
+      const permanent = $('#pasRuntimeDuration').value === 'perm';
+      const turns = permanent ? 9999 : Math.max(1, Math.floor(Number($('#pasRuntimeTurns').value)||1));
       const applied = [];
       changes.forEach(x => {
         const xSign = Number(x.sign)<0 ? -1 : 1;
