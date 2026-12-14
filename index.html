@@ -3858,7 +3858,7 @@ function renderCharLib() {
 
   grid.innerHTML = list.map(c => `
     <div class="char-card" data-char-id="${esc(c.id)}"${validColor(c.panelColor) ? ` data-pcolor="${esc(c.panelColor)}"` : ''}>
-      ${c.image ? `<img class="char-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=\\'char-img\\'>🧙</div>'">` : '<div class="char-img">🧙</div>'}
+      ${c.image ? `<img class="char-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.remove()">` : ''}
       <h3>${esc(c.name)}</h3>
       <div class="meta">${esc(c.race || '—')} · ${esc(c.className || '—')} · Nv. ${c.level || 1}</div>
       <div class="stat">HP ${c.maxHp || 0} · Mana ${c.maxMana || 0}</div>
@@ -4091,8 +4091,8 @@ function renderBestiary() {
 
   grid.innerHTML = list.map(c => {
     const imgHtml = c.image
-      ? `<img class="creature-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=\\'creature-img\\'>🐉</div>'">`
-      : `<div class="creature-img"></div>`;
+      ? `<img class="creature-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.remove()">`
+      : ''; 
     return `
       <div class="creature-card ${c.isBoss ? 'boss' : ''}" data-creature-id="${esc(c.id)}"${validColor(c.panelColor) ? ` data-pcolor="${esc(c.panelColor)}"` : ''}>
         ${c.isBoss ? '<span class="boss-badge">CHEFE</span>' : ''}
