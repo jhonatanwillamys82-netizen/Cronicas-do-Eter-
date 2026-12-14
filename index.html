@@ -1127,7 +1127,13 @@ function ensureBaseStats(u) {
       name: String(p.name || 'Habilidade passiva'),
       desc: String(p.desc || ''),
       max,
-      used: Math.max(0, Math.min(max, Math.floor(Number(p.used) || 0)))
+      used: Math.max(0, Math.min(max, Math.floor(Number(p.used) || 0))),
+      effectType: ['none','hp','mana','damage','attr'].includes(p.effectType) ? p.effectType : 'none',
+      effectAmount: Math.max(0, Math.floor(Number(p.effectAmount) || 0)),
+      effectSign: Number(p.effectSign) < 0 ? -1 : 1,
+      effectStat: ['str','magic','def'].includes(p.effectStat) ? p.effectStat : 'str',
+      effectDurationType: p.effectDurationType === 'perm' ? 'perm' : 'temp',
+      effectTurns: Math.max(1, Math.floor(Number(p.effectTurns) || 1))
     };
   });
   if (u.team === undefined || u.team === null) u.team = '';
@@ -3598,10 +3604,7 @@ function openPassivesManager(unitIndex = state.active) {
     const p = u.passives[+b.dataset.pasUse];
     if (!p) return;
     if (p.used >= p.max) { alert('Esta habilidade está esgotada.'); return; }
-    pushUndoSnapshot(`Usar passiva (${u.name})`);
-    p.used++;
-    addLog(`${u.name} usou a habilidade passiva "${p.name}" (${p.used}/${p.max}; restam ${p.max - p.used}${p.used >= p.max ? ' — ESGOTADA' : ''}).`);
-    save(); reopen();
+    passiveTargetForm(unitIndex, +b.dataset.pasUse);
   });
   document.querySelectorAll('[data-pas-dec]').forEach(b => b.onclick = () => {
     const p = u.passives[+b.dataset.pasDec];
@@ -3638,6 +3641,56 @@ function openPassivesManager(unitIndex = state.active) {
   });
 }
 
+
+function passiveTargetForm(unitIndex, passiveIndex) {
+  const actor = state.units[unitIndex], p = actor && actor.passives[passiveIndex];
+  if (!actor || !p) return;
+  const opts = state.units.map((u,i) => `<option value="${i}" ${i===unitIndex?'selected':''}>${esc(u.name)}${u.team ? ` — Equipe ${esc(String(u.team))}` : ''}</option>`).join('');
+  modal(`Ativar passiva — ${esc(p.name)}`, `<div class="formstack">
+    <label>Escolha o alvo<select id="pasTarget">${opts}</select></label>
+    <div class="notice">${esc(p.desc || 'Efeito configurado: ' + p.effectType + ' (' + p.effectAmount + ').')}</div>
+    <button id="confirmPassiveUse">Ativar e aplicar</button>
+    <button class="secondary" id="cancelPassiveUse">Cancelar</button>
+  </div>`);
+  $('#cancelPassiveUse').onclick = () => openPassivesManager(unitIndex);
+  $('#confirmPassiveUse').onclick = () => {
+    const targetIndex = Number($('#pasTarget').value), target = state.units[targetIndex];
+    if (!target) return;
+    if (p.used >= p.max) { alert('Esta habilidade está esgotada.'); return; }
+    pushUndoSnapshot(`Ativar passiva (${actor.name})`);
+    p.used++;
+    const amount = Math.max(0, Math.floor(Number(p.effectAmount)||0));
+    const sign = Number(p.effectSign)<0 ? -1 : 1;
+    let detail = 'nenhum efeito numérico configurado';
+    if (p.effectType === 'hp') {
+      const before = target.hp;
+      target.hp = Math.max(0, Math.min(target.maxHp, target.hp + sign*amount));
+      detail = `HP ${before} → ${target.hp}/${target.maxHp}`;
+    } else if (p.effectType === 'mana') {
+      const before = target.mana;
+      target.mana = Math.max(0, Math.min(target.maxMana, target.mana + sign*amount));
+      detail = `Mana ${before} → ${target.mana}/${target.maxMana}`;
+    } else if (p.effectType === 'damage') {
+      const before = target.hp;
+      target.hp = Math.max(0, target.hp - amount);
+      detail = `${amount} de dano; HP ${before} → ${target.hp}/${target.maxHp}`;
+    } else if (p.effectType === 'attr' && amount > 0) {
+      const stat = ['str','magic','def'].includes(p.effectStat) ? p.effectStat : 'str';
+      const permanent = p.effectDurationType === 'perm';
+      target.effects = Array.isArray(target.effects) ? target.effects : [];
+      const statLabel = {str:'Força',magic:'Magia',def:'Defesa'}[stat];
+      const turns = permanent ? 9999 : Math.max(1, Math.floor(Number(p.effectTurns)||1));
+      const eff = {name:`${sign>0?'+':'−'}${amount} ${statLabel}`, turns, permanent, desc:`Modificação via passiva ${p.name}`, source:actor.name, skill:p.name, attrMod:{stat,sign,amount}};
+      if (targetIndex === state.active) eff.fresh = true;
+      target.effects.push(eff);
+      detail = `${eff.name} em ${target.name} (${permanent?'permanente':turns+' turno(s)'})`;
+    }
+    addLog(`${actor.name} ativou a passiva "${p.name}" em ${target.name}: ${detail}. Usos ${p.used}/${p.max}.`);
+    save();
+    openPassivesManager(unitIndex);
+  };
+}
+
 function passiveForm(unitIndex, idx) {
   const u = state.units[unitIndex];
   if (!u) return;
@@ -3647,6 +3700,21 @@ function passiveForm(unitIndex, idx) {
     <label>Nome da habilidade<input id="pasName" maxlength="60" value="${esc(p.name)}" placeholder="Ex.: Resistência Glacial"></label>
     <label>Descrição do que ela faz<textarea id="pasDesc" maxlength="400" placeholder="Ex.: Reduz os efeitos de ataques de gelo recebidos.">${esc(p.desc || '')}</textarea></label>
     <label>Quantidade máxima de utilizações<input id="pasMax" type="number" min="1" step="1" value="${p.max}"></label>
+    <h3>Efeito aplicado ao ativar</h3>
+    <label>Tipo de efeito<select id="pasEffectType">
+      <option value="none" ${p.effectType==='none'?'selected':''}>Somente registrar uso</option>
+      <option value="hp" ${p.effectType==='hp'?'selected':''}>Alterar HP</option>
+      <option value="mana" ${p.effectType==='mana'?'selected':''}>Alterar Mana</option>
+      <option value="damage" ${p.effectType==='damage'?'selected':''}>Causar dano</option>
+      <option value="attr" ${p.effectType==='attr'?'selected':''}>Modificar atributo</option>
+    </select></label>
+    <label>Quantidade<input id="pasEffectAmount" type="number" min="0" step="1" value="${Number(p.effectAmount)||0}"></label>
+    <label>Operação<select id="pasEffectSign"><option value="1" ${Number(p.effectSign)>=0?'selected':''}>Aumentar / recuperar</option><option value="-1" ${Number(p.effectSign)<0?'selected':''}>Diminuir</option></select></label>
+    <label>Atributo (para modificação)<select id="pasEffectStat">
+      <option value="str" ${p.effectStat==='str'?'selected':''}>Força</option><option value="magic" ${p.effectStat==='magic'?'selected':''}>Magia</option><option value="def" ${p.effectStat==='def'?'selected':''}>Defesa</option>
+    </select></label>
+    <label>Duração da modificação<select id="pasEffectDuration"><option value="temp" ${p.effectDurationType!=='perm'?'selected':''}>Temporária</option><option value="perm" ${p.effectDurationType==='perm'?'selected':''}>Permanente</option></select></label>
+    <label>Turnos (se temporária)<input id="pasEffectTurns" type="number" min="1" step="1" value="${Math.max(1,Number(p.effectTurns)||1)}"></label>
     <button id="savePassive">Salvar</button>
     <button class="secondary" id="cancelPassive">Cancelar</button>
   </div>`);
@@ -3657,11 +3725,17 @@ function passiveForm(unitIndex, idx) {
     if (!name || !Number.isFinite(max) || max < 1) { alert('Informe um nome e um limite de utilizações maior que zero.'); return; }
     pushUndoSnapshot(idx === null ? `Nova passiva (${u.name})` : `Editar passiva (${u.name})`);
     const desc = $('#pasDesc').value.trim();
+    const effectType = $('#pasEffectType').value;
+    const effectAmount = Math.max(0, Math.floor(Number($('#pasEffectAmount').value) || 0));
+    const effectSign = Number($('#pasEffectSign').value) < 0 ? -1 : 1;
+    const effectStat = ['str','magic','def'].includes($('#pasEffectStat').value) ? $('#pasEffectStat').value : 'str';
+    const effectDurationType = $('#pasEffectDuration').value === 'perm' ? 'perm' : 'temp';
+    const effectTurns = Math.max(1, Math.floor(Number($('#pasEffectTurns').value) || 1));
     if (idx === null) {
-      u.passives.push({ id: newId('pas'), name, desc, max, used: 0 });
+      u.passives.push({ id: newId('pas'), name, desc, max, used: 0, effectType, effectAmount, effectSign, effectStat, effectDurationType, effectTurns });
       addLog(`Habilidade passiva "${name}" cadastrada para ${u.name} (máximo ${max} utilizações).`);
     } else {
-      p.name = name; p.desc = desc; p.max = max; p.used = Math.min(p.used, max);
+      Object.assign(p, { name, desc, max, used: Math.min(p.used, max), effectType, effectAmount, effectSign, effectStat, effectDurationType, effectTurns });
       addLog(`Habilidade passiva "${name}" de ${u.name} atualizada (máximo ${max}).`);
     }
     save();
