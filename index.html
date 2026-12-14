@@ -3648,7 +3648,7 @@ function passiveTargetForm(unitIndex, passiveIndex) {
   const opts = state.units.map((u,i) => `<option value="${i}" ${i===unitIndex?'selected':''}>${esc(u.name)}${u.team ? ` — Equipe ${esc(String(u.team))}` : ''}</option>`).join('');
   modal(`Ativar passiva — ${esc(p.name)}`, `<div class="formstack">
     <label>Escolha o alvo<select id="pasTarget">${opts}</select></label>
-    <div class="notice">${esc(p.desc || 'Efeito configurado: ' + p.effectType + ' (' + p.effectAmount + ').')}</div>
+    <div class="notice">${esc(p.desc || 'Efeito configurado: ' + p.effectType + '.')}</div>
     <button id="confirmPassiveUse">Ativar e aplicar</button>
     <button class="secondary" id="cancelPassiveUse">Cancelar</button>
   </div>`);
@@ -3674,16 +3674,24 @@ function passiveTargetForm(unitIndex, passiveIndex) {
       const before = target.hp;
       target.hp = Math.max(0, target.hp - amount);
       detail = `${amount} de dano; HP ${before} → ${target.hp}/${target.maxHp}`;
-    } else if (p.effectType === 'attr' && amount > 0) {
-      const stat = ['str','magic','def'].includes(p.effectStat) ? p.effectStat : 'str';
-      const permanent = p.effectDurationType === 'perm';
+    } else if (p.effectType === 'attr') {
+      const legacy = p.effectStats && p.effectStats.length ? p.effectStats : [{stat:p.effectStat, sign:p.effectSign, amount:p.effectAmount}];
+      const changes = legacy.filter(x => ['str','magic','def'].includes(x.stat) && Number(x.amount)>0);
       target.effects = Array.isArray(target.effects) ? target.effects : [];
-      const statLabel = {str:'Força',magic:'Magia',def:'Defesa'}[stat];
+      const labels = {str:'Força',magic:'Magia',def:'Defesa'};
+      const permanent = p.effectDurationType === 'perm';
       const turns = permanent ? 9999 : Math.max(1, Math.floor(Number(p.effectTurns)||1));
-      const eff = {name:`${sign>0?'+':'−'}${amount} ${statLabel}`, turns, permanent, desc:`Modificação via passiva ${p.name}`, source:actor.name, skill:p.name, attrMod:{stat,sign,amount}};
-      if (targetIndex === state.active) eff.fresh = true;
-      target.effects.push(eff);
-      detail = `${eff.name} em ${target.name} (${permanent?'permanente':turns+' turno(s)'})`;
+      const applied = [];
+      changes.forEach(x => {
+        const xSign = Number(x.sign)<0 ? -1 : 1;
+        const xAmount = Math.max(0, Math.floor(Number(x.amount)||0));
+        if (!xAmount) return;
+        const eff = {name:`${xSign>0?'+':'−'}${xAmount} ${labels[x.stat]}`, turns, permanent, desc:`Modificação via passiva ${p.name}`, source:actor.name, skill:p.name, attrMod:{stat:x.stat,sign:xSign,amount:xAmount}};
+        if (targetIndex === state.active) eff.fresh = true;
+        target.effects.push(eff);
+        applied.push(eff.name);
+      });
+      detail = applied.length ? `${applied.join(', ')} em ${target.name} (${permanent?'permanente':turns+' turno(s)'})` : 'nenhuma modificação de atributo configurada';
     }
     addLog(`${actor.name} ativou a passiva "${p.name}" em ${target.name}: ${detail}. Usos ${p.used}/${p.max}.`);
     save();
@@ -3691,11 +3699,24 @@ function passiveTargetForm(unitIndex, passiveIndex) {
   };
 }
 
+function passiveAttrRow(value = {}) {
+  const stat = ['str','magic','def'].includes(value.stat) ? value.stat : 'str';
+  const sign = Number(value.sign ?? 1) < 0 ? -1 : 1;
+  const amount = Math.max(0, Math.floor(Number(value.amount)||0));
+  return `<div class="row passive-attr-row" style="gap:6px;align-items:end;flex-wrap:wrap">
+    <label style="flex:1;min-width:110px">Atributo<select class="pasAttrStat"><option value="str" ${stat==='str'?'selected':''}>Força</option><option value="magic" ${stat==='magic'?'selected':''}>Magia</option><option value="def" ${stat==='def'?'selected':''}>Defesa</option></select></label>
+    <label style="flex:1;min-width:125px">Operação<select class="pasAttrSign"><option value="1" ${sign>0?'selected':''}>Aumentar</option><option value="-1" ${sign<0?'selected':''}>Diminuir</option></select></label>
+    <label style="width:95px">Valor<input class="pasAttrAmount" type="number" min="1" step="1" value="${amount}"></label>
+    <button type="button" class="danger small-btn pasAttrRemove" aria-label="Remover atributo">Remover</button>
+  </div>`;
+}
+
 function passiveForm(unitIndex, idx) {
   const u = state.units[unitIndex];
   if (!u) return;
   const p = idx === null ? { name: '', desc: '', max: 3, used: 0 } : u.passives[idx];
   if (!p) return;
+  let attrValues = Array.isArray(p.effectStats) && p.effectStats.length ? p.effectStats : [{stat:p.effectStat || 'str', sign:p.effectSign ?? 1, amount:p.effectAmount || 0}];
   modal(idx === null ? 'Nova habilidade passiva' : 'Editar habilidade passiva', `<div class="formstack">
     <label>Nome da habilidade<input id="pasName" maxlength="60" value="${esc(p.name)}" placeholder="Ex.: Resistência Glacial"></label>
     <label>Descrição do que ela faz<textarea id="pasDesc" maxlength="400" placeholder="Ex.: Reduz os efeitos de ataques de gelo recebidos.">${esc(p.desc || '')}</textarea></label>
@@ -3706,36 +3727,62 @@ function passiveForm(unitIndex, idx) {
       <option value="hp" ${p.effectType==='hp'?'selected':''}>Alterar HP</option>
       <option value="mana" ${p.effectType==='mana'?'selected':''}>Alterar Mana</option>
       <option value="damage" ${p.effectType==='damage'?'selected':''}>Causar dano</option>
-      <option value="attr" ${p.effectType==='attr'?'selected':''}>Modificar atributo</option>
+      <option value="attr" ${p.effectType==='attr'?'selected':''}>Modificar atributos</option>
     </select></label>
-    <label>Quantidade<input id="pasEffectAmount" type="number" min="0" step="1" value="${Number(p.effectAmount)||0}"></label>
-    <label>Operação<select id="pasEffectSign"><option value="1" ${Number(p.effectSign)>=0?'selected':''}>Aumentar / recuperar</option><option value="-1" ${Number(p.effectSign)<0?'selected':''}>Diminuir</option></select></label>
-    <label>Atributo (para modificação)<select id="pasEffectStat">
-      <option value="str" ${p.effectStat==='str'?'selected':''}>Força</option><option value="magic" ${p.effectStat==='magic'?'selected':''}>Magia</option><option value="def" ${p.effectStat==='def'?'selected':''}>Defesa</option>
-    </select></label>
-    <label>Duração da modificação<select id="pasEffectDuration"><option value="temp" ${p.effectDurationType!=='perm'?'selected':''}>Temporária</option><option value="perm" ${p.effectDurationType==='perm'?'selected':''}>Permanente</option></select></label>
-    <label>Turnos (se temporária)<input id="pasEffectTurns" type="number" min="1" step="1" value="${Math.max(1,Number(p.effectTurns)||1)}"></label>
+    <div id="pasSingleEffectFields">
+      <label>Quantidade<input id="pasEffectAmount" type="number" min="0" step="1" value="${Number(p.effectAmount)||0}"></label>
+      <label>Operação<select id="pasEffectSign"><option value="1" ${Number(p.effectSign)>=0?'selected':''}>Aumentar / recuperar</option><option value="-1" ${Number(p.effectSign)<0?'selected':''}>Diminuir</option></select></label>
+    </div>
+    <div id="pasAttrFields" class="formstack">
+      <h4 style="margin:4px 0">Atributos a modificar</h4>
+      <div id="pasAttrList">${attrValues.map(passiveAttrRow).join('')}</div>
+      <button type="button" class="secondary" id="pasAddAttr">+ Adicionar outro atributo</button>
+      <label>Duração das modificações<select id="pasEffectDuration"><option value="temp" ${p.effectDurationType!=='perm'?'selected':''}>Temporária</option><option value="perm" ${p.effectDurationType==='perm'?'selected':''}>Permanente</option></select></label>
+      <label>Turnos (se temporária)<input id="pasEffectTurns" type="number" min="1" step="1" value="${Math.max(1,Number(p.effectTurns)||1)}"></label>
+    </div>
     <button id="savePassive">Salvar</button>
     <button class="secondary" id="cancelPassive">Cancelar</button>
   </div>`);
+  const refreshEffectFields = () => {
+    const isAttr = $('#pasEffectType').value === 'attr';
+    $('#pasAttrFields').style.display = isAttr ? '' : 'none';
+    $('#pasSingleEffectFields').style.display = isAttr ? 'none' : '';
+  };
+  $('#pasEffectType').onchange = refreshEffectFields;
+  refreshEffectFields();
+  $('#pasAddAttr').onclick = () => $('#pasAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',sign:1,amount:1}));
+  $('#pasAttrList').addEventListener('click', e => {
+    const btn = e.target.closest('.pasAttrRemove');
+    if (!btn) return;
+    const rows = $('#pasAttrList').querySelectorAll('.passive-attr-row');
+    if (rows.length <= 1) { alert('Mantenha pelo menos um atributo na lista.'); return; }
+    btn.closest('.passive-attr-row').remove();
+  });
+  $('#pasCancel')?.addEventListener('click', () => openPassivesManager(unitIndex));
   $('#cancelPassive').onclick = () => openPassivesManager(unitIndex);
   $('#savePassive').onclick = () => {
     const name = $('#pasName').value.trim();
     const max = Math.floor(Number($('#pasMax').value));
     if (!name || !Number.isFinite(max) || max < 1) { alert('Informe um nome e um limite de utilizações maior que zero.'); return; }
-    pushUndoSnapshot(idx === null ? `Nova passiva (${u.name})` : `Editar passiva (${u.name})`);
     const desc = $('#pasDesc').value.trim();
     const effectType = $('#pasEffectType').value;
     const effectAmount = Math.max(0, Math.floor(Number($('#pasEffectAmount').value) || 0));
     const effectSign = Number($('#pasEffectSign').value) < 0 ? -1 : 1;
-    const effectStat = ['str','magic','def'].includes($('#pasEffectStat').value) ? $('#pasEffectStat').value : 'str';
+    const effectStats = [...document.querySelectorAll('#pasAttrList .passive-attr-row')].map(row => ({
+      stat: row.querySelector('.pasAttrStat').value,
+      sign: Number(row.querySelector('.pasAttrSign').value) < 0 ? -1 : 1,
+      amount: Math.max(0, Math.floor(Number(row.querySelector('.pasAttrAmount').value)||0))
+    })).filter(x => ['str','magic','def'].includes(x.stat) && x.amount > 0);
+    if (effectType === 'attr' && !effectStats.length) { alert('Adicione pelo menos um atributo com valor maior que zero.'); return; }
+    const effectStat = effectStats[0]?.stat || 'str';
     const effectDurationType = $('#pasEffectDuration').value === 'perm' ? 'perm' : 'temp';
     const effectTurns = Math.max(1, Math.floor(Number($('#pasEffectTurns').value) || 1));
+    pushUndoSnapshot(idx === null ? `Nova passiva (${u.name})` : `Editar passiva (${u.name})`);
     if (idx === null) {
-      u.passives.push({ id: newId('pas'), name, desc, max, used: 0, effectType, effectAmount, effectSign, effectStat, effectDurationType, effectTurns });
+      u.passives.push({ id: newId('pas'), name, desc, max, used: 0, effectType, effectAmount, effectSign, effectStat, effectStats, effectDurationType, effectTurns });
       addLog(`Habilidade passiva "${name}" cadastrada para ${u.name} (máximo ${max} utilizações).`);
     } else {
-      Object.assign(p, { name, desc, max, used: Math.min(p.used, max), effectType, effectAmount, effectSign, effectStat, effectDurationType, effectTurns });
+      Object.assign(p, { name, desc, max, used: Math.min(p.used, max), effectType, effectAmount, effectSign, effectStat, effectStats, effectDurationType, effectTurns });
       addLog(`Habilidade passiva "${name}" de ${u.name} atualizada (máximo ${max}).`);
     }
     save();
