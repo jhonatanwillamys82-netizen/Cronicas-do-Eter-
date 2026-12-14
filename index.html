@@ -9,7 +9,8 @@
 <title>Mundo dos 7 — Simulador</title>
 <style>
 :root,
-:root[data-theme="default"] {
+:root[data-theme="default"],
+[data-pcolor="default"], [data-bcolor="default"] {
   color-scheme: dark;
   --bg: #101219;
   --bg-grad: radial-gradient(ellipse at top, #222638 0, #101219 55%);
@@ -41,7 +42,8 @@
   --modal-backdrop: rgba(0, 0, 0, 0.65);
 }
 
-:root[data-theme="blue"] {
+:root[data-theme="blue"],
+[data-pcolor="blue"], [data-bcolor="blue"] {
   color-scheme: dark;
   --bg: #081224;
   --bg-grad: radial-gradient(ellipse at top, #12284d 0, #081224 60%);
@@ -73,7 +75,8 @@
   --modal-backdrop: rgba(3, 10, 24, 0.72);
 }
 
-:root[data-theme="light"] {
+:root[data-theme="light"],
+[data-pcolor="light"], [data-bcolor="light"] {
   color-scheme: light;
   --bg: #f2f4f8;
   --bg-grad: radial-gradient(ellipse at top, #ffffff 0, #e8ecf3 65%);
@@ -105,7 +108,8 @@
   --modal-backdrop: rgba(15, 23, 42, 0.45);
 }
 
-:root[data-theme="black"] {
+:root[data-theme="black"],
+[data-pcolor="black"], [data-bcolor="black"] {
   color-scheme: dark;
   --bg: #000000;
   --bg-grad: linear-gradient(180deg, #070707 0, #000000 100%);
@@ -136,7 +140,8 @@
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
   --modal-backdrop: rgba(0, 0, 0, 0.82);
 }
-:root[data-theme="purple"] {
+:root[data-theme="purple"],
+[data-pcolor="purple"], [data-bcolor="purple"] {
   color-scheme: dark;
   --bg: #12081c;
   --bg-grad: radial-gradient(ellipse at top, #2a1440 0, #12081c 60%);
@@ -168,7 +173,8 @@
   --modal-backdrop: rgba(12, 4, 24, 0.75);
 }
 
-:root[data-theme="green"] {
+:root[data-theme="green"],
+[data-pcolor="green"], [data-bcolor="green"] {
   color-scheme: dark;
   --bg: #081410;
   --bg-grad: radial-gradient(ellipse at top, #122a1e 0, #081410 60%);
@@ -200,7 +206,8 @@
   --modal-backdrop: rgba(4, 16, 10, 0.72);
 }
 
-:root[data-theme="gold"] {
+:root[data-theme="gold"],
+[data-pcolor="gold"], [data-bcolor="gold"] {
   color-scheme: dark;
   --bg: #1a1408;
   --bg-grad: radial-gradient(ellipse at top, #3a2c12 0, #1a1408 60%);
@@ -234,15 +241,23 @@
 
 
 /* Novos temas da atualização 14 */
-:root[data-theme="ruby"] { color-scheme: dark; --bg:#18090d; --bg-grad:radial-gradient(ellipse at top,#42131f 0,#18090d 60%); --header-bg:#260d16e8; --panel:#2b101a; --panel-grad:linear-gradient(145deg,#421827,#210b13); --panel2:#481a2a; --unit-bg:#1d0b12; --input-bg:#10060a; --line:#743047; --gold:#ff647f; --gold-shadow:#ff647f44; --btn-bg:#8f2441; --btn-border:#d43c60; --btn-text:#fff0f3; --danger-bg:#501a24; --danger-border:#a33b4d; --danger-text:#ffe0e5; --notice-bg:#35131d; --notice-border:#9a4056; --notice-text:#ffd0da; --text:#ffedf1; --muted:#c99aa5; --bar-bg:#4a1c2b; --green:#65d6a0; --red:#ff7185; --blue:#ff9ab0; --shadow:0 8px 24px rgba(30,4,12,.55); --modal-backdrop:rgba(10,0,4,.78); }
-:root[data-theme="cyan"] { color-scheme:dark; --bg:#061619; --bg-grad:radial-gradient(ellipse at top,#103b43 0,#061619 60%); --header-bg:#092329e8; --panel:#0d2930; --panel-grad:linear-gradient(145deg,#123943,#0a2026); --panel2:#17414a; --unit-bg:#092127; --input-bg:#041316; --line:#28616b; --gold:#55e4df; --gold-shadow:#55e4df44; --btn-bg:#12636b; --btn-border:#24a6ad; --btn-text:#eaffff; --danger-bg:#48202b; --danger-border:#914052; --danger-text:#ffe0e8; --notice-bg:#10343a; --notice-border:#267b82; --notice-text:#c9ffff; --text:#e6ffff; --muted:#91c4c8; --bar-bg:#19434a; --green:#5ee0a0; --red:#ff7b88; --blue:#67d9ff; --shadow:0 8px 24px rgba(0,15,20,.5); --modal-backdrop:rgba(0,10,12,.78); }
-:root[data-theme="orange"] { color-scheme:dark; --bg:#1b1007; --bg-grad:radial-gradient(ellipse at top,#43250f 0,#1b1007 60%); --header-bg:#281609e8; --panel:#302012; --panel-grad:linear-gradient(145deg,#482c17,#25170c); --panel2:#51321a; --unit-bg:#211409; --input-bg:#140b05; --line:#79502b; --gold:#ffad55; --gold-shadow:#ffad5544; --btn-bg:#96501b; --btn-border:#d17b32; --btn-text:#fff5e9; --danger-bg:#4c2020; --danger-border:#944343; --danger-text:#ffe0dc; --notice-bg:#38220e; --notice-border:#a5682c; --notice-text:#ffe0b8; --text:#fff2e4; --muted:#c5a487; --bar-bg:#4a2d17; --green:#8bdc91; --red:#ff7770; --blue:#8acbff; --shadow:0 8px 24px rgba(25,10,0,.5); --modal-backdrop:rgba(12,5,0,.78); }
-:root[data-theme="pink"] { color-scheme:dark; --bg:#180d1b; --bg-grad:radial-gradient(ellipse at top,#3b1b40 0,#180d1b 60%); --header-bg:#24102be8; --panel:#2b1632; --panel-grad:linear-gradient(145deg,#43204a,#211129); --panel2:#4b2452; --unit-bg:#1d1024; --input-bg:#100916; --line:#704078; --gold:#f0a0ec; --gold-shadow:#f0a0ec44; --btn-bg:#783b82; --btn-border:#b45fbd; --btn-text:#fff0ff; --danger-bg:#512035; --danger-border:#9c426a; --danger-text:#ffe0ef; --notice-bg:#35183b; --notice-border:#874c91; --notice-text:#f5d5ff; --text:#fff0ff; --muted:#c5a2cc; --bar-bg:#48234f; --green:#72d6b0; --red:#ff83b4; --blue:#b5a0ff; --shadow:0 8px 24px rgba(20,4,25,.5); --modal-backdrop:rgba(10,0,12,.78); }
-:root[data-theme="emerald"] { color-scheme:dark; --bg:#061610; --bg-grad:radial-gradient(ellipse at top,#10412c 0,#061610 60%); --header-bg:#092318e8; --panel:#0e2c1d; --panel-grad:linear-gradient(145deg,#17442d,#0a2116); --panel2:#1b4d32; --unit-bg:#0a2116; --input-bg:#04130b; --line:#2c7049; --gold:#55d99a; --gold-shadow:#55d99a44; --btn-bg:#176b43; --btn-border:#2da96a; --btn-text:#eafff2; --danger-bg:#482020; --danger-border:#914040; --danger-text:#ffe0e0; --notice-bg:#12351f; --notice-border:#2f8655; --notice-text:#caffdf; --text:#eafff2; --muted:#91bea2; --bar-bg:#1a4730; --green:#58e59a; --red:#ff7777; --blue:#73d9cf; --shadow:0 8px 24px rgba(0,20,8,.5); --modal-backdrop:rgba(0,12,5,.78); }
-:root[data-theme="navy"] { color-scheme:dark; --bg:#080f20; --bg-grad:radial-gradient(ellipse at top,#1b2d50 0,#080f20 60%); --header-bg:#0c1730e8; --panel:#14213b; --panel-grad:linear-gradient(145deg,#1d3154,#101b31); --panel2:#22395f; --unit-bg:#0e192d; --input-bg:#070d19; --line:#385681; --gold:#e1c078; --gold-shadow:#e1c07844; --btn-bg:#344f7d; --btn-border:#607fb4; --btn-text:#f2f6ff; --danger-bg:#4b202c; --danger-border:#8d4054; --danger-text:#ffe0e7; --notice-bg:#1b2b49; --notice-border:#526e9b; --notice-text:#d8e6ff; --text:#edf3ff; --muted:#a2b3d0; --bar-bg:#263b5d; --green:#75d6a4; --red:#ff7c89; --blue:#86baff; --shadow:0 8px 24px rgba(0,5,20,.55); --modal-backdrop:rgba(0,4,15,.8); }
-:root[data-theme="wine"] { color-scheme:dark; --bg:#19090e; --bg-grad:radial-gradient(ellipse at top,#421723 0,#19090e 60%); --header-bg:#260e16e8; --panel:#2c121b; --panel-grad:linear-gradient(145deg,#431d2b,#210c13); --panel2:#4b1d2c; --unit-bg:#1e0c13; --input-bg:#12070b; --line:#713548; --gold:#d9a0ad; --gold-shadow:#d9a0ad44; --btn-bg:#733044; --btn-border:#a64b63; --btn-text:#fff0f3; --danger-bg:#511b25; --danger-border:#9a3c4b; --danger-text:#ffe0e4; --notice-bg:#35151e; --notice-border:#824052; --notice-text:#f4d0d8; --text:#fcecf0; --muted:#c29aa4; --bar-bg:#48202d; --green:#77d1a7; --red:#f07b8d; --blue:#b5a0cf; --shadow:0 8px 24px rgba(20,0,5,.55); --modal-backdrop:rgba(10,0,3,.8); }
+:root[data-theme="ruby"],
+[data-pcolor="ruby"], [data-bcolor="ruby"] { color-scheme: dark; --bg:#18090d; --bg-grad:radial-gradient(ellipse at top,#42131f 0,#18090d 60%); --header-bg:#260d16e8; --panel:#2b101a; --panel-grad:linear-gradient(145deg,#421827,#210b13); --panel2:#481a2a; --unit-bg:#1d0b12; --input-bg:#10060a; --line:#743047; --gold:#ff647f; --gold-shadow:#ff647f44; --btn-bg:#8f2441; --btn-border:#d43c60; --btn-text:#fff0f3; --danger-bg:#501a24; --danger-border:#a33b4d; --danger-text:#ffe0e5; --notice-bg:#35131d; --notice-border:#9a4056; --notice-text:#ffd0da; --text:#ffedf1; --muted:#c99aa5; --bar-bg:#4a1c2b; --green:#65d6a0; --red:#ff7185; --blue:#ff9ab0; --shadow:0 8px 24px rgba(30,4,12,.55); --modal-backdrop:rgba(10,0,4,.78); }
+:root[data-theme="cyan"],
+[data-pcolor="cyan"], [data-bcolor="cyan"] { color-scheme:dark; --bg:#061619; --bg-grad:radial-gradient(ellipse at top,#103b43 0,#061619 60%); --header-bg:#092329e8; --panel:#0d2930; --panel-grad:linear-gradient(145deg,#123943,#0a2026); --panel2:#17414a; --unit-bg:#092127; --input-bg:#041316; --line:#28616b; --gold:#55e4df; --gold-shadow:#55e4df44; --btn-bg:#12636b; --btn-border:#24a6ad; --btn-text:#eaffff; --danger-bg:#48202b; --danger-border:#914052; --danger-text:#ffe0e8; --notice-bg:#10343a; --notice-border:#267b82; --notice-text:#c9ffff; --text:#e6ffff; --muted:#91c4c8; --bar-bg:#19434a; --green:#5ee0a0; --red:#ff7b88; --blue:#67d9ff; --shadow:0 8px 24px rgba(0,15,20,.5); --modal-backdrop:rgba(0,10,12,.78); }
+:root[data-theme="orange"],
+[data-pcolor="orange"], [data-bcolor="orange"] { color-scheme:dark; --bg:#1b1007; --bg-grad:radial-gradient(ellipse at top,#43250f 0,#1b1007 60%); --header-bg:#281609e8; --panel:#302012; --panel-grad:linear-gradient(145deg,#482c17,#25170c); --panel2:#51321a; --unit-bg:#211409; --input-bg:#140b05; --line:#79502b; --gold:#ffad55; --gold-shadow:#ffad5544; --btn-bg:#96501b; --btn-border:#d17b32; --btn-text:#fff5e9; --danger-bg:#4c2020; --danger-border:#944343; --danger-text:#ffe0dc; --notice-bg:#38220e; --notice-border:#a5682c; --notice-text:#ffe0b8; --text:#fff2e4; --muted:#c5a487; --bar-bg:#4a2d17; --green:#8bdc91; --red:#ff7770; --blue:#8acbff; --shadow:0 8px 24px rgba(25,10,0,.5); --modal-backdrop:rgba(12,5,0,.78); }
+:root[data-theme="pink"],
+[data-pcolor="pink"], [data-bcolor="pink"] { color-scheme:dark; --bg:#180d1b; --bg-grad:radial-gradient(ellipse at top,#3b1b40 0,#180d1b 60%); --header-bg:#24102be8; --panel:#2b1632; --panel-grad:linear-gradient(145deg,#43204a,#211129); --panel2:#4b2452; --unit-bg:#1d1024; --input-bg:#100916; --line:#704078; --gold:#f0a0ec; --gold-shadow:#f0a0ec44; --btn-bg:#783b82; --btn-border:#b45fbd; --btn-text:#fff0ff; --danger-bg:#512035; --danger-border:#9c426a; --danger-text:#ffe0ef; --notice-bg:#35183b; --notice-border:#874c91; --notice-text:#f5d5ff; --text:#fff0ff; --muted:#c5a2cc; --bar-bg:#48234f; --green:#72d6b0; --red:#ff83b4; --blue:#b5a0ff; --shadow:0 8px 24px rgba(20,4,25,.5); --modal-backdrop:rgba(10,0,12,.78); }
+:root[data-theme="emerald"],
+[data-pcolor="emerald"], [data-bcolor="emerald"] { color-scheme:dark; --bg:#061610; --bg-grad:radial-gradient(ellipse at top,#10412c 0,#061610 60%); --header-bg:#092318e8; --panel:#0e2c1d; --panel-grad:linear-gradient(145deg,#17442d,#0a2116); --panel2:#1b4d32; --unit-bg:#0a2116; --input-bg:#04130b; --line:#2c7049; --gold:#55d99a; --gold-shadow:#55d99a44; --btn-bg:#176b43; --btn-border:#2da96a; --btn-text:#eafff2; --danger-bg:#482020; --danger-border:#914040; --danger-text:#ffe0e0; --notice-bg:#12351f; --notice-border:#2f8655; --notice-text:#caffdf; --text:#eafff2; --muted:#91bea2; --bar-bg:#1a4730; --green:#58e59a; --red:#ff7777; --blue:#73d9cf; --shadow:0 8px 24px rgba(0,20,8,.5); --modal-backdrop:rgba(0,12,5,.78); }
+:root[data-theme="navy"],
+[data-pcolor="navy"], [data-bcolor="navy"] { color-scheme:dark; --bg:#080f20; --bg-grad:radial-gradient(ellipse at top,#1b2d50 0,#080f20 60%); --header-bg:#0c1730e8; --panel:#14213b; --panel-grad:linear-gradient(145deg,#1d3154,#101b31); --panel2:#22395f; --unit-bg:#0e192d; --input-bg:#070d19; --line:#385681; --gold:#e1c078; --gold-shadow:#e1c07844; --btn-bg:#344f7d; --btn-border:#607fb4; --btn-text:#f2f6ff; --danger-bg:#4b202c; --danger-border:#8d4054; --danger-text:#ffe0e7; --notice-bg:#1b2b49; --notice-border:#526e9b; --notice-text:#d8e6ff; --text:#edf3ff; --muted:#a2b3d0; --bar-bg:#263b5d; --green:#75d6a4; --red:#ff7c89; --blue:#86baff; --shadow:0 8px 24px rgba(0,5,20,.55); --modal-backdrop:rgba(0,4,15,.8); }
+:root[data-theme="wine"],
+[data-pcolor="wine"], [data-bcolor="wine"] { color-scheme:dark; --bg:#19090e; --bg-grad:radial-gradient(ellipse at top,#421723 0,#19090e 60%); --header-bg:#260e16e8; --panel:#2c121b; --panel-grad:linear-gradient(145deg,#431d2b,#210c13); --panel2:#4b1d2c; --unit-bg:#1e0c13; --input-bg:#12070b; --line:#713548; --gold:#d9a0ad; --gold-shadow:#d9a0ad44; --btn-bg:#733044; --btn-border:#a64b63; --btn-text:#fff0f3; --danger-bg:#511b25; --danger-border:#9a3c4b; --danger-text:#ffe0e4; --notice-bg:#35151e; --notice-border:#824052; --notice-text:#f4d0d8; --text:#fcecf0; --muted:#c29aa4; --bar-bg:#48202d; --green:#77d1a7; --red:#f07b8d; --blue:#b5a0cf; --shadow:0 8px 24px rgba(20,0,5,.55); --modal-backdrop:rgba(10,0,3,.8); }
 
-:root[data-theme="crimson"] {
+:root[data-theme="crimson"],
+[data-pcolor="crimson"], [data-bcolor="crimson"] {
   color-scheme: dark;
   --bg: #1a080c;
   --bg-grad: radial-gradient(ellipse at top, #3a121c 0, #1a080c 60%);
@@ -748,6 +763,13 @@ footer {
 .team-4 { background:#a855f7; color:#fff; }
 .team-5 { background:#f59e0b; color:#111; }
 .team-none { background:var(--panel2); color:var(--muted); border:1px solid var(--line); }
+/* Atualização 23: cor individual do painel e do balão de equipe (usa as variáveis dos temas existentes) */
+.unit[data-pcolor] { color: var(--text); }
+.team-badge[data-bcolor] { background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--gold); }
+.unit-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); flex: 0 0 auto; background: var(--panel2); }
+.color-swatch { display:inline-block; width:22px; height:22px; border-radius:6px; vertical-align:middle; border:2px solid var(--gold); background: var(--panel2); margin-left:6px; }
+.color-swatch.badge { background: var(--btn-bg); }
+.char-img { width: 100%; height: 90px; object-fit: cover; border-radius: 8px; background: var(--panel2); margin-bottom: 8px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
 .charlib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
 .char-card { background: var(--unit-bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .char-card h3 { margin: 0 0 4px; font-size: 15px; }
@@ -765,18 +787,6 @@ footer {
 #diceFace.rolling{animation:diceTumble .16s linear infinite}
 @keyframes diceTumble{0%{transform:rotate(0deg) scale(1)}25%{transform:rotate(9deg) scale(.94)}50%{transform:rotate(0deg) scale(1.04)}75%{transform:rotate(-9deg) scale(.96)}100%{transform:rotate(0deg) scale(1)}}
 @media(max-width:480px){#diceLauncher{right:10px;bottom:12px}#dicePanel{right:10px;bottom:68px}}
-.dice-3d{width:100px;height:100px;margin:12px auto;perspective:420px}
-.dice-3d-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
-.dice-3d-inner.rolling{animation:diceSpin3d .12s linear infinite}
-@keyframes diceSpin3d{0%{transform:rotateX(0) rotateY(0)}100%{transform:rotateX(360deg) rotateY(280deg)}}
-.dice-face3d{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:28px;border:2px solid var(--gold);background:linear-gradient(145deg,var(--panel2),var(--panel));color:var(--text);box-shadow:inset 0 0 12px #0004}
-.dshape-cube .dice-face3d{border-radius:12px}
-.dshape-tetra .dice-face3d{clip-path:polygon(50% 0%,0% 100%,100% 100%);border-radius:0}
-.dshape-octa .dice-face3d{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}
-.dshape-ico .dice-face3d{clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%);border-radius:4px}
-.dshape-pent .dice-face3d{clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%)}
-.dshape-round .dice-face3d{border-radius:50%}
-.audio-settings{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
 
 
 </style>
@@ -790,13 +800,7 @@ footer {
   </div>
   <div class="tiny muted" style="margin:8px 0">Escolha um dado e toque nele para rolar.</div>
   <div class="dice-choice-grid" id="diceChoices"></div>
-  <div class="audio-settings" style="margin:6px 0">
-    <label class="check-label"><input type="checkbox" id="sfxEnabled"> Sons</label>
-    <label>Vol <input type="range" id="sfxVolume" min="0" max="100" value="50" style="width:90px"></label>
-  </div>
-  <div id="diceFaceWrap" class="dice-3d dshape-cube" role="button" tabindex="0" aria-label="Rolar dado">
-    <div id="diceFaceInner" class="dice-3d-inner"><div class="dice-face3d" id="diceFace">D6</div></div>
-  </div>
+  <div id="diceFace" role="button" tabindex="0" aria-label="Rolar dado">D6</div>
   <div class="tiny muted" id="diceResult" style="text-align:center">Toque no dado para começar</div>
   <button type="button" id="rollDiceBtn" style="width:100%;margin-top:10px">Rolar dado</button>
 </div>
@@ -1226,6 +1230,8 @@ function snapshotUnitForStorage(u) {
     rewards: u.rewards || '',
     notes: u.notes || '',
     image: u.image || '',
+    panelColor: u.panelColor || '',
+    badgeColor: u.badgeColor || '',
     hp: Number(u.hp) || 0,
     maxHp: Number(u.maxHp) || 60,
     mana: Number(u.mana) || 0,
@@ -1264,6 +1270,8 @@ function unitFromStoredRecord(rec, opts) {
     description: snap.description || '',
     lore: snap.lore || '',
     image: snap.image || '',
+    panelColor: snap.panelColor || '',
+    badgeColor: snap.badgeColor || '',
     maxHp,
     maxMana,
     hp: restoreAll ? maxHp : Math.min(maxHp, Number(snap.hp != null ? snap.hp : snap.lastHp != null ? snap.lastHp : maxHp) || maxHp),
@@ -1506,12 +1514,13 @@ function render() {
       : '';
     const fxDetailsHtml = (u.effects || []).filter(e => e.desc).map(e => `<div class="fx-detail"><b>${esc(e.name)}</b> — ${esc(e.desc)} · ${e.turns} turno${e.turns === 1 ? '' : 's'} restante${e.turns === 1 ? '' : 's'}${e.source ? ` · aplicado por ${esc(e.source)}` : ''}</div>`).join('');
     return `
-    <div class="unit ${i === state.active ? 'active' : ''} ${collapsed ? 'unit-collapsed' : ''}" data-unit-index="${i}">
+    <div class="unit ${i === state.active ? 'active' : ''} ${collapsed ? 'unit-collapsed' : ''}" data-unit-index="${i}"${validColor(u.panelColor) ? ` data-pcolor="${esc(u.panelColor)}"` : ''}>
       <div class="row between" style="margin-bottom:4px">
         <div class="row" style="gap:6px;flex-wrap:wrap">
           <span class="drag-handle" data-drag-index="${i}" title="Arraste para reordenar">☰</span>
+          ${u.image ? `<img class="unit-avatar" src="${esc(u.image)}" alt="${esc(u.name)}">` : ''}
           <h3 style="margin:0">${esc(u.name)}</h3>
-          ${u.team ? `<span class="team-badge team-${esc(String(u.team))}">Equipe ${esc(String(u.team))}</span>` : '<span class="team-badge team-none">Sem equipe</span>'}
+          ${(() => { const bc = validColor(u.badgeColor) ? ` data-bcolor="${esc(u.badgeColor)}"` : ''; return u.team ? `<span class="team-badge team-${esc(String(u.team))}"${bc}>Equipe ${esc(String(u.team))}</span>` : `<span class="team-badge team-none"${bc}>Sem equipe</span>`; })()}
         </div>
         <div class="row" style="gap:4px">
           <button type="button" class="secondary small-btn collapse-btn" data-collapse="${i}" title="${collapsed ? 'Expandir habilidades e passivas' : 'Recolher habilidades e passivas'}">${collapsed ? '▼ Expandir' : '▲ Recolher'}</button>
@@ -1543,7 +1552,7 @@ function render() {
       <div class="row" style="margin-top:8px">
         <button class="secondary small-btn" data-select="${i}">${i === state.active ? 'Ativo' : 'Selecionar'}</button>
         <button class="secondary small-btn" data-edit="${i}">Editar</button>
-        <button class="secondary small-btn" data-set-team="${i}">Equipe</button>
+        <button class="secondary small-btn" data-set-team="${i}">Equipe / Cores</button>
         <button class="secondary small-btn" data-fx="${i}">Efeitos (${(u.effects || []).length})</button>
         <button class="secondary small-btn" data-inventory="${i}">Inventário (${(u.inventory || []).reduce((n,it)=>n+(Number(it.qty)||0),0)})</button>
         <button class="secondary small-btn" data-passives="${i}">Passivas (${(u.passives || []).length})</button>
@@ -2083,6 +2092,7 @@ function openUnit(index = null) {
         <label>Raça<input name="race" value="${esc(u.race)}"></label>
         <label>Classe<input name="className" value="${esc(u.className)}"></label>
       </div>
+      ${imagePickerHtml('unit', u.image || '')}
       <div class="grid2">
         <label>HP atual<input name="hp" type="number" min="0" value="${u.hp}"></label>
         <label>HP máximo<input name="maxHp" type="number" min="1" value="${u.maxHp}"></label>
@@ -2155,6 +2165,7 @@ function openUnit(index = null) {
     );
   };
 
+  const getUnitImage = wireImagePicker('unit', u.image || '');
   $('#unitForm').onsubmit = e => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -2228,6 +2239,7 @@ function openUnit(index = null) {
       turnSlots: Math.max(1, Math.floor(+d.turnSlots || 1)),
       turnsLeft: Math.max(0, Math.floor(d.turnsLeft !== undefined && d.turnsLeft !== '' ? +d.turnsLeft : (+d.turnSlots || 1))),
       baseStats,
+      image: getUnitImage(),
       effects: Array.isArray(u.effects) ? u.effects : [],
       skills: skillData
     };
@@ -3398,7 +3410,6 @@ function tickEffects(u) {
 function advance(dir) {
   if (!state.units.length) return;
   pushUndoSnapshot(dir > 0 ? 'Próximo turno' : 'Turno anterior');
-  try { if (typeof playSfx === 'function') playSfx(dir > 0 ? 'turn' : 'ui'); } catch (e) {}
 
   if (dir > 0) {
     const cur = active();
@@ -3628,7 +3639,7 @@ $('#passiveBtn').onclick = () => { if (active()) openPassivesManager(state.activ
 function setUnitTeam(index) {
   const u = state.units[index];
   if (!u) return;
-  modal('Definir equipe — ' + esc(u.name), `
+  modal('Equipe e cores — ' + esc(u.name), `
     <div class="formstack">
       <div class="notice">Equipes são por batalha. Integrantes da mesma equipe são aliados. Equipes diferentes são adversários.</div>
       <label>Equipe
@@ -3641,13 +3652,24 @@ function setUnitTeam(index) {
           <option value="5" ${u.team == '5' || u.team == 5 ? 'selected' : ''}>Equipe 5</option>
         </select>
       </label>
-      <button id="saveTeamBtn">Salvar equipe</button>
+      <label>Cor do painel deste participante ${'<span class="color-swatch" id="teamPanelColorSw"></span>'}
+        ${colorSelectHtml('teamPanelColor', u.panelColor || '', 'panel')}
+      </label>
+      <label>Cor do balão / nome da equipe ${'<span class="color-swatch badge" id="teamBadgeColorSw"></span>'}
+        ${colorSelectHtml('teamBadgeColor', u.badgeColor || '', 'badge')}
+      </label>
+      <div class="tiny muted">As duas cores são independentes entre si. "Seguir tema atual" acompanha o tema global.</div>
+      <button id="saveTeamBtn">Salvar</button>
       <button class="secondary" id="cancelTeamBtn">Cancelar</button>
     </div>
   `);
   $('#cancelTeamBtn').onclick = close;
+  wireColorSwatch('teamPanelColor', 'panel');
+  wireColorSwatch('teamBadgeColor', 'badge');
   $('#saveTeamBtn').onclick = () => {
     u.team = $('#teamPick').value || '';
+    u.panelColor = $('#teamPanelColor').value || '';
+    u.badgeColor = $('#teamBadgeColor').value || '';
     close();
     save();
     render();
@@ -3801,7 +3823,8 @@ function renderCharLib() {
   }
 
   grid.innerHTML = list.map(c => `
-    <div class="char-card" data-char-id="${esc(c.id)}">
+    <div class="char-card" data-char-id="${esc(c.id)}"${validColor(c.panelColor) ? ` data-pcolor="${esc(c.panelColor)}"` : ''}>
+      ${c.image ? `<img class="char-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=\\'char-img\\'>🧙</div>'">` : '<div class="char-img">🧙</div>'}
       <h3>${esc(c.name)}</h3>
       <div class="meta">${esc(c.race || '—')} · ${esc(c.className || '—')} · Nv. ${c.level || 1}</div>
       <div class="stat">HP ${c.maxHp || 0} · Mana ${c.maxMana || 0}</div>
@@ -3857,6 +3880,7 @@ function openCharLibEditor(id = null) {
         <label>Classe<input name="className" value="${esc(c.className || '')}"></label>
       </div>
       <label>Nível<input name="level" type="number" min="1" value="${c.level || 1}"></label>
+      ${imagePickerHtml('char', c.image || '')}
       <div class="grid2">
         <label>HP máximo<input name="maxHp" type="number" min="1" value="${c.maxHp || 60}"></label>
         <label>Mana máxima<input name="maxMana" type="number" min="0" value="${c.maxMana || 100}"></label>
@@ -3898,6 +3922,7 @@ function openCharLibEditor(id = null) {
     $('#charPassiveList').insertAdjacentHTML('beforeend', passiveEditorRow({ name: '', desc: '', max: 3 }));
   };
   $('#cancelCharLib').onclick = close;
+  const getCharImage = wireImagePicker('char', c.image || '');
 
   $('#charLibForm').onsubmit = e => {
     e.preventDefault();
@@ -3916,6 +3941,7 @@ function openCharLibEditor(id = null) {
       regenHp: Math.max(0, Number(fd.get('regenHp')) || 0),
       regenMana: Math.max(0, Number(fd.get('regenMana')) || 0),
       description: (fd.get('description') || '').trim(),
+      image: getCharImage(),
       lastHp: c.lastHp != null ? c.lastHp : (Number(fd.get('maxHp')) || 60),
       lastMana: c.lastMana != null ? c.lastMana : (Number(fd.get('maxMana')) || 0),
       skills: [],
@@ -3958,6 +3984,8 @@ function openCharLibEditor(id = null) {
         cooldownLeft: 0
       });
     });
+    // Preserva campos que o formulário não edita (inventário, equipamentos, cores, etc.)
+    Object.keys(c).forEach(k => { if (!(k in obj)) obj[k] = c[k]; });
     const idx = charLib.findIndex(x => x.id === obj.id);
     if (idx >= 0) charLib[idx] = obj;
     else charLib.push(obj);
@@ -4032,7 +4060,7 @@ function renderBestiary() {
       ? `<img class="creature-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=\\'creature-img\\'>🐉</div>'">`
       : `<div class="creature-img">🐉</div>`;
     return `
-      <div class="creature-card ${c.isBoss ? 'boss' : ''}" data-creature-id="${esc(c.id)}">
+      <div class="creature-card ${c.isBoss ? 'boss' : ''}" data-creature-id="${esc(c.id)}"${validColor(c.panelColor) ? ` data-pcolor="${esc(c.panelColor)}"` : ''}>
         ${c.isBoss ? '<span class="boss-badge">CHEFE</span>' : ''}
         ${imgHtml}
         <h3>${esc(c.name)}</h3>
@@ -4344,6 +4372,7 @@ function openCreatureEditor(id = null) {
       });
     });
 
+    Object.keys(c).forEach(k => { if (!(k in obj)) obj[k] = c[k]; });
     const idx = bestiary.findIndex(x => x.id === obj.id);
     if (idx >= 0) bestiary[idx] = obj;
     else bestiary.push(obj);
@@ -4389,6 +4418,90 @@ function addCreatureToBattle(id) {
   $('#cancelAddMon').onclick = close;
 }
 
+
+
+// ==========================================
+// ATUALIZAÇÃO 23 — imagens de personagens e cores por participante
+// ==========================================
+function compressImageFile(file, maxWidth = 400, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) { reject(new Error('Arquivo inválido')); return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          let w = img.width, h = img.height;
+          if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(dataUrl.length > 200000 && quality > 0.4 ? canvas.toDataURL('image/jpeg', 0.45) : dataUrl);
+        } catch (err) { reject(err); }
+      };
+      img.onerror = () => reject(new Error('Não foi possível ler a imagem'));
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => reject(new Error('Erro ao ler o arquivo'));
+    reader.readAsDataURL(file);
+  });
+}
+function imagePickerHtml(p, image) {
+  return `<div style="margin:8px 0">
+    <div class="tiny" style="margin-bottom:6px">IMAGEM DO PERSONAGEM</div>
+    <div id="${p}ImagePreview" style="margin-bottom:8px;min-height:80px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border-radius:10px;border:1px solid var(--line);overflow:hidden">
+      ${image ? `<img src="${esc(image)}" alt="Prévia" style="max-width:100%;max-height:160px;object-fit:contain">` : '<span class="muted small">Nenhuma imagem selecionada</span>'}
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button type="button" class="secondary small-btn" id="${p}SelectImageBtn">📷 ${image ? 'Alterar imagem' : 'Selecionar imagem'}</button>
+      <button type="button" class="secondary small-btn" id="${p}RemoveImageBtn" style="${image ? '' : 'display:none'}">Remover imagem</button>
+    </div>
+    <input type="file" id="${p}ImageFile" accept="image/*" style="display:none">
+    <p class="tiny muted" style="margin-top:4px">Escolha uma foto da galeria. A imagem será comprimida e salva junto com a ficha.</p>
+  </div>`;
+}
+// Retorna um getter do valor atual da imagem
+function wireImagePicker(p, initial) {
+  let cur = initial || '';
+  const prev = document.getElementById(p + 'ImagePreview');
+  const rm = document.getElementById(p + 'RemoveImageBtn');
+  const sel = document.getElementById(p + 'SelectImageBtn');
+  const file = document.getElementById(p + 'ImageFile');
+  const upd = d => {
+    cur = d || '';
+    if (prev) prev.innerHTML = cur ? `<img src="${cur}" alt="Prévia" style="max-width:100%;max-height:160px;object-fit:contain">` : '<span class="muted small">Nenhuma imagem selecionada</span>';
+    if (rm) rm.style.display = cur ? '' : 'none';
+    if (sel) sel.textContent = cur ? '📷 Alterar imagem' : '📷 Selecionar imagem';
+  };
+  if (sel) sel.onclick = () => file && file.click();
+  if (file) file.onchange = async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try { upd(await compressImageFile(f)); }
+    catch (err) { alert('Não foi possível carregar a imagem. Tente outra foto.'); console.warn(err); }
+    e.target.value = '';
+  };
+  if (rm) rm.onclick = () => upd('');
+  return () => cur;
+}
+// Cores = temas existentes (lidas do próprio seletor de temas)
+function themeColorChoices() {
+  return [...document.querySelectorAll('#themeSelect option')].map(o => [o.value, o.textContent]);
+}
+function validColor(v) { return !!v && themeColorChoices().some(c => c[0] === v); }
+function colorSelectHtml(id, value, kind) {
+  return `<select id="${id}" data-swatch="${id}Sw"><option value="">Seguir tema atual</option>${themeColorChoices().map(([v, l]) => `<option value="${esc(v)}" ${value === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+}
+function wireColorSwatch(id, kind) {
+  const el = document.getElementById(id), sw = document.getElementById(id + 'Sw');
+  if (!el || !sw) return;
+  const f = () => {
+    sw.removeAttribute('data-pcolor'); sw.removeAttribute('data-bcolor');
+    if (el.value) sw.setAttribute(kind === 'badge' ? 'data-bcolor' : 'data-pcolor', el.value);
+  };
+  el.onchange = f; f();
+}
 
 // Wire bestiary UI
 if ($('#addCreatureBtn')) $('#addCreatureBtn').onclick = () => openCreatureEditor();
@@ -4436,89 +4549,17 @@ if ($('#charLibSearch')) {
 
 
 // ==========================================
-// ROLADOR VIRTUAL DE DADOS + ÁUDIO — v22
+// ROLADOR VIRTUAL DE DADOS
 // ==========================================
-// ========== ATUALIZAÇÃO 22 — ÁUDIO + DADOS 3D ==========
-const SFX_KEY = 'm7sfx';
-let sfxCfg = { enabled: true, volume: 0.5 };
-try {
-  const raw = JSON.parse(localStorage.getItem(SFX_KEY) || 'null');
-  if (raw && typeof raw === 'object') {
-    sfxCfg.enabled = raw.enabled !== false;
-    sfxCfg.volume = Math.max(0, Math.min(1, Number(raw.volume) || 0.5));
-  }
-} catch (e) {}
-function saveSfxCfg() {
-  try { localStorage.setItem(SFX_KEY, JSON.stringify(sfxCfg)); } catch (e) {}
-}
-let audioCtx = null;
-function ensureAudio() {
-  if (!audioCtx) {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-  }
-  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-  return audioCtx;
-}
-function playSfx(kind) {
-  if (!sfxCfg.enabled) return;
-  const ctx = ensureAudio();
-  if (!ctx) return;
-  const t0 = ctx.currentTime;
-  const vol = sfxCfg.volume;
-  const beep = (freq, dur, type, gainMul, delay) => {
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = type || 'sine';
-    o.frequency.value = freq;
-    g.gain.value = 0;
-    o.connect(g); g.connect(ctx.destination);
-    const start = t0 + (delay || 0);
-    g.gain.linearRampToValueAtTime(vol * (gainMul || 0.15), start + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    o.start(start); o.stop(start + dur + 0.02);
-  };
-  try {
-    if (kind === 'attack') { beep(180, 0.12, 'sawtooth', 0.12); beep(120, 0.18, 'triangle', 0.1, 0.05); }
-    else if (kind === 'critical') { beep(520, 0.1, 'square', 0.1); beep(780, 0.15, 'sine', 0.12, 0.08); beep(1040, 0.2, 'sine', 0.08, 0.16); }
-    else if (kind === 'fail') { beep(140, 0.2, 'triangle', 0.1); beep(90, 0.25, 'sawtooth', 0.08, 0.1); }
-    else if (kind === 'critfail') { beep(80, 0.3, 'sawtooth', 0.14); beep(60, 0.35, 'triangle', 0.12, 0.12); }
-    else if (kind === 'heal') { beep(440, 0.12, 'sine', 0.1); beep(660, 0.15, 'sine', 0.1, 0.08); }
-    else if (kind === 'mana') { beep(520, 0.12, 'sine', 0.09); beep(780, 0.14, 'triangle', 0.08, 0.07); }
-    else if (kind === 'skill') { beep(300, 0.1, 'triangle', 0.1); beep(450, 0.14, 'sine', 0.1, 0.06); }
-    else if (kind === 'turn') { beep(360, 0.08, 'sine', 0.08); beep(480, 0.1, 'sine', 0.07, 0.06); }
-    else if (kind === 'dice') { beep(200, 0.08, 'square', 0.06); beep(260, 0.08, 'square', 0.05, 0.05); beep(320, 0.08, 'square', 0.04, 0.1); }
-    else if (kind === 'diceDone') { beep(600, 0.12, 'sine', 0.1); beep(900, 0.15, 'sine', 0.08, 0.08); }
-    else if (kind === 'ui') { beep(400, 0.06, 'sine', 0.06); }
-    else { beep(330, 0.08, 'sine', 0.08); }
-  } catch (e) {}
-}
-
-// Wire audio controls when present
-(function bindSfxUi() {
-  const en = document.getElementById('sfxEnabled');
-  const vol = document.getElementById('sfxVolume');
-  if (en) { en.checked = !!sfxCfg.enabled; en.onchange = () => { sfxCfg.enabled = en.checked; saveSfxCfg(); if (en.checked) playSfx('ui'); }; }
-  if (vol) { vol.value = Math.round(sfxCfg.volume * 100); vol.oninput = () => { sfxCfg.volume = Math.max(0, Math.min(1, (+vol.value || 0) / 100)); saveSfxCfg(); }; }
-})();
+// Atualização 23: sem áudio e sem dados 3D (visual simples original). A lógica de rolagem é a mesma.
+try { localStorage.removeItem('m7sfx'); } catch (e) {}
 
 const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
-function diceShapeClass(sides) {
-  if (sides === 4) return 'dshape-tetra';
-  if (sides === 6) return 'dshape-cube';
-  if (sides === 8) return 'dshape-octa';
-  if (sides === 20) return 'dshape-ico';
-  if (sides === 10 || sides === 100) return 'dshape-pent';
-  if (sides <= 3) return 'dshape-round';
-  if (sides <= 12) return 'dshape-octa';
-  return 'dshape-ico';
-}
 (function initDice() {
   let selectedSides = 6;
   let rolling = false;
   const panel = document.getElementById('dicePanel');
   const face = document.getElementById('diceFace');
-  const wrap = document.getElementById('diceFaceWrap');
-  const inner = document.getElementById('diceFaceInner');
   const result = document.getElementById('diceResult');
   const choices = document.getElementById('diceChoices');
   const launcher = document.getElementById('diceLauncher');
@@ -4531,20 +4572,16 @@ function diceShapeClass(sides) {
     choices.querySelectorAll('[data-sides]').forEach(b => b.onclick = () => {
       selectedSides = +b.dataset.sides;
       face.textContent = 'D' + selectedSides;
-      if (wrap) wrap.className = 'dice-3d ' + diceShapeClass(selectedSides);
       result.textContent = 'Toque no dado para rolar D' + selectedSides;
       renderChoices();
-      playSfx('ui');
     });
   };
   renderChoices();
-  if (wrap) wrap.className = 'dice-3d ' + diceShapeClass(selectedSides);
 
   const roll = () => {
     if (rolling) return;
     rolling = true;
-    playSfx('dice');
-    if (inner) inner.classList.add('rolling');
+    face.classList.add('rolling');
     face.textContent = '…';
     result.textContent = 'Rolando…';
     const steps = 8 + Math.floor(Math.random() * 6);
@@ -4557,7 +4594,7 @@ function diceShapeClass(sides) {
       i++;
       if (i < steps) setTimeout(tick, 70);
       else {
-        if (inner) inner.classList.remove('rolling');
+        face.classList.remove('rolling');
         let final;
         if (selectedSides === 100) {
           final = Math.floor(Math.random() * 100);
@@ -4568,33 +4605,22 @@ function diceShapeClass(sides) {
           face.textContent = String(final);
           result.textContent = 'Resultado: ' + final + ' (D' + selectedSides + ')';
         }
-        playSfx('diceDone');
-        if (final === selectedSides || (selectedSides === 100 && final === 0)) playSfx('critical');
-        if (final === 1 && selectedSides >= 6) playSfx('fail');
         rolling = false;
       }
     };
     setTimeout(tick, 80);
   };
   face.addEventListener('click', roll);
-  wrap?.addEventListener('click', roll);
+  document.getElementById('rollDiceBtn')?.addEventListener('click', roll);
   face.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); roll(); } });
-  launcher?.addEventListener('click', () => {
-    panel.classList.toggle('open');
-    playSfx('ui');
-    // rebind sfx ui each open
-    const en = document.getElementById('sfxEnabled');
-    const vol = document.getElementById('sfxVolume');
-    if (en) { en.checked = !!sfxCfg.enabled; en.onchange = () => { sfxCfg.enabled = en.checked; saveSfxCfg(); }; }
-    if (vol) { vol.value = Math.round(sfxCfg.volume * 100); vol.oninput = () => { sfxCfg.volume = Math.max(0, Math.min(1, (+vol.value || 0) / 100)); saveSfxCfg(); }; }
-  });
+  launcher?.addEventListener('click', () => panel.classList.toggle('open'));
   document.getElementById('diceClose')?.addEventListener('click', () => panel.classList.remove('open'));
 })();
 
-// Sons em ações de combate (ganchos leves)
-(function hookCombatSfx() {
-  const origResolve = typeof resolveAttack === 'function' ? resolveAttack : null;
-})();
+// Renderização inicial (restaurada: a v22 abria com participantes, Biblioteca e Bestiário em branco até a primeira ação)
+renderBestiary();
+renderCharLib();
+render();
 
 </script>
 </body>
