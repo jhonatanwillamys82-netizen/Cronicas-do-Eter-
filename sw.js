@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v13-themes-sfx';
+const CACHE = 'm7-combat-v14-header-keysfx';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

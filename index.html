@@ -434,6 +434,20 @@ header {
   color: var(--muted);
   font-weight: 600;
 }
+
+header.header-collapsed .header-collapsible { display: none !important; }
+header.header-collapsed { padding: 6px 12px; }
+.header-toggle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 1000px;
+  margin: 0 auto;
+  width: 100%;
+}
+#headerToggleBtn { flex-shrink: 0; }
+
 .theme-select {
   width: auto;
   padding: 7px 10px;
@@ -894,7 +908,10 @@ footer {
 <button type="button" id="diceLauncher">🎲 Dados</button>
 
 <header>
-  <div class="header-wrap">
+  <div class="header-toggle-bar">
+    <button type="button" class="secondary small-btn" id="headerToggleBtn" title="Ocultar ou mostrar área superior">▲ Recolher topo</button>
+  </div>
+  <div class="header-wrap header-collapsible" id="headerMainBlock">
     <div class="header-title">
       <div class="kicker">SISTEMA DE COMBATE</div>
       <div class="brand">MUNDO DOS 7</div>
@@ -929,15 +946,6 @@ footer {
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
         <input type="range" id="sfxVolume" min="0" max="100" value="55" style="width:80px">
-      </label>
-      <label class="tiny" style="display:flex;align-items:center;gap:4px">Som
-        <select id="sfxStyle" class="theme-select" aria-label="Estilo de som">
-          <option value="classic_magic">Clássico + Mágico</option>
-          <option value="classic">Clássico</option>
-          <option value="magic">Mágico</option>
-          <option value="medieval">Medieval</option>
-          <option value="futuristic">Futurista</option>
-        </select>
       </label>
       <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens">👤 Biblioteca</button>
       <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
@@ -1125,19 +1133,18 @@ function applyTheme(theme) {
 
 $('#themeSelect').onchange = e => applyTheme(e.target.value);
 
-// ========== ATUALIZAÇÃO 13 — SISTEMA DE SONS ==========
+// ========== ATUALIZAÇÃO 14 — SONS DE TECLA + TOPO RECOLHÍVEL ==========
 const SFX_KEY = 'm7sfx';
-let sfxCfg = { enabled: true, volume: 0.55, style: 'classic_magic' };
+let sfxCfg = { enabled: true, volume: 0.7 };
 try {
   const raw = JSON.parse(localStorage.getItem(SFX_KEY) || 'null');
   if (raw && typeof raw === 'object') {
     sfxCfg.enabled = raw.enabled !== false;
-    sfxCfg.volume = Math.max(0, Math.min(1, Number(raw.volume) || 0.55));
-    if (['classic','magic','medieval','futuristic','classic_magic'].includes(raw.style)) sfxCfg.style = raw.style;
+    sfxCfg.volume = Math.max(0, Math.min(1, Number(raw.volume) || 0.7));
   }
 } catch (e) {}
 function saveSfxCfg() {
-  try { localStorage.setItem(SFX_KEY, JSON.stringify(sfxCfg)); } catch (e) {}
+  try { localStorage.setItem(SFX_KEY, JSON.stringify({ enabled: sfxCfg.enabled, volume: sfxCfg.volume })); } catch (e) {}
 }
 let audioCtx = null;
 function ensureAudio() {
@@ -1158,110 +1165,58 @@ function _tone(freq, dur, type, gainMul, delay, slideTo) {
   if (slideTo) o.frequency.linearRampToValueAtTime(slideTo, t0 + dur * 0.9);
   g.gain.setValueAtTime(0.0001, t0);
   const vol = sfxCfg.volume * (gainMul == null ? 0.12 : gainMul);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(ctx.destination);
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
+/** Clique curto de teclado — um pouco mais alto que a v13, sem exagero. */
+function playKeyClick(variant) {
+  if (!sfxCfg.enabled) return;
+  // Variações leves para não ficar 100% idêntico, mas todos são "tecla"
+  if (variant === 2) {
+    _tone(740, 0.035, 'square', 0.11);
+    _tone(520, 0.03, 'triangle', 0.06, 0.02);
+  } else if (variant === 3) {
+    _tone(680, 0.04, 'square', 0.1);
+  } else {
+    _tone(700, 0.032, 'square', 0.12);
+    _tone(480, 0.028, 'triangle', 0.05, 0.018);
+  }
+}
 function playSfx(kind) {
   if (!sfxCfg.enabled) return;
-  const st = sfxCfg.style || 'classic_magic';
   try {
-    // Interface
-    if (kind === 'ui' || kind === 'click') {
-      if (st === 'futuristic') { _tone(880, 0.05, 'square', 0.05); _tone(1320, 0.04, 'square', 0.03, 0.04); }
-      else if (st === 'medieval') _tone(220, 0.06, 'triangle', 0.07);
-      else _tone(520, 0.05, 'sine', 0.06);
-      return;
-    }
-    if (kind === 'open' || kind === 'menu') {
-      if (st === 'magic' || st === 'classic_magic') { _tone(400, 0.08, 'sine', 0.06); _tone(600, 0.1, 'sine', 0.05, 0.05); }
-      else if (st === 'futuristic') { _tone(300, 0.06, 'sawtooth', 0.04); _tone(900, 0.08, 'square', 0.03, 0.05); }
-      else _tone(360, 0.08, 'triangle', 0.06);
-      return;
-    }
-    if (kind === 'confirm') {
-      _tone(480, 0.07, 'sine', 0.07); _tone(720, 0.09, 'sine', 0.05, 0.06);
-      return;
-    }
-    if (kind === 'cancel') {
-      _tone(320, 0.08, 'triangle', 0.05, 0, 200);
-      return;
-    }
-    // Combate / ações
-    if (kind === 'damage' || kind === 'attack') {
-      if (st === 'medieval') { _tone(120, 0.12, 'sawtooth', 0.1); _tone(80, 0.15, 'triangle', 0.08, 0.05); }
-      else if (st === 'futuristic') { _tone(200, 0.08, 'square', 0.08); _tone(90, 0.12, 'sawtooth', 0.06, 0.04); }
-      else if (st === 'magic') { _tone(180, 0.1, 'triangle', 0.08); _tone(90, 0.14, 'sine', 0.06, 0.05); }
-      else { _tone(160, 0.1, 'sawtooth', 0.09); _tone(100, 0.12, 'triangle', 0.07, 0.05); }
-      return;
-    }
-    if (kind === 'critical') {
-      _tone(520, 0.08, 'square', 0.08); _tone(780, 0.12, 'sine', 0.07, 0.06); _tone(1040, 0.14, 'sine', 0.05, 0.12);
-      return;
-    }
-    if (kind === 'fail') {
-      _tone(140, 0.15, 'triangle', 0.07, 0, 90);
-      return;
-    }
-    if (kind === 'heal') {
-      if (st === 'classic') { _tone(440, 0.1, 'sine', 0.07); _tone(550, 0.1, 'sine', 0.05, 0.08); }
-      else { _tone(523, 0.1, 'sine', 0.07); _tone(659, 0.12, 'sine', 0.06, 0.07); _tone(784, 0.14, 'sine', 0.05, 0.14); }
-      return;
-    }
-    if (kind === 'mana') {
-      if (st === 'classic') { _tone(360, 0.1, 'triangle', 0.06); _tone(480, 0.1, 'triangle', 0.05, 0.07); }
-      else { _tone(392, 0.1, 'sine', 0.06); _tone(494, 0.11, 'triangle', 0.05, 0.07); _tone(587, 0.12, 'sine', 0.04, 0.13); }
-      return;
-    }
-    if (kind === 'drain') {
-      _tone(280, 0.14, 'sawtooth', 0.07, 0, 90); _tone(160, 0.16, 'triangle', 0.05, 0.08);
-      return;
-    }
-    if (kind === 'skill' || kind === 'skill_magic') {
-      if (st === 'medieval') { _tone(200, 0.1, 'triangle', 0.07); _tone(300, 0.12, 'sine', 0.05, 0.06); }
-      else if (st === 'futuristic') { _tone(600, 0.08, 'square', 0.05); _tone(900, 0.1, 'square', 0.04, 0.05); }
-      else { _tone(330, 0.09, 'sine', 0.07); _tone(495, 0.11, 'sine', 0.05, 0.06); _tone(660, 0.1, 'triangle', 0.04, 0.12); }
-      return;
-    }
-    if (kind === 'skill_physical') {
-      _tone(180, 0.1, 'sawtooth', 0.08); _tone(120, 0.12, 'triangle', 0.06, 0.05);
-      return;
-    }
-    if (kind === 'effect') {
-      _tone(420, 0.08, 'sine', 0.05); _tone(560, 0.1, 'triangle', 0.04, 0.05);
-      return;
-    }
+    // Dados: manter exatamente o som da Atualização 13
     if (kind === 'dice') {
-      _tone(200, 0.05, 'square', 0.04); _tone(260, 0.05, 'square', 0.035, 0.04); _tone(320, 0.05, 'square', 0.03, 0.08);
+      _tone(200, 0.05, 'square', 0.04);
+      _tone(260, 0.05, 'square', 0.035, 0.04);
+      _tone(320, 0.05, 'square', 0.03, 0.08);
       return;
     }
     if (kind === 'diceDone') {
-      _tone(600, 0.1, 'sine', 0.07); _tone(900, 0.12, 'sine', 0.05, 0.07);
+      _tone(600, 0.1, 'sine', 0.07);
+      _tone(900, 0.12, 'sine', 0.05, 0.07);
       return;
     }
-    if (kind === 'turn') {
-      _tone(360, 0.07, 'sine', 0.05); _tone(480, 0.08, 'sine', 0.04, 0.05);
-      return;
-    }
-    _tone(400, 0.06, 'sine', 0.05);
+    // Todo o restante: som de tecla
+    if (kind === 'confirm' || kind === 'turn') playKeyClick(2);
+    else if (kind === 'cancel') playKeyClick(3);
+    else playKeyClick(1);
   } catch (e) {}
 }
 function syncSfxUi() {
   const btn = document.getElementById('sfxToggleBtn');
   const vol = document.getElementById('sfxVolume');
-  const style = document.getElementById('sfxStyle');
   if (btn) {
     btn.textContent = sfxCfg.enabled ? '🔊' : '🔇';
     btn.title = sfxCfg.enabled ? 'Silenciar sons' : 'Ativar sons';
   }
   if (vol) vol.value = String(Math.round(sfxCfg.volume * 100));
-  if (style) style.value = sfxCfg.style;
 }
 (function bindSfxControls() {
   const btn = document.getElementById('sfxToggleBtn');
   const vol = document.getElementById('sfxVolume');
-  const style = document.getElementById('sfxStyle');
   if (btn) btn.onclick = () => {
     ensureAudio();
     sfxCfg.enabled = !sfxCfg.enabled;
@@ -1269,28 +1224,46 @@ function syncSfxUi() {
     syncSfxUi();
     if (sfxCfg.enabled) playSfx('confirm');
   };
-  if (vol) vol.oninput = () => {
-    sfxCfg.volume = Math.max(0, Math.min(1, (Number(vol.value) || 0) / 100));
-    saveSfxCfg();
-  };
-  if (style) style.onchange = () => {
-    sfxCfg.style = style.value;
-    saveSfxCfg();
-    playSfx('confirm');
-  };
+  if (vol) {
+    vol.value = String(Math.round(sfxCfg.volume * 100));
+    vol.oninput = () => {
+      sfxCfg.volume = Math.max(0, Math.min(1, (Number(vol.value) || 0) / 100));
+      saveSfxCfg();
+    };
+  }
   syncSfxUi();
-  // Cliques genéricos em botões (após interação do usuário)
   document.addEventListener('click', (e) => {
     const t = e.target.closest('button, .check-label, .dice-choice');
     if (!t) return;
-    if (t.id === 'sfxToggleBtn' || t.id === 'sfxVolume') return;
+    if (t.id === 'sfxToggleBtn' || t.id === 'sfxVolume' || t.id === 'headerToggleBtn') return;
     if (t.closest('#dicePanel') && (t.id === 'diceFace' || t.id === 'rollDiceBtn')) return;
     const id = t.id || '';
     if (id === 'nextBtn' || id === 'prevBtn') playSfx('turn');
     else if (id === 'confirmSkillFx' || id === 'confirmPassiveUse' || id === 'confirmHeals' || id === 'applyManual' || id === 'useAuto') playSfx('confirm');
-    else if (id === 'cancelSkillFx' || id === 'cancelPassiveUse' || id === 'skipHeals' || (t.classList && t.classList.contains('secondary') && /cancel|fechar|voltar/i.test(t.textContent||''))) playSfx('cancel');
+    else if (id === 'cancelSkillFx' || id === 'cancelPassiveUse' || id === 'skipHeals' || (t.classList && t.classList.contains('secondary') && /cancel|fechar|voltar/i.test(t.textContent || ''))) playSfx('cancel');
     else if (t.tagName === 'BUTTON') playSfx('ui');
   }, true);
+})();
+
+// Topo recolhível (preferência m7headerCollapsed)
+(function bindHeaderToggle() {
+  const KEY = 'm7headerCollapsed';
+  const header = document.querySelector('header');
+  const btn = document.getElementById('headerToggleBtn');
+  if (!header || !btn) return;
+  const apply = (collapsed) => {
+    header.classList.toggle('header-collapsed', !!collapsed);
+    btn.textContent = collapsed ? '▼ Expandir topo' : '▲ Recolher topo';
+    btn.title = collapsed ? 'Mostrar área superior' : 'Ocultar área superior';
+    try { localStorage.setItem(KEY, collapsed ? '1' : '0'); } catch (e) {}
+  };
+  let collapsed = false;
+  try { collapsed = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  apply(collapsed);
+  btn.onclick = () => {
+    apply(!header.classList.contains('header-collapsed'));
+    try { playSfx('ui'); } catch (e) {}
+  };
 })();
 
 
