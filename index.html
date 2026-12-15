@@ -2239,17 +2239,14 @@ function openUnit(index = null) {
         ignoreDefenseMode: el.querySelector('[data-s=ignoreDefenseMode]')?.value || 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(el.querySelector('[data-s=ignoreDefenseValue]')?.value) || 0)),
         canAttr: !!el.querySelector('[data-s=canAttr]')?.checked,
-        canHealHp: !!el.querySelector('[data-s=canHealHp]')?.checked,
-        canDmgHp: !!el.querySelector('[data-s=canDmgHp]')?.checked,
-        canHealMana: !!el.querySelector('[data-s=canHealMana]')?.checked,
-        canDrainMana: !!el.querySelector('[data-s=canDrainMana]')?.checked,
-        canStatus: !!el.querySelector('[data-s=canStatus]')?.checked,
         allowedAttrs: [
           el.querySelector('[data-s=allowStr]')?.checked ? 'str' : null,
           el.querySelector('[data-s=allowMagic]')?.checked ? 'magic' : null,
           el.querySelector('[data-s=allowDef]')?.checked ? 'def' : null
         ].filter(Boolean),
         effectTargetMode: el.querySelector('[data-s=effectTargetMode]')?.value === 'individual' ? 'individual' : 'single',
+        drainMana: !!el.querySelector('[data-s=drainMana]')?.checked,
+        canDrainMana: !!el.querySelector('[data-s=drainMana]')?.checked,
         effectName: (el.querySelector('[data-s=effectName]')?.value || '').trim(),
         effectDesc: (el.querySelector('[data-s=effectDesc]')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(+(el.querySelector('[data-s=effectTurns]')?.value) || 1)),
@@ -2369,31 +2366,27 @@ function skillEditor(s, i) {
         <div class="tiny muted">O valor fixo é ignorado separadamente na Defesa de cada alvo. A Defesa considerada nunca fica abaixo de zero.</div>
       </div>
       <div style="margin-top:8px">
-        <div class="tiny" style="margin-bottom:4px">EFEITOS DIRETOS (OPCIONAL — valores na hora do uso; sem rolagem se a habilidade não causar dano):</div>
+        <div class="tiny" style="margin-bottom:4px">EFEITOS DIRETOS — MODIFICAR ATRIBUTOS (OPCIONAL):</div>
         <label class="check-label"><input data-s="canAttr" type="checkbox" ${s.canAttr || s.attrModOn ? 'checked' : ''}> Modificar atributos</label>
         <div data-s="allowedAttrsBox" style="margin:4px 0 6px 12px;${(s.canAttr||s.attrModOn)?'':'display:none'}">
           <label class="check-label"><input type="checkbox" data-s="allowStr" ${(!(s.allowedAttrs&&s.allowedAttrs.length)|| (s.allowedAttrs||[]).includes('str') || s.attrModStat==='str')?'checked':''}> Força</label>
           <label class="check-label"><input type="checkbox" data-s="allowMagic" ${(!(s.allowedAttrs&&s.allowedAttrs.length)|| (s.allowedAttrs||[]).includes('magic') || s.attrModStat==='magic')?'checked':''}> Magia</label>
           <label class="check-label"><input type="checkbox" data-s="allowDef" ${(!(s.allowedAttrs&&s.allowedAttrs.length)|| (s.allowedAttrs||[]).includes('def') || s.attrModStat==='def')?'checked':''}> Defesa</label>
+          <div class="tiny muted">Os valores e operações (+ − × ÷) são definidos na utilização, como nas Passivas.</div>
         </div>
-        <label class="check-label"><input data-s="canHealHp" type="checkbox" ${s.canHealHp || s.recoverHp ? 'checked' : ''}> Recuperar HP</label>
-        <label class="check-label"><input data-s="canDmgHp" type="checkbox" ${s.canDmgHp ? 'checked' : ''}> Diminuir HP / causar dano (direto)</label>
-        <label class="check-label"><input data-s="canHealMana" type="checkbox" ${s.canHealMana || s.recoverMana ? 'checked' : ''}> Recuperar Mana</label>
-        <label class="check-label"><input data-s="canDrainMana" type="checkbox" ${s.canDrainMana ? 'checked' : ''}> Diminuir Mana</label>
-        <label class="check-label"><input data-s="canStatus" type="checkbox" ${s.canStatus || (s.effectName && String(s.effectName).trim()) ? 'checked' : ''}> Efeito com duração em turnos</label>
-        <label style="margin-top:6px">Modo de alvos dos efeitos
+        <label style="margin-top:6px">Modo de alvo das modificações
           <select data-s="effectTargetMode">
             <option value="single" ${s.effectTargetMode!=='individual'?'selected':''}>Alvo único</option>
-            <option value="individual" ${s.effectTargetMode==='individual'?'selected':''}>Alvos individuais por efeito</option>
+            <option value="individual" ${s.effectTargetMode==='individual'?'selected':''}>Alvos individuais</option>
           </select>
         </label>
-        <div class="tiny muted">Os valores numéricos são definidos na utilização. Habilidades com potência de dano continuam usando rolagem para o dano; os efeitos diretos são configurados na ativação.</div>
       </div>
       <div style="margin-top:8px">
-        <div class="tiny" style="margin-bottom:4px">RECUPERAÇÃO (OPCIONAL — PODE COMBINAR COM DANO):</div>
-        <label class="check-label"><input data-s="recoverHp" type="checkbox" ${s.recoverHp ? 'checked' : ''}> Recupera HP</label>
-        <label class="check-label" style="margin-top:6px"><input data-s="recoverMana" type="checkbox" ${s.recoverMana ? 'checked' : ''}> Recupera Mana</label>
-        <div class="tiny muted" style="margin-top:4px">As caixas apenas habilitam a recuperação. A quantidade será escolhida na hora de usar a habilidade, podendo ser igual para todos os alvos ou individual.</div>
+        <div class="tiny" style="margin-bottom:4px">RECUPERAÇÃO / MANA (OPCIONAL — PODE COMBINAR COM DANO):</div>
+        <label class="check-label"><input data-s="recoverHp" type="checkbox" ${s.recoverHp || s.canHealHp ? 'checked' : ''}> Recupera HP</label>
+        <label class="check-label" style="margin-top:6px"><input data-s="recoverMana" type="checkbox" ${s.recoverMana || s.canHealMana ? 'checked' : ''}> Recupera Mana</label>
+        <label class="check-label" style="margin-top:6px"><input data-s="drainMana" type="checkbox" ${s.drainMana || s.canDrainMana ? 'checked' : ''}> Diminui Mana</label>
+        <div class="tiny muted" style="margin-top:4px">As quantidades são definidas na hora de usar a habilidade.</div>
       </div>
       <div style="margin-top:8px">
         <div class="tiny" style="margin-bottom:4px">EFEITO (OPCIONAL — APLICADO AO ALVO QUANDO A HABILIDADE ACERTAR):</div>
@@ -2415,86 +2408,92 @@ $('#addMonster').onclick = () => {
 // ==========================================
 // 3 & 10. ATAQUE BÁSICO, HABILIDADES HÍBRIDAS E REGRAS DE COMBATE
 // ==========================================
-function skillHasDirectEffects(sk) {
+function skillHasAttrMods(sk) {
   if (!sk) return false;
   normalizeSkillEffects(sk);
-  return !!(sk.canAttr || sk.canHealHp || sk.canDmgHp || sk.canHealMana || sk.canDrainMana || sk.canStatus);
+  return !!sk.canAttr;
 }
 
-/** Configura e aplica efeitos diretos de uma habilidade (sem rolagem). Retorna Promise-like via callback. */
-function openSkillDirectEffects(actor, sk, skillRef, after) {
+/** Configuração de modificações de atributos (igual às Passivas). Pode ser chamada sozinha ou após o dano. */
+function openSkillAttrMods(actor, sk, skillRef, options = {}) {
   normalizeSkillEffects(sk);
+  if (!sk.canAttr) {
+    if (typeof options.after === 'function') options.after();
+    return;
+  }
+  const skipMana = !!options.skipMana; // mana já descontada no fluxo de dano
   const individual = sk.effectTargetMode === 'individual';
-  const opts = unitOptionsHtml(state.units.indexOf(actor));
-  const targetBlock = (id, label) => individual ? `<label>${label}<select id="${id}">${opts}</select></label>` : '';
+  const defaultIdx = options.defaultTargetIndex != null ? options.defaultTargetIndex : state.units.indexOf(actor);
+  const opts = unitOptionsHtml(defaultIdx >= 0 ? defaultIdx : 0);
+  const attrs = (sk.allowedAttrs && sk.allowedAttrs.length) ? sk.allowedAttrs : ['str','magic','def'];
   let body = `<div class="formstack">
-    <div class="notice"><b>${esc(sk.name)}</b> — configure os efeitos diretos. Aplicação sem rolagem de acerto.${sk.cost ? ` Custo: ${sk.cost} Mana.` : ''}</div>`;
-  if (!individual) body += `<label>Alvo<select id="skFxTarget">${opts}</select></label>`;
-  if (sk.canAttr) {
-    const attrs = (sk.allowedAttrs && sk.allowedAttrs.length) ? sk.allowedAttrs : ['str','magic','def'];
-    body += `<h4 style="margin:8px 0 4px">Modificar atributos</h4>${targetBlock('skAttrTarget','Alvo')}
-      <div id="skRuntimeAttrList">${attrs.map(st => passiveAttrRow({stat:st,sign:1,amount:0})).join('')}</div>
-      <button type="button" class="secondary small-btn" id="skRuntimeAddAttr">+ Atributo</button>
-      <label>Duração<select id="skRuntimeDuration"><option value="temp">Temporária</option><option value="perm">Permanente</option></select></label>
-      <label>Turnos<input id="skRuntimeTurns" type="number" min="1" value="3"></label>`;
-  }
-  if (sk.canHealHp) body += `<h4 style="margin:8px 0 4px">Recuperar HP</h4>${targetBlock('skHealHpTarget','Alvo')}<label>Qtd<input id="skHealHpAmt" type="number" min="0" value="0"></label>`;
-  if (sk.canDmgHp) body += `<h4 style="margin:8px 0 4px">Dano / diminuir HP</h4>${targetBlock('skDmgHpTarget','Alvo')}<label>Qtd<input id="skDmgHpAmt" type="number" min="0" value="0"></label>`;
-  if (sk.canHealMana) body += `<h4 style="margin:8px 0 4px">Recuperar Mana</h4>${targetBlock('skHealManaTarget','Alvo')}<label>Qtd<input id="skHealManaAmt" type="number" min="0" value="0"></label>`;
-  if (sk.canDrainMana) body += `<h4 style="margin:8px 0 4px">Diminuir Mana</h4>${targetBlock('skDrainManaTarget','Alvo')}<label>Qtd<input id="skDrainManaAmt" type="number" min="0" value="0"></label>`;
-  if (sk.canStatus) body += `<h4 style="margin:8px 0 4px">Efeito</h4>${targetBlock('skStatusTarget','Alvo')}
-    <label>Nome<input id="skStatusName" maxlength="40" value="${esc(sk.effectName||'')}"></label>
-    <label>Descrição<textarea id="skStatusDesc">${esc(sk.effectDesc||'')}</textarea></label>
-    <label>Turnos<input id="skStatusTurns" type="number" min="1" value="${Math.max(1,Number(sk.effectTurns)||3)}"></label>`;
-  body += `<button id="confirmSkillFx">Aplicar efeitos</button><button class="secondary" id="cancelSkillFx">Cancelar</button></div>`;
-  modal('Efeitos — ' + esc(sk.name), body);
-  if (sk.canAttr) {
-    $('#skRuntimeAddAttr').onclick = () => $('#skRuntimeAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',sign:1,amount:0}));
-    $('#skRuntimeDuration').onchange = () => { $('#skRuntimeTurns').disabled = $('#skRuntimeDuration').value === 'perm'; };
-  }
+    <div class="notice"><b>${esc(sk.name)}</b> — configure as modificações de atributos (+ − × ÷). Aplicação direta, sem rolagem de acerto.</div>
+    ${individual ? '' : `<label>Alvo<select id="skFxTarget">${opts}</select></label>`}
+    <h4 style="margin:8px 0 4px">Modificar atributos</h4>
+    ${individual ? `<label>Alvo<select id="skAttrTarget">${opts}</select></label>` : ''}
+    <div id="skRuntimeAttrList">${attrs.map(st => passiveAttrRow({stat:st,op:'add',value:0})).join('')}</div>
+    <button type="button" class="secondary small-btn" id="skRuntimeAddAttr">+ Atributo</button>
+    <label>Duração<select id="skRuntimeDuration"><option value="temp">Temporária</option><option value="perm">Permanente</option></select></label>
+    <label>Turnos<input id="skRuntimeTurns" type="number" min="1" value="3"></label>
+    <button id="confirmSkillFx">Aplicar modificações</button>
+    <button class="secondary" id="cancelSkillFx">${options.allowSkip ? 'Pular' : 'Cancelar'}</button>
+  </div>`;
+  modal('Modificar atributos — ' + esc(sk.name), body);
+  $('#skRuntimeAddAttr').onclick = () => $('#skRuntimeAttrList').insertAdjacentHTML('beforeend', passiveAttrRow({stat:'str',op:'add',value:0}));
+  $('#skRuntimeAttrList').addEventListener('click', e => {
+    if (e.target.classList.contains('pasAttrRemove')) {
+      const rows = $('#skRuntimeAttrList').querySelectorAll('.passive-attr-row');
+      if (rows.length > 1) e.target.closest('.passive-attr-row').remove();
+    }
+  });
+  $('#skRuntimeDuration').onchange = () => { $('#skRuntimeTurns').disabled = $('#skRuntimeDuration').value === 'perm'; };
   const pick = (id) => {
     if (!individual) return state.units[Number($('#skFxTarget').value)];
     const el = document.getElementById(id);
     return el ? state.units[Number(el.value)] : null;
   };
-  $('#cancelSkillFx').onclick = close;
-  $('#confirmSkillFx').onclick = () => {
-    const cost = Math.max(0, Number(sk.cost) || 0);
-    if (actor.mana < cost) { alert('Mana insuficiente.'); return; }
-    pushUndoSnapshot(`${actor.name} — ${sk.name} (efeitos)`);
-    actor.mana = Math.max(0, actor.mana - cost);
-    if (skillRef && Number(sk.cooldown) > 0) skillRef.cooldownLeft = Number(sk.cooldown) || 0;
-    const logs = [];
-    if (sk.canAttr) {
-      const target = pick('skAttrTarget');
-      const changes = [...document.querySelectorAll('#skRuntimeAttrList .passive-attr-row')].map(row => ({
-        stat: row.querySelector('.pasAttrStat').value,
-        op: row.querySelector('.pasAttrOp')?.value || 'add',
-        value: Number(row.querySelector('.pasAttrAmount').value)
-      })).filter(x => {
-        if (!['str','magic','def'].includes(x.stat) || !Number.isFinite(x.value)) return false;
-        if (x.op === 'div' && x.value === 0) return false;
-        if ((x.op === 'add' || x.op === 'sub') && x.value === 0) return false;
-        return true;
-      });
-      const permanent = $('#skRuntimeDuration').value === 'perm';
-      const turns = Math.max(1, Math.floor(Number($('#skRuntimeTurns').value) || 1));
-      logs.push(...applyAttrModsToTarget(actor, target, changes, permanent, turns, sk.name));
-    }
-    if (sk.canHealHp) { const t = pick('skHealHpTarget'); const g = applyDirectResource(t, 'hp', Math.max(0, Math.floor(Number($('#skHealHpAmt').value)||0))); if (g) logs.push(`${t.name}: +${g} HP`); }
-    if (sk.canDmgHp) { const t = pick('skDmgHpTarget'); const g = applyDirectResource(t, 'hp', -Math.max(0, Math.floor(Number($('#skDmgHpAmt').value)||0))); if (g) logs.push(`${t.name}: ${g} HP`); }
-    if (sk.canHealMana) { const t = pick('skHealManaTarget'); const g = applyDirectResource(t, 'mana', Math.max(0, Math.floor(Number($('#skHealManaAmt').value)||0))); if (g) logs.push(`${t.name}: +${g} Mana`); }
-    if (sk.canDrainMana) { const t = pick('skDrainManaTarget'); const g = applyDirectResource(t, 'mana', -Math.max(0, Math.floor(Number($('#skDrainManaAmt').value)||0))); if (g) logs.push(`${t.name}: ${g} Mana`); }
-    if (sk.canStatus) {
-      const t = pick('skStatusTarget');
-      const nm = ($('#skStatusName').value||'').trim();
-      if (nm) { const m = applyStatusEffect(actor, t, nm, ($('#skStatusDesc').value||'').trim(), Math.max(1, Math.floor(Number($('#skStatusTurns').value)||1)), sk.name); if (m) logs.push(m); }
-    }
-    addLog(`${actor.name} usou ${sk.name} (efeitos diretos)${logs.length ? ': ' + logs.join(' | ') : ''}. Mana gasta: ${cost}.`);
+  const finish = (applied) => {
     close();
-    save();
-    if (typeof after === 'function') after();
+    try { save(); } catch (e) {}
+    if (typeof options.after === 'function') options.after(applied);
+    else try { render(); } catch (e) {}
   };
+  $('#cancelSkillFx').onclick = () => {
+    if (options.allowSkip) finish(false);
+    else close();
+  };
+  $('#confirmSkillFx').onclick = () => {
+    const cost = skipMana ? 0 : Math.max(0, Number(sk.cost) || 0);
+    if (!skipMana && actor.mana < cost) { alert('Mana insuficiente.'); return; }
+    if (!skipMana) {
+      pushUndoSnapshot(`${actor.name} — ${sk.name} (atributos)`);
+      actor.mana = Math.max(0, actor.mana - cost);
+      if (skillRef && Number(sk.cooldown) > 0) skillRef.cooldownLeft = Number(sk.cooldown) || 0;
+    }
+    const target = pick('skAttrTarget');
+    if (!target) { alert('Selecione um alvo.'); return; }
+    const changes = [...document.querySelectorAll('#skRuntimeAttrList .passive-attr-row')].map(row => ({
+      stat: row.querySelector('.pasAttrStat').value,
+      op: row.querySelector('.pasAttrOp')?.value || 'add',
+      value: Number(row.querySelector('.pasAttrAmount').value)
+    })).filter(x => {
+      if (!['str','magic','def'].includes(x.stat) || !Number.isFinite(x.value)) return false;
+      if (x.op === 'div' && x.value === 0) return false;
+      if ((x.op === 'add' || x.op === 'sub') && x.value === 0) return false;
+      return true;
+    });
+    if (!changes.length) { alert('Informe ao menos uma modificação válida.'); return; }
+    const permanent = $('#skRuntimeDuration').value === 'perm';
+    const turns = Math.max(1, Math.floor(Number($('#skRuntimeTurns').value) || 1));
+    const logs = applyAttrModsToTarget(actor, target, changes, permanent, turns, sk.name);
+    if (logs.length) addLog(`${actor.name} usou ${sk.name} (atributos): ${logs.join(' | ')}.${skipMana ? '' : ' Mana gasta: ' + cost + '.'}`);
+    else addLog(`${actor.name} usou ${sk.name} (atributos) sem alterações numéricas.`);
+    finish(true);
+  };
+}
+
+function openSkillDirectEffects(actor, sk, skillRef, after) {
+  openSkillAttrMods(actor, sk, skillRef, { after, skipMana: false, allowSkip: false });
 }
 
 function startAttack(isSkill) {
@@ -2646,6 +2645,8 @@ function startAttack(isSkill) {
         aoeEnemies: !!sk.aoeEnemies,
         recoverHp: !!sk.recoverHp,
         recoverMana: !!sk.recoverMana,
+        drainMana: !!(sk.drainMana || sk.canDrainMana),
+        canAttr: !!sk.canAttr,
         effectName: String(sk.effectName || '').trim(),
         effectDesc: String(sk.effectDesc || ''),
         effectTurns: Math.max(1, Math.floor(Number(sk.effectTurns) || 1)),
@@ -2682,22 +2683,31 @@ function startAttack(isSkill) {
       return;
     }
 
-    // Efeitos diretos multi-sistema (passivas-like) sem componente de dano/área
-    if (isSkill && sk && skillHasDirectEffects(sk) && !(Number(sk.power) > 0) && !sk.aoeEnemies) {
-      openSkillDirectEffects(actor, sk, sk, null);
+    // Apenas modificar atributos (sem dano/área): fluxo direto como Passivas
+    if (isSkill && sk && skillHasAttrMods(sk) && !(Number(sk.power) > 0) && !sk.aoeEnemies && !data.recoverHp && !data.recoverMana && !data.drainMana) {
+      openSkillAttrMods(actor, sk, sk, { skipMana: false, allowSkip: false });
       return;
     }
 
-    const hasDamage = (data.power > 0) || data.aoeEnemies || hasSkillEffect(data);
-    const hasHeal = data.recoverHp || data.recoverMana || (sk && (sk.canHealHp || sk.canHealMana));
+    // Propagar flags para o fluxo de combate
+    data.canAttr = !!(sk && sk.canAttr);
+    data.drainMana = !!(sk && (sk.drainMana || sk.canDrainMana));
+    data.allowedAttrs = sk && Array.isArray(sk.allowedAttrs) ? sk.allowedAttrs.slice() : [];
+    data.effectTargetMode = sk && sk.effectTargetMode === 'individual' ? 'individual' : 'single';
 
-    // Pure support / heal skill: skip attack roll, go to heal targeting
-    if (!hasDamage && hasHeal && !(sk && skillHasDirectEffects(sk))) {
+    const hasDamage = (data.power > 0) || data.aoeEnemies || hasSkillEffect(data);
+    const hasHeal = data.recoverHp || data.recoverMana || data.drainMana;
+
+    // Pure support / heal / drain: skip attack roll
+    if (!hasDamage && hasHeal && !(sk && skillHasAttrMods(sk))) {
       pickHealTargets(actor, data, sk, null);
       return;
     }
-    // Habilidade com dano + efeitos diretos: configura efeitos após o fluxo normal seria complexo;
-    // se só efeitos diretos já tratado acima. Com dano, mantém rolagem e aplica efeitos antigos no acerto.
+    // Atributos + cura sem dano
+    if (!hasDamage && hasHeal && sk && skillHasAttrMods(sk)) {
+      pickHealTargets(actor, data, sk, null);
+      return;
+    }
 
     // Acerta mais de um participante: o jogador escolhe quais (inimigos, aliados e o próprio usuário)
     if (data.aoeEnemies) {
@@ -2777,6 +2787,7 @@ function pickHealTargets(actor, data, skill, afterDamageInfo) {
   };
   body += addRecoveryBlock('hp','Recuperação de HP','heal-hp-target',data.recoverHp);
   body += addRecoveryBlock('mana','Recuperação de Mana','heal-mana-target',data.recoverMana);
+  body += addRecoveryBlock('drain','Diminuir Mana','drain-mana-target',data.drainMana);
   body += `<div class="row" style="margin-top:12px"><button id="confirmHeals">Confirmar recuperação</button><button class="secondary" id="skipHeals">Pular recuperação</button></div></div>`;
   modal('Valores e alvos da recuperação', body, { floating: true });
 
@@ -2806,6 +2817,7 @@ function pickHealTargets(actor, data, skill, afterDamageInfo) {
   };
   setup('hp','heal-hp-target');
   setup('mana','heal-mana-target');
+  setup('drain','drain-mana-target');
 
   const collectValues = (kind, prefix, enabled) => {
     if (!enabled) return {};
@@ -2821,12 +2833,13 @@ function pickHealTargets(actor, data, skill, afterDamageInfo) {
   $('#confirmHeals').onclick = () => {
     const hpValues = collectValues('hp','heal-hp-target',data.recoverHp);
     const manaValues = collectValues('mana','heal-mana-target',data.recoverMana);
-    finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaValues);
+    const drainValues = collectValues('drain','drain-mana-target',data.drainMana);
+    finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaValues, drainValues);
   };
-  $('#skipHeals').onclick = () => finalizeSkillUse(actor, data, skill, afterDamageInfo, {}, {});
+  $('#skipHeals').onclick = () => finalizeSkillUse(actor, data, skill, afterDamageInfo, {}, {}, {});
 }
 
-function finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaValues) {
+function finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaValues, drainValues) {
   const damageAlreadyDone = !!afterDamageInfo && afterDamageInfo.includes('__dmg_done__');
   if (!damageAlreadyDone) {
     pushUndoSnapshot(`${actor.name} — ${data.name}`);
@@ -2844,10 +2857,28 @@ function finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaVal
     const before = u.mana; u.mana = Math.min(u.maxMana, u.mana + amount);
     const gained = u.mana - before; if (gained > 0) logs.push(`${esc(u.name)} +${gained} Mana`);
   });
-  if (logs.length) addLog(`${esc(actor.name)} — ${esc(data.name)} recuperação: ${logs.join('; ')}.`);
-  else if (!damageAlreadyDone && (data.recoverHp || data.recoverMana)) addLog(`${esc(actor.name)} usou ${esc(data.name)} sem recuperar recursos (nenhum alvo selecionado ou recursos no máximo). Mana gasta: ${data.cost}.`);
+  Object.entries(drainValues || {}).forEach(([key, amount]) => {
+    const u = state.units[Number(key)]; if (!u) return;
+    const before = u.mana;
+    u.mana = Math.max(0, u.mana - Math.max(0, Math.floor(Number(amount) || 0)));
+    const lost = before - u.mana;
+    if (lost > 0) logs.push(`${esc(u.name)} −${lost} Mana`);
+  });
+  if (logs.length) addLog(`${esc(actor.name)} — ${esc(data.name)} recursos: ${logs.join('; ')}.`);
+  else if (!damageAlreadyDone && (data.recoverHp || data.recoverMana || data.drainMana)) addLog(`${esc(actor.name)} usou ${esc(data.name)} sem alterar recursos. Mana gasta: ${data.cost}.`);
   else if (!damageAlreadyDone) addLog(`${esc(actor.name)} usou ${esc(data.name)}. Mana gasta: ${data.cost}.`);
-  close(); save(); render();
+  close();
+  // Após cura/dreno: se a habilidade também modifica atributos, abrir configuração
+  if (data.canAttr || (skill && skill.canAttr)) {
+    openSkillAttrMods(actor, skill || data, skill, {
+      skipMana: true,
+      allowSkip: true,
+      after: () => { try { save(); render(); } catch (e) {} }
+    });
+  } else {
+    save();
+    render();
+  }
 }
 
 // ---- Atualização 13: seleção de participantes (compartilhada por habilidades e itens ofensivos) ----
@@ -3027,17 +3058,28 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
     });
     if (mods.length) addLog(mods.join(' | '));
   }
-  if (data.recoverHp || data.recoverMana) {
+  const afterAoe = () => {
+    if (data.canAttr || (skill && skill.canAttr)) {
+      openSkillAttrMods(actor, skill || data, skill, {
+        skipMana: true,
+        allowSkip: true,
+        after: () => { try { save(); render(); } catch (e) {} }
+      });
+    } else {
+      try { save(); render(); } catch (e) {}
+    }
+  };
+  if (data.recoverHp || data.recoverMana || data.drainMana) {
     try {
       pickHealTargets(actor, data, skill, dmgLog + ' __dmg_done__');
     } catch (e) {
       console.error(e);
       close();
-      save();
+      afterAoe();
     }
   } else {
     close();
-    save();
+    afterAoe();
   }
 }
 
@@ -3177,18 +3219,30 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
       } catch (fxErr) {
         console.warn('Efeito da habilidade:', fxErr);
       }
-      if (data.recoverHp || data.recoverMana) {
+      const afterCombat = () => {
+        if (data.canAttr || (skill && skill.canAttr)) {
+          openSkillAttrMods(actor, skill || data, skill, {
+            skipMana: true,
+            allowSkip: true,
+            defaultTargetIndex: targetIndex,
+            after: () => { try { save(); render(); } catch (e) {} }
+          });
+        } else {
+          try { save(); render(); } catch (e) {}
+        }
+      };
+      if (data.recoverHp || data.recoverMana || data.drainMana) {
         try {
           pickHealTargets(actor, data, skill, msg + ' __dmg_done__');
         } catch (healErr) {
           console.error(healErr);
           close();
-          save();
+          afterCombat();
           alert('Dano aplicado, mas houve erro na seleção de recuperação.');
         }
       } else {
         close();
-        save();
+        afterCombat();
       }
     } catch (err) {
       console.error('Erro ao aplicar dano:', err);
@@ -3716,7 +3770,8 @@ function normalizeSkillEffects(s) {
   if (!s || typeof s !== 'object') return s;
   let canAttr = !!s.canAttr, canHealHp = !!s.canHealHp || !!s.recoverHp;
   let canDmgHp = !!s.canDmgHp, canHealMana = !!s.canHealMana || !!s.recoverMana;
-  let canDrainMana = !!s.canDrainMana, canStatus = !!s.canStatus || !!(s.effectName && String(s.effectName).trim());
+  let canDrainMana = !!s.canDrainMana || !!s.drainMana, canStatus = !!s.canStatus || !!(s.effectName && String(s.effectName).trim());
+  s.drainMana = canDrainMana;
   // Compat: attrModOn antigo
   if (s.attrModOn) {
     canAttr = true;
@@ -4476,13 +4531,10 @@ function openCharLibEditor(id = null) {
         ignoreDefenseMode: (get('ignoreDefenseMode')?.value === 'fixed') ? 'fixed' : 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(get('ignoreDefenseValue')?.value) || 0)),
         canAttr: !!get('canAttr')?.checked,
-        canHealHp: !!get('canHealHp')?.checked,
-        canDmgHp: !!get('canDmgHp')?.checked,
-        canHealMana: !!get('canHealMana')?.checked,
-        canDrainMana: !!get('canDrainMana')?.checked,
-        canStatus: !!get('canStatus')?.checked,
         allowedAttrs: [get('allowStr')?.checked?'str':null, get('allowMagic')?.checked?'magic':null, get('allowDef')?.checked?'def':null].filter(Boolean),
         effectTargetMode: get('effectTargetMode')?.value === 'individual' ? 'individual' : 'single',
+        drainMana: !!get('drainMana')?.checked,
+        canDrainMana: !!get('drainMana')?.checked,
         effectName: (get('effectName')?.value || '').trim(),
         effectDesc: (get('effectDesc')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(Number(get('effectTurns')?.value) || 1)),
@@ -4864,13 +4916,10 @@ function openCreatureEditor(id = null) {
         ignoreDefenseMode: (get('ignoreDefenseMode')?.value === 'fixed') ? 'fixed' : 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(get('ignoreDefenseValue')?.value) || 0)),
         canAttr: !!get('canAttr')?.checked,
-        canHealHp: !!get('canHealHp')?.checked,
-        canDmgHp: !!get('canDmgHp')?.checked,
-        canHealMana: !!get('canHealMana')?.checked,
-        canDrainMana: !!get('canDrainMana')?.checked,
-        canStatus: !!get('canStatus')?.checked,
         allowedAttrs: [get('allowStr')?.checked?'str':null, get('allowMagic')?.checked?'magic':null, get('allowDef')?.checked?'def':null].filter(Boolean),
         effectTargetMode: get('effectTargetMode')?.value === 'individual' ? 'individual' : 'single',
+        drainMana: !!get('drainMana')?.checked,
+        canDrainMana: !!get('drainMana')?.checked,
         effectName: (get('effectName')?.value || '').trim(),
         effectDesc: (get('effectDesc')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(Number(get('effectTurns')?.value) || 1)),
