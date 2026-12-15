@@ -378,6 +378,20 @@
 }
 
 * { box-sizing: border-box; }
+/* Atualização 15: assinatura do criador */
+.creator-sign {
+  margin-right: auto;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--muted);
+  opacity: .85;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  user-select: none;
+}
 body {
   margin: 0;
   background: var(--bg-grad);
@@ -909,6 +923,7 @@ footer {
 
 <header>
   <div class="header-toggle-bar">
+    <span class="creator-sign" id="creatorSign">Criador: Jhonatan Willamys</span>
     <button type="button" class="secondary small-btn" id="headerToggleBtn" title="Ocultar ou mostrar área superior">▲ Recolher topo</button>
   </div>
   <div class="header-wrap header-collapsible" id="headerMainBlock">
@@ -1106,6 +1121,60 @@ const THEME_COLORS = {
 };
 
 const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost'];
+
+// ==========================================
+// ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
+// Para criar um tema no futuro, adicione UMA linha em NEW_THEMES. O CSS, o item do seletor, a persistência
+// e a lista de cores dos participantes são gerados a partir deste registro.
+// ==========================================
+const NEW_THEMES = [
+  // id, rótulo, modo, fundo geral, base dos painéis, destaque, botão, borda do botão, texto do botão, texto, texto secundário
+  { id: 'carmesim-vermelho', label: 'Vermelho Carmesim', mode: 'dark',  bg: '#14050a', base: '#2a0a12', accent: '#ff5566', btn: '#a3122a', btnBorder: '#ff5566', btnText: '#fff0f2', text: '#fbe9ec', muted: '#d6a4ac' },
+  { id: 'dourado-real',      label: 'Dourado Real',      mode: 'dark',  bg: '#0a0904', base: '#1a1608', accent: '#ffd426', btn: '#8a6a0a', btnBorder: '#ffd426', btnText: '#fff8d0', text: '#fbf3d0', muted: '#cdbf8a' },
+  { id: 'rubi-intenso',      label: 'Rubi',              mode: 'dark',  bg: '#1c050e', base: '#3a0a1c', accent: '#ff3d70', btn: '#c2123f', btnBorder: '#ff7a9c', btnText: '#fff0f4', text: '#ffe9ef', muted: '#dca4b4' },
+  { id: 'esmeralda-clara',   label: 'Esmeralda',         mode: 'dark',  bg: '#051610', base: '#0a2a22', accent: '#b8ffe4', btn: '#0b7455', btnBorder: '#7dffd0', btnText: '#f0fff9', text: '#eafff7', muted: '#a0d4c4' },
+  { id: 'safira',            label: 'Safira',            mode: 'dark',  bg: '#060f26', base: '#0c1f4a', accent: '#d0dbee', btn: '#1c4fd0', btnBorder: '#6c9cff', btnText: '#f2f6ff', text: '#eaf0ff', muted: '#a8b8dc' },
+  { id: 'prata',             label: 'Prata',             mode: 'light', bg: '#d5dae1', base: '#eef1f5', accent: '#3d4757', btn: '#556070', btnBorder: '#2f3844', btnText: '#ffffff', text: '#1f2630', muted: '#525d6e' },
+  { id: 'rosa-mistico',      label: 'Rosa Místico',      mode: 'dark',  bg: '#150720', base: '#2a0f3a', accent: '#ff8ad0', btn: '#b0207e', btnBorder: '#ff8ad0', btnText: '#fff2fb', text: '#fdeaf7', muted: '#d8a8cc' },
+  { id: 'ambar',             label: 'Âmbar',             mode: 'dark',  bg: '#160b03', base: '#2e1a08', accent: '#ffb02e', btn: '#a45506', btnBorder: '#ffb02e', btnText: '#fff6e8', text: '#fff1de', muted: '#d8b88a' },
+  { id: 'turquesa',          label: 'Turquesa',          mode: 'dark',  bg: '#03171a', base: '#06282c', accent: '#4de6d8', btn: '#0d7f86', btnBorder: '#4de6d8', btnText: '#e6fffd', text: '#e6fffd', muted: '#9acfcc' },
+  { id: 'obsidiana',         label: 'Obsidiana',         mode: 'dark',  bg: '#08080b', base: '#17171c', accent: '#b894ff', btn: '#4a2a8a', btnBorder: '#8a5cd8', btnText: '#f4efff', text: '#ececf2', muted: '#a4a4b8' }
+];
+(function registerNewThemes() {
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => '#' + hx(a).map((v, i) => Math.round(v * (1 - t) + hx(b)[i] * t).toString(16).padStart(2, '0')).join('');
+  let css = '';
+  NEW_THEMES.forEach(t => {
+    const dark = t.mode !== 'light';
+    const hi = dark ? mix(t.base, '#ffffff', .07) : mix(t.base, '#ffffff', .6);
+    const lo = dark ? mix(t.bg, t.base, .5) : mix(t.base, '#ffffff', .75);
+    const line = dark ? mix(t.base, t.accent, .38) : mix(t.base, t.accent, .4);
+    css += `:root[data-theme="${t.id}"], [data-pcolor="${t.id}"], [data-bcolor="${t.id}"] {
+  color-scheme: ${dark ? 'dark' : 'light'};
+  --bg: ${t.bg}; --bg-grad: ${dark ? `radial-gradient(ellipse at top, ${mix(t.bg, t.accent, .16)} 0, ${t.bg} 58%)` : `linear-gradient(180deg, ${mix(t.bg, '#ffffff', .45)} 0, ${t.bg} 100%)`};
+  --header-bg: ${t.base}ee; --panel: ${t.base}; --panel-grad: linear-gradient(145deg, ${hi}, ${t.base});
+  --panel2: ${mix(t.base, dark ? '#ffffff' : '#000000', dark ? .13 : .07)}; --unit-bg: ${lo}; --input-bg: ${dark ? mix(t.bg, '#000000', .25) : '#ffffff'};
+  --line: ${line}; --gold: ${t.accent}; --gold-shadow: ${t.accent}40;
+  --btn-bg: ${t.btn}; --btn-border: ${t.btnBorder}; --btn-text: ${t.btnText};
+  --danger-bg: ${dark ? '#4a2428' : '#fde8e8'}; --danger-border: ${dark ? '#8a4048' : '#c43b3b'}; --danger-text: ${dark ? '#ffdce0' : '#7a1414'};
+  --notice-bg: ${mix(t.base, t.accent, dark ? .14 : .1)}; --notice-border: ${mix(t.base, t.accent, .5)}; --notice-text: ${t.text};
+  --text: ${t.text}; --muted: ${t.muted}; --bar-bg: ${mix(t.base, dark ? '#ffffff' : '#000000', dark ? .2 : .16)};
+  --green: ${dark ? '#6ee7a8' : '#0f7a4a'}; --red: ${dark ? '#ff8080' : '#c42b2b'}; --blue: ${dark ? '#8cc8ff' : '#1d4ed8'};
+  --shadow: ${dark ? '0 8px 24px rgba(0,0,0,.45)' : '0 6px 18px rgba(0,0,0,.18)'}; --modal-backdrop: ${dark ? 'rgba(0,0,0,.7)' : 'rgba(20,30,50,.5)'};
+}
+`;
+    THEME_COLORS[t.id] = t.bg;
+    BUILTIN_THEMES.push(t.id);
+  });
+  const st = document.createElement('style'); st.id = 'newThemeStyle'; st.textContent = css; document.head.appendChild(st);
+  const sel = document.getElementById('themeSelect');
+  if (sel) {
+    const og = document.createElement('optgroup'); og.label = 'Novos temas';
+    NEW_THEMES.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label; og.appendChild(o); });
+    sel.appendChild(og);
+  }
+})();
+
 
 function applyTheme(theme) {
   const valid = BUILTIN_THEMES.includes(theme) ? theme : 'default';
@@ -5362,8 +5431,7 @@ if ($('#charLibSearch')) {
 // ==========================================
 // ROLADOR VIRTUAL DE DADOS
 // ==========================================
-// Atualização 23: sem áudio e sem dados 3D (visual simples original). A lógica de rolagem é a mesma.
-try { localStorage.removeItem('m7sfx'); } catch (e) {}
+// (Atualização 15: removida a linha que apagava a chave 'm7sfx' — ela descartava as configurações de som salvas a cada abertura.)
 
 const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
 (function initDice() {
