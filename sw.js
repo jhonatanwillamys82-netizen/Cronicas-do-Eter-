@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v12-skill-attr';
+const CACHE = 'm7-combat-v13-themes-sfx';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
