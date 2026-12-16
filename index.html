@@ -685,7 +685,7 @@ label.check-label {
   align-items: center;
   justify-content: center;
   padding: 15px;
-  z-index: 20;
+  z-index: 12000;
 }
 .modal.open { display: flex; }
 .modal.floating-mode {
@@ -909,7 +909,7 @@ footer {
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 8500;
+  z-index: 8000;
   background: var(--bg-grad);
   background-color: var(--bg);
   overflow: auto;
@@ -1020,6 +1020,7 @@ footer {
         <div class="tiny muted">Compras usam as moedas do personagem selecionado e vão para o inventário dele.</div>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="shopCreateBtn">+ Criar Produto</button>
         <button type="button" class="secondary small-btn" id="shopSettingsBtn">⚙ Configurações</button>
         <button type="button" class="secondary small-btn" id="shopCatalogBtn">Catálogo</button>
         <button type="button" id="shopBackBtn">Voltar ao Simulador</button>
@@ -5635,24 +5636,124 @@ function saveShop() {
 }
 function normalizeShopProduct(p) {
   if (!p || typeof p !== 'object') p = {};
+  const bonus = {
+    str: Number(p.bonus?.str) || 0,
+    magic: Number(p.bonus?.magic) || 0,
+    def: Number(p.bonus?.def) || 0
+  };
+  let effects = Array.isArray(p.effects) ? p.effects.map(e => ({
+    type: String(e.type || 'special'),
+    stat: ['str','magic','def'].includes(e.stat) ? e.stat : '',
+    op: e.op === 'sub' ? 'sub' : 'add',
+    value: Number(e.value) || 0,
+    text: String(e.text || '')
+  })).filter(e => e.type) : [];
+  // Compat: gerar efeitos a partir de bonus/hp/mana legados se lista vazia
+  if (!effects.length) {
+    if (bonus.str) effects.push({ type: 'attr', stat: 'str', op: bonus.str < 0 ? 'sub' : 'add', value: Math.abs(bonus.str), text: '' });
+    if (bonus.magic) effects.push({ type: 'attr', stat: 'magic', op: bonus.magic < 0 ? 'sub' : 'add', value: Math.abs(bonus.magic), text: '' });
+    if (bonus.def) effects.push({ type: 'attr', stat: 'def', op: bonus.def < 0 ? 'sub' : 'add', value: Math.abs(bonus.def), text: '' });
+    if (Number(p.hp) > 0) effects.push({ type: 'healHp', stat: '', op: 'add', value: Math.floor(Number(p.hp)||0), text: '' });
+    if (Number(p.mana) > 0) effects.push({ type: 'healMana', stat: '', op: 'add', value: Math.floor(Number(p.mana)||0), text: '' });
+    if (p.special) effects.push({ type: 'special', stat: '', op: 'add', value: 0, text: String(p.special) });
+  }
+  // Sincroniza bonus/hp/mana a partir dos efeitos (para inventário/equip)
+  let hp = 0, mana = 0;
+  const b = { str: 0, magic: 0, def: 0 };
+  effects.forEach(e => {
+    if (e.type === 'attr' && e.stat) b[e.stat] += (e.op === 'sub' ? -1 : 1) * Math.abs(Number(e.value)||0);
+    if (e.type === 'healHp') hp += Math.max(0, Math.floor(Number(e.value)||0));
+    if (e.type === 'healMana') mana += Math.max(0, Math.floor(Number(e.value)||0));
+  });
+  const specialParts = effects.filter(e => e.type === 'special' && e.text).map(e => e.text);
+  if (effects.some(e => e.type === 'maxHp')) specialParts.push('Aumenta HP máximo (descritivo)');
+  if (effects.some(e => e.type === 'maxMana')) specialParts.push('Aumenta Mana máxima (descritivo)');
   return {
     id: p.id || newId('shop'),
     name: String(p.name || 'Item'),
-    category: SHOP_CATS.includes(p.category) ? p.category : (p.category || 'Materiais'),
+    category: String(p.category || 'Materiais').trim() || 'Materiais',
     price: Math.max(0, Math.floor(Number(p.price) || 0)),
     desc: String(p.desc || ''),
     kind: p.kind === 'consumable' ? 'consumable' : 'normal',
     slot: String(p.slot || ''),
-    bonus: {
-      str: Number(p.bonus?.str) || 0,
-      magic: Number(p.bonus?.magic) || 0,
-      def: Number(p.bonus?.def) || 0
-    },
-    hp: Math.max(0, Math.floor(Number(p.hp) || 0)),
-    mana: Math.max(0, Math.floor(Number(p.mana) || 0)),
-    special: String(p.special || ''),
-    custom: !!p.custom
+    image: String(p.image || ''),
+    bonus: b,
+    hp, mana,
+    effects,
+    special: specialParts.join(' · ') || String(p.special || ''),
+    custom: p.custom !== false,
+    inRotation: p.inRotation !== false
   };
+}
+function shopAllCategories() {
+  const set = new Set(SHOP_CATS);
+  (shopState.catalog || []).forEach(p => { if (p.category) set.add(p.category); });
+  return [...set];
+}
+function shopEffectRowHtml(e = {}) {
+  const type = e.type || 'attr';
+  return `<div class="shop-fx-row skill" style="margin-bottom:6px;padding:8px">
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:end">
+      <label style="flex:1;min-width:120px">Tipo
+        <select class="sfxType">
+          <option value="attr" ${type==='attr'?'selected':''}>Modificar atributo</option>
+          <option value="healHp" ${type==='healHp'?'selected':''}>Recuperar HP</option>
+          <option value="healMana" ${type==='healMana'?'selected':''}>Recuperar Mana</option>
+          <option value="maxHp" ${type==='maxHp'?'selected':''}>Aumentar HP máx. (descritivo)</option>
+          <option value="maxMana" ${type==='maxMana'?'selected':''}>Aumentar Mana máx. (descritivo)</option>
+          <option value="special" ${type==='special'?'selected':''}>Efeito especial (texto)</option>
+        </select>
+      </label>
+      <label class="sfxAttrWrap" style="min-width:100px;${type==='attr'?'':'display:none'}">Atributo
+        <select class="sfxStat">
+          <option value="str" ${e.stat==='str'?'selected':''}>Força</option>
+          <option value="magic" ${e.stat==='magic'?'selected':''}>Magia</option>
+          <option value="def" ${e.stat==='def'?'selected':''}>Defesa</option>
+        </select>
+      </label>
+      <label class="sfxOpWrap" style="min-width:100px;${type==='attr'?'':'display:none'}">Operação
+        <select class="sfxOp"><option value="add" ${e.op!=='sub'?'selected':''}>Aumentar (+)</option><option value="sub" ${e.op==='sub'?'selected':''}>Diminuir (−)</option></select>
+      </label>
+      <label class="sfxValWrap" style="width:90px;${type==='special'?'display:none':''}">Valor<input class="sfxVal" type="number" step="1" value="${Number(e.value)||0}"></label>
+      <label class="sfxTextWrap" style="flex:2;min-width:140px;${type==='special'?'':'display:none'}">Texto<input class="sfxText" value="${esc(e.text||'')}" placeholder="Descrição do efeito"></label>
+      <button type="button" class="danger small-btn sfxRemove">×</button>
+    </div>
+  </div>`;
+}
+function wireShopEffectRows(root) {
+  const box = root.querySelector('#spEffectsList');
+  if (!box) return;
+  const refreshRow = (row) => {
+    const type = row.querySelector('.sfxType')?.value;
+    row.querySelector('.sfxAttrWrap').style.display = type === 'attr' ? '' : 'none';
+    row.querySelector('.sfxOpWrap').style.display = type === 'attr' ? '' : 'none';
+    row.querySelector('.sfxValWrap').style.display = type === 'special' ? 'none' : '';
+    row.querySelector('.sfxTextWrap').style.display = type === 'special' ? '' : 'none';
+  };
+  box.querySelectorAll('.shop-fx-row').forEach(row => {
+    row.querySelector('.sfxType').onchange = () => refreshRow(row);
+    refreshRow(row);
+  });
+  box.onclick = (ev) => {
+    if (ev.target.classList.contains('sfxRemove')) {
+      const rows = box.querySelectorAll('.shop-fx-row');
+      if (rows.length <= 1) { alert('Mantenha ao menos uma linha ou limpe os valores.'); return; }
+      ev.target.closest('.shop-fx-row').remove();
+    }
+  };
+}
+function collectShopEffects(root) {
+  return [...root.querySelectorAll('.shop-fx-row')].map(row => ({
+    type: row.querySelector('.sfxType').value,
+    stat: row.querySelector('.sfxStat')?.value || '',
+    op: row.querySelector('.sfxOp')?.value === 'sub' ? 'sub' : 'add',
+    value: Number(row.querySelector('.sfxVal')?.value) || 0,
+    text: (row.querySelector('.sfxText')?.value || '').trim()
+  })).filter(e => {
+    if (e.type === 'special') return !!e.text;
+    if (e.type === 'attr') return e.value !== 0;
+    return e.value !== 0 || e.type === 'maxHp' || e.type === 'maxMana';
+  });
 }
 let shopState = loadShop();
 let shopTimerHandle = null;
@@ -5663,10 +5764,12 @@ function shopProductById(id) {
 }
 
 function refreshShopAvailable(preferDifferent) {
-  const catalog = shopState.catalog.slice();
-  if (!catalog.length) { shopState.availableIds = []; return; }
-  const n = Math.min(shopState.slotCount, catalog.length);
-  let pool = catalog.map(p => p.id);
+  const catalog = shopState.catalog.filter(p => p && p.inRotation !== false);
+  const fallback = shopState.catalog.slice();
+  const source = catalog.length ? catalog : fallback;
+  if (!source.length) { shopState.availableIds = []; return; }
+  const n = Math.min(shopState.slotCount, source.length);
+  let pool = source.map(p => p.id);
   if (preferDifferent && shopState.availableIds.length) {
     const prev = new Set(shopState.availableIds);
     const others = pool.filter(id => !prev.has(id));
@@ -5760,17 +5863,19 @@ function fillShopBuyerSelect() {
 }
 
 function shopEffectsHtml(p) {
+  p = normalizeShopProduct(p);
+  const labels = { str: 'Força', magic: 'Magia', def: 'Defesa' };
   const lines = [];
-  if (p.kind === 'consumable') {
-    if (p.hp) lines.push(`Recupera <b>${p.hp}</b> HP`);
-    if (p.mana) lines.push(`Recupera <b>${p.mana}</b> Mana`);
-  } else {
-    if (p.bonus.str) lines.push(`Força ${p.bonus.str > 0 ? '+' : ''}${p.bonus.str}`);
-    if (p.bonus.magic) lines.push(`Magia ${p.bonus.magic > 0 ? '+' : ''}${p.bonus.magic}`);
-    if (p.bonus.def) lines.push(`Defesa ${p.bonus.def > 0 ? '+' : ''}${p.bonus.def}`);
-  }
-  if (p.special) lines.push(esc(p.special));
-  if (!lines.length) return '<div class="tiny muted">Sem efeitos numéricos.</div>';
+  (p.effects || []).forEach(e => {
+    if (e.type === 'attr' && e.stat) lines.push(`${labels[e.stat] || e.stat}: <b>${e.op === 'sub' ? '−' : '+'}${Math.abs(e.value)}</b>`);
+    else if (e.type === 'healHp') lines.push(`Recupera <b>${e.value}</b> HP`);
+    else if (e.type === 'healMana') lines.push(`Recupera <b>${e.value}</b> Mana`);
+    else if (e.type === 'maxHp') lines.push(`Aumenta HP máximo em <b>${e.value}</b> (descritivo)`);
+    else if (e.type === 'maxMana') lines.push(`Aumenta Mana máxima em <b>${e.value}</b> (descritivo)`);
+    else if (e.type === 'special' && e.text) lines.push(esc(e.text));
+  });
+  if (!lines.length && p.special) lines.push(esc(p.special));
+  if (!lines.length) return '<div class="tiny muted">Sem efeitos configurados.</div>';
   return `<ul style="margin:4px 0 0 16px;padding:0">${lines.map(l => `<li class="small">${l}</li>`).join('')}</ul>`;
 }
 
@@ -5789,6 +5894,7 @@ function renderShopAvailable() {
     <div class="shop-card" data-shop-id="${esc(p.id)}">
       <div class="shop-cat">${esc(p.category)}</div>
       <h3>${esc(p.name)}</h3>
+      ${p.image ? `<img src="${esc(p.image)}" alt="" style="max-width:100%;max-height:90px;object-fit:contain;border-radius:8px" onerror="this.remove()">` : ''}
       <div class="shop-price">${p.price} moedas</div>
       <div class="small muted">${esc(p.desc || 'Sem descrição')}</div>
       <div class="tiny"><b>Efeitos:</b></div>
@@ -5806,30 +5912,44 @@ function renderShopAvailable() {
 function shopShowDetail(id) {
   const p = shopProductById(id);
   if (!p) return;
-  modal(p.name, `<div class="formstack">
-    <div class="notice"><b>${esc(p.category)}</b> · <span class="shop-price">${p.price} moedas</span></div>
-    <p>${esc(p.desc || 'Sem descrição')}</p>
-    <h4 style="margin:8px 0 4px">O que este item faz</h4>
-    ${shopEffectsHtml(p)}
-    <div class="tiny muted">Tipo: ${p.kind === 'consumable' ? 'Consumível' : 'Equipamento / item comum'}${p.slot ? ' · Espaço: ' + esc(p.slot) : ''}</div>
-    <button class="secondary" id="shopDetailClose">Fechar</button>
+  const np = normalizeShopProduct(p);
+  modal(np.name, `<div class="formstack">
+    <div class="notice"><b>${esc(np.category)}</b> · <span class="shop-price">${np.price} moedas</span></div>
+    ${np.image ? `<img src="${esc(np.image)}" alt="" style="max-width:100%;max-height:160px;object-fit:contain;border-radius:10px" onerror="this.remove()">` : ''}
+    <p>${esc(np.desc || 'Sem descrição')}</p>
+    <h4 style="margin:8px 0 4px">Atributos e efeitos</h4>
+    ${shopEffectsHtml(np)}
+    <div class="tiny muted">Tipo: ${np.kind === 'consumable' ? 'Consumível' : 'Equipamento / item comum'}${np.slot ? ' · Espaço: ' + esc(np.slot) : ''}</div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" id="shopDetailBuy">Comprar</button>
+      <button type="button" class="secondary" id="shopDetailClose">Fechar</button>
+    </div>
   </div>`);
-  $('#shopDetailClose').onclick = close;
+  document.getElementById('shopDetailClose').onclick = close;
+  document.getElementById('shopDetailBuy').onclick = () => { close(); shopBuy(np.id); };
 }
 
 function shopProductToInventoryItem(p) {
+  const np = normalizeShopProduct(p);
+  const effectLines = [];
+  (np.effects || []).forEach(e => {
+    if (e.type === 'special' && e.text) effectLines.push(e.text);
+    if (e.type === 'maxHp') effectLines.push('HP máx. +' + e.value);
+    if (e.type === 'maxMana') effectLines.push('Mana máx. +' + e.value);
+  });
+  const descExtra = effectLines.length ? ('\nEfeitos: ' + effectLines.join('; ')) : '';
   return {
     id: newId('item'),
-    name: p.name,
-    desc: p.desc || '',
-    category: p.category || 'Geral',
+    name: np.name,
+    desc: (np.desc || '') + descExtra,
+    category: np.category || 'Geral',
     qty: 1,
-    kind: p.kind === 'consumable' ? 'consumable' : 'normal',
-    slot: p.slot || '',
-    bonus: { str: Number(p.bonus?.str)||0, magic: Number(p.bonus?.magic)||0, def: Number(p.bonus?.def)||0 },
-    hp: Math.max(0, Number(p.hp)||0),
-    mana: Math.max(0, Number(p.mana)||0),
-    fromShop: p.id
+    kind: np.kind === 'consumable' ? 'consumable' : 'normal',
+    slot: np.slot || '',
+    bonus: { str: Number(np.bonus.str)||0, magic: Number(np.bonus.magic)||0, def: Number(np.bonus.def)||0 },
+    hp: Math.max(0, Number(np.hp)||0),
+    mana: Math.max(0, Number(np.mana)||0),
+    fromShop: np.id
   };
 }
 
@@ -5891,44 +6011,77 @@ function closeShop() {
 }
 
 function shopProductForm(editId) {
-  const p = editId ? normalizeShopProduct(shopProductById(editId) || {}) : normalizeShopProduct({ custom: true });
+  const raw = editId ? (shopProductById(editId) || {}) : { custom: true, effects: [{ type: 'attr', stat: 'str', op: 'add', value: 0 }] };
+  const p = normalizeShopProduct(raw);
   const isNew = !editId;
-  modal(isNew ? 'Novo produto da loja' : 'Editar produto', `<div class="formstack">
-    <label>Nome<input id="spName" value="${esc(p.name === 'Item' ? '' : p.name)}" required></label>
-    <label>Categoria<select id="spCat">${SHOP_CATS.map(c => `<option value="${c}" ${p.category===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  const cats = shopAllCategories();
+  const catOpts = cats.map(c => `<option value="${esc(c)}" ${p.category===c?'selected':''}>${esc(c)}</option>`).join('');
+  const fxRows = (p.effects && p.effects.length ? p.effects : [{ type: 'attr', stat: 'str', op: 'add', value: 0 }]).map(shopEffectRowHtml).join('');
+  modal(isNew ? 'Criar produto' : 'Editar produto', `<div class="formstack">
+    <div class="notice">Configure nome, preço, categoria e quantos efeitos quiser. Itens de equipamento usam os bônus de Força/Magia/Defesa no inventário atual.</div>
+    <label>Nome<input id="spName" value="${esc(p.name === 'Item' ? '' : p.name)}" required placeholder="Ex.: Espada Flamejante"></label>
+    <label>Categoria
+      <select id="spCat">${catOpts}<option value="__custom__">+ Nova categoria...</option></select>
+    </label>
+    <label id="spCatCustomWrap" style="display:none">Nova categoria<input id="spCatCustom" placeholder="Nome da categoria"></label>
     <label>Preço (moedas)<input id="spPrice" type="number" min="0" step="1" value="${p.price}"></label>
-    <label>Descrição<textarea id="spDesc">${esc(p.desc||'')}</textarea></label>
-    <label>Tipo<select id="spKind"><option value="normal" ${p.kind!=='consumable'?'selected':''}>Equipamento / comum</option><option value="consumable" ${p.kind==='consumable'?'selected':''}>Consumível</option></select></label>
-    <label>Espaço de equipamento (opcional)<input id="spSlot" value="${esc(p.slot||'')}" placeholder="weapon1, armor, acc1..."></label>
-    <div class="grid3">
-      <label>Bônus Força<input id="spStr" type="number" value="${p.bonus.str}"></label>
-      <label>Bônus Magia<input id="spMagic" type="number" value="${p.bonus.magic}"></label>
-      <label>Bônus Defesa<input id="spDef" type="number" value="${p.bonus.def}"></label>
+    <label>Descrição<textarea id="spDesc" rows="3">${esc(p.desc||'')}</textarea></label>
+    <label>Tipo de produto
+      <select id="spKind">
+        <option value="normal" ${p.kind!=='consumable'?'selected':''}>Arma / armadura / acessório / material</option>
+        <option value="consumable" ${p.kind==='consumable'?'selected':''}>Poção / consumível</option>
+      </select>
+    </label>
+    <label>Espaço de equipamento (opcional)
+      <select id="spSlot">
+        <option value="" ${!p.slot?'selected':''}>Nenhum / material</option>
+        <option value="weapon1" ${p.slot==='weapon1'?'selected':''}>Arma 1</option>
+        <option value="weapon2" ${p.slot==='weapon2'?'selected':''}>Arma 2</option>
+        <option value="armor" ${p.slot==='armor'?'selected':''}>Armadura</option>
+        <option value="acc1" ${p.slot==='acc1'?'selected':''}>Acessório 1</option>
+        <option value="acc2" ${p.slot==='acc2'?'selected':''}>Acessório 2</option>
+        <option value="acc3" ${p.slot==='acc3'?'selected':''}>Acessório 3</option>
+      </select>
+    </label>
+    <label>URL ou dados da imagem (opcional)<input id="spImage" value="${esc(p.image||'')}" placeholder="https://... ou deixe vazio"></label>
+    <label class="check-label"><input type="checkbox" id="spInRotation" ${p.inRotation!==false?'checked':''}> Pode aparecer nas renovações da loja</label>
+    <h4 style="margin:10px 0 4px">Efeitos do item</h4>
+    <div id="spEffectsList">${fxRows}</div>
+    <button type="button" class="secondary small-btn" id="spAddFx">+ Adicionar efeito</button>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="spSave">Salvar produto</button>
+      <button type="button" class="secondary" id="spCancel">Cancelar</button>
     </div>
-    <div class="grid2">
-      <label>Recupera HP (consumível)<input id="spHp" type="number" min="0" value="${p.hp}"></label>
-      <label>Recupera Mana (consumível)<input id="spMana" type="number" min="0" value="${p.mana}"></label>
-    </div>
-    <label>Efeito especial / resumo<input id="spSpecial" value="${esc(p.special||'')}" placeholder="Ex.: +5 Força ao equipar"></label>
-    <button id="spSave">Salvar produto</button>
-    <button class="secondary" id="spCancel">Cancelar</button>
   </div>`);
-  $('#spCancel').onclick = close;
-  $('#spSave').onclick = () => {
-    const name = $('#spName').value.trim();
-    if (!name) { alert('Informe o nome.'); return; }
+  const body = document.getElementById('modalBody');
+  const syncCat = () => { document.getElementById('spCatCustomWrap').style.display = document.getElementById('spCat').value === '__custom__' ? '' : 'none'; };
+  document.getElementById('spCat').onchange = syncCat; syncCat();
+  wireShopEffectRows(body);
+  document.getElementById('spAddFx').onclick = () => {
+    document.getElementById('spEffectsList').insertAdjacentHTML('beforeend', shopEffectRowHtml({ type: 'attr', stat: 'str', op: 'add', value: 0 }));
+    wireShopEffectRows(body);
+  };
+  document.getElementById('spCancel').onclick = () => close();
+  document.getElementById('spSave').onclick = () => {
+    const name = document.getElementById('spName').value.trim();
+    if (!name) { alert('Informe o nome do produto.'); return; }
+    let category = document.getElementById('spCat').value;
+    if (category === '__custom__') {
+      category = document.getElementById('spCatCustom').value.trim();
+      if (!category) { alert('Informe o nome da nova categoria.'); return; }
+    }
+    const effects = collectShopEffects(body);
     const obj = normalizeShopProduct({
       id: p.id || newId('shop'),
       name,
-      category: $('#spCat').value,
-      price: Number($('#spPrice').value)||0,
-      desc: $('#spDesc').value.trim(),
-      kind: $('#spKind').value,
-      slot: $('#spSlot').value.trim(),
-      bonus: { str: Number($('#spStr').value)||0, magic: Number($('#spMagic').value)||0, def: Number($('#spDef').value)||0 },
-      hp: Number($('#spHp').value)||0,
-      mana: Number($('#spMana').value)||0,
-      special: $('#spSpecial').value.trim(),
+      category,
+      price: Number(document.getElementById('spPrice').value) || 0,
+      desc: document.getElementById('spDesc').value.trim(),
+      kind: document.getElementById('spKind').value,
+      slot: document.getElementById('spSlot').value,
+      image: document.getElementById('spImage').value.trim(),
+      effects,
+      inRotation: document.getElementById('spInRotation').checked,
       custom: true
     });
     const idx = shopState.catalog.findIndex(x => x.id === obj.id);
@@ -5936,42 +6089,82 @@ function shopProductForm(editId) {
     else shopState.catalog.push(obj);
     saveShop();
     close();
-    openShopCatalog();
+    try { playSfx('confirm'); } catch (e) {}
     renderShopAvailable();
+    // Reabrir catálogo se estava no fluxo de catálogo
+    if (document.getElementById('shopOverlay')?.classList.contains('open')) {
+      // stay on shop; user can open catalog
+    }
+    alert(isNew ? `Produto "${obj.name}" criado no catálogo.` : `Produto "${obj.name}" atualizado.`);
   };
 }
 
 function openShopCatalog() {
-  const list = shopState.catalog.map(p => `
-    <div class="skill" style="margin-bottom:8px">
-      <div class="row between"><b>${esc(p.name)}</b><span class="tag">${esc(p.category)} · ${p.price} moedas</span></div>
-      <div class="small muted">${esc(p.desc||'')}</div>
-      ${shopEffectsHtml(p)}
-      <div class="row" style="margin-top:6px">
-        <button class="secondary small-btn" data-sc-edit="${esc(p.id)}">Editar</button>
-        <button class="danger small-btn" data-sc-del="${esc(p.id)}">Excluir do catálogo</button>
+  const renderList = () => {
+    const q = (document.getElementById('scSearch')?.value || '').toLowerCase().trim();
+    const cat = document.getElementById('scFilterCat')?.value || '';
+    let list = shopState.catalog.slice();
+    if (q) list = list.filter(p => (p.name || '').toLowerCase().includes(q) || (p.desc || '').toLowerCase().includes(q));
+    if (cat) list = list.filter(p => p.category === cat);
+    const cats = shopAllCategories();
+    const filterOpts = `<option value="">Todas as categorias</option>` + cats.map(c => `<option value="${esc(c)}" ${cat===c?'selected':''}>${esc(c)}</option>`).join('');
+    if (document.getElementById('scFilterCat')) document.getElementById('scFilterCat').innerHTML = filterOpts;
+    const htmlList = list.map(p => `
+      <div class="skill" style="margin-bottom:8px">
+        <div class="row between"><b>${esc(p.name)}</b><span class="tag">${esc(p.category)} · ${p.price} moedas</span></div>
+        ${p.image ? `<img src="${esc(p.image)}" alt="" style="max-width:100%;max-height:80px;object-fit:contain;border-radius:8px" onerror="this.remove()">` : ''}
+        <div class="small muted">${esc(p.desc||'')}</div>
+        ${shopEffectsHtml(p)}
+        <div class="tiny muted">${p.inRotation === false ? 'Fora das renovações' : 'Participa das renovações'} · ${shopState.availableIds.includes(p.id) ? 'Em oferta agora' : 'Fora da oferta atual'}</div>
+        <div class="row" style="margin-top:6px;flex-wrap:wrap">
+          <button type="button" class="secondary small-btn" data-sc-detail="${esc(p.id)}">Detalhes</button>
+          <button type="button" class="secondary small-btn" data-sc-edit="${esc(p.id)}">Editar</button>
+          <button type="button" class="secondary small-btn" data-sc-offer="${esc(p.id)}">Colocar em oferta</button>
+          <button type="button" class="danger small-btn" data-sc-del="${esc(p.id)}">Excluir</button>
+        </div>
       </div>
-    </div>
-  `).join('') || '<p class="small muted">Catálogo vazio.</p>';
+    `).join('') || '<p class="small muted">Nenhum produto encontrado.</p>';
+    const box = document.getElementById('scList');
+    if (box) box.innerHTML = htmlList;
+    document.querySelectorAll('[data-sc-detail]').forEach(b => b.onclick = () => shopShowDetail(b.dataset.scDetail));
+    document.querySelectorAll('[data-sc-edit]').forEach(b => b.onclick = () => shopProductForm(b.dataset.scEdit));
+    document.querySelectorAll('[data-sc-offer]').forEach(b => b.onclick = () => {
+      const id = b.dataset.scOffer;
+      if (!shopState.availableIds.includes(id)) {
+        shopState.availableIds.push(id);
+        if (shopState.availableIds.length > shopState.slotCount) shopState.availableIds = shopState.availableIds.slice(-shopState.slotCount);
+        saveShop();
+        renderShopAvailable();
+        alert('Produto adicionado à oferta atual.');
+      } else alert('Este produto já está na oferta.');
+      openShopCatalog();
+    });
+    document.querySelectorAll('[data-sc-del]').forEach(b => b.onclick = () => {
+      const id = b.dataset.scDel;
+      const p = shopProductById(id);
+      if (!p || !confirm(`Remover "${p.name}" do catálogo?\nItens já no inventário não serão apagados.`)) return;
+      shopState.catalog = shopState.catalog.filter(x => x.id !== id);
+      shopState.availableIds = shopState.availableIds.filter(x => x !== id);
+      saveShop();
+      renderShopAvailable();
+      openShopCatalog();
+    });
+  };
   modal('Catálogo da loja', `<div class="formstack">
-    <div class="notice">O catálogo guarda todos os produtos. A oferta atual é uma seleção renovável. Excluir do catálogo não remove itens já comprados.</div>
-    <button id="scAdd">+ Novo produto</button>
-    <div style="max-height:50vh;overflow:auto;margin-top:8px">${list}</div>
-    <button class="secondary" id="scClose">Fechar</button>
+    <div class="notice">Todos os produtos cadastrados. A oferta da loja é uma seleção renovável deste catálogo.</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <input type="search" id="scSearch" placeholder="Pesquisar nome..." style="flex:1;min-width:140px">
+      <select id="scFilterCat" style="min-width:140px"></select>
+    </div>
+    <button type="button" id="scAdd">+ Criar produto</button>
+    <div id="scList" style="max-height:50vh;overflow:auto;margin-top:8px"></div>
+    <button type="button" class="secondary" id="scClose">Fechar</button>
   </div>`);
-  $('#scClose').onclick = close;
-  $('#scAdd').onclick = () => shopProductForm(null);
-  document.querySelectorAll('[data-sc-edit]').forEach(b => b.onclick = () => shopProductForm(b.dataset.scEdit));
-  document.querySelectorAll('[data-sc-del]').forEach(b => b.onclick = () => {
-    const id = b.dataset.scDel;
-    const p = shopProductById(id);
-    if (!p || !confirm(`Remover "${p.name}" do catálogo?\nItens já no inventário não serão apagados.`)) return;
-    shopState.catalog = shopState.catalog.filter(x => x.id !== id);
-    shopState.availableIds = shopState.availableIds.filter(x => x !== id);
-    saveShop();
-    openShopCatalog();
-    renderShopAvailable();
-  });
+  document.getElementById('scClose').onclick = close;
+  document.getElementById('scAdd').onclick = () => shopProductForm(null);
+  document.getElementById('scSearch').oninput = () => renderList();
+  document.getElementById('scFilterCat').onchange = () => renderList();
+  renderList();
 }
 
 function openShopSettings() {
@@ -6009,6 +6202,7 @@ function openShopSettings() {
 }
 
 document.getElementById('openShopBtn')?.addEventListener('click', openShop);
+document.getElementById('shopCreateBtn')?.addEventListener('click', () => shopProductForm(null));
 document.getElementById('shopBackBtn')?.addEventListener('click', closeShop);
 document.getElementById('shopSettingsBtn')?.addEventListener('click', openShopSettings);
 document.getElementById('shopCatalogBtn')?.addEventListener('click', openShopCatalog);
