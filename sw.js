@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v15-novos-temas';
+const CACHE = 'm7-combat-v16-shop';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

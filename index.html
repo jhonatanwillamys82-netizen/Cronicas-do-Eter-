@@ -904,6 +904,47 @@ footer {
 @media(max-width:480px){#diceLauncher{right:10px;bottom:12px}#dicePanel{right:10px;bottom:68px}}
 
 
+
+#shopOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 8500;
+  background: var(--bg-grad);
+  background-color: var(--bg);
+  overflow: auto;
+  padding: 12px 12px 40px;
+  color: var(--text);
+}
+#shopOverlay.open { display: block; }
+.shop-wrap { max-width: 1000px; margin: 0 auto; }
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.shop-card {
+  background: var(--panel-grad);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow);
+}
+.shop-card h3 { margin: 0; font-size: 16px; color: var(--gold); }
+.shop-price { font-weight: 800; color: var(--gold); }
+.shop-timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--gold);
+  font-size: 18px;
+}
+.shop-cat { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+
 </style>
 </head>
 <body>
@@ -964,9 +1005,48 @@ footer {
       </label>
       <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens">👤 Biblioteca</button>
       <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
+      <button type="button" class="secondary small-btn" id="openShopBtn" title="Abrir Loja">🏪 Loja</button>
     </div>
   </div>
 </header>
+
+
+<div id="shopOverlay" aria-label="Loja">
+  <div class="shop-wrap">
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <div>
+        <div class="kicker">COMÉRCIO</div>
+        <h2 style="margin:2px 0">Loja</h2>
+        <div class="tiny muted">Compras usam as moedas do personagem selecionado e vão para o inventário dele.</div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="shopSettingsBtn">⚙ Configurações</button>
+        <button type="button" class="secondary small-btn" id="shopCatalogBtn">Catálogo</button>
+        <button type="button" id="shopBackBtn">Voltar ao Simulador</button>
+      </div>
+    </div>
+    <section class="panel wide">
+      <div class="row between" style="flex-wrap:wrap;gap:8px">
+        <div>
+          <div class="tiny">PRÓXIMA RENOVAÇÃO</div>
+          <div class="shop-timer" id="shopTimerDisplay">45:00</div>
+          <div class="tiny muted" id="shopTimerHint">Intervalo padrão: 45 minutos</div>
+        </div>
+        <div style="min-width:200px;flex:1">
+          <label>Personagem comprador
+            <select id="shopBuyerSelect"></select>
+          </label>
+          <div class="tiny" id="shopBuyerCoins" style="margin-top:4px">Selecione um personagem</div>
+        </div>
+      </div>
+    </section>
+    <div class="row between" style="margin-top:12px">
+      <h3 style="margin:0">Produtos disponíveis</h3>
+      <button type="button" class="secondary small-btn" id="shopForceRefreshBtn" title="Renovar agora (teste)">Renovar agora</button>
+    </div>
+    <div id="shopAvailableGrid" class="shop-grid"></div>
+  </div>
+</div>
 
 <main>
   <section class="panel wide">
@@ -5500,6 +5580,448 @@ const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
 })();
 
 // Renderização inicial (restaurada: a v22 abria com participantes, Biblioteca e Biblioteca de Inimigos em branco até a primeira ação)
+
+// ========== ATUALIZAÇÃO 16 — SISTEMA DE LOJA ==========
+const SHOP_KEY = 'm7shop';
+const SHOP_CATS = ['Armas','Armaduras','Poções','Acessórios','Itens mágicos','Materiais'];
+const SHOP_INTERVALS = [
+  { label: '15 minutos', ms: 15*60*1000 },
+  { label: '30 minutos', ms: 30*60*1000 },
+  { label: '45 minutos', ms: 45*60*1000 },
+  { label: '1 hora', ms: 60*60*1000 },
+  { label: '2 horas', ms: 2*60*60*1000 },
+  { label: '6 horas', ms: 6*60*60*1000 },
+  { label: '12 horas', ms: 12*60*60*1000 },
+  { label: '24 horas', ms: 24*60*60*1000 }
+];
+
+function defaultShopCatalog() {
+  return [
+    { id: 'shop-sword-iron', name: 'Espada de Ferro', category: 'Armas', price: 50, desc: 'Uma espada simples e resistente.', kind: 'normal', slot: 'weapon1', bonus: { str: 5, magic: 0, def: 0 }, hp: 0, mana: 0, special: '+5 Força ao equipar' },
+    { id: 'shop-armor-reinf', name: 'Armadura Reforçada', category: 'Armaduras', price: 80, desc: 'Armadura que oferece proteção adicional.', kind: 'normal', slot: 'armor', bonus: { str: 0, magic: 0, def: 10 }, hp: 0, mana: 0, special: '+10 Defesa ao equipar' },
+    { id: 'shop-potion-mana', name: 'Poção Mágica', category: 'Poções', price: 25, desc: 'Ajuda a recuperar energia mágica.', kind: 'consumable', slot: '', bonus: { str: 0, magic: 0, def: 0 }, hp: 0, mana: 20, special: 'Recupera 20 Mana ao usar' },
+    { id: 'shop-potion-hp', name: 'Poção de Vida', category: 'Poções', price: 30, desc: 'Restaura vitalidade imediata.', kind: 'consumable', slot: '', bonus: { str: 0, magic: 0, def: 0 }, hp: 35, mana: 0, special: 'Recupera 35 HP ao usar' },
+    { id: 'shop-ring-focus', name: 'Anel de Foco', category: 'Acessórios', price: 60, desc: 'Canaliza magia com mais precisão.', kind: 'normal', slot: 'acc1', bonus: { str: 0, magic: 8, def: 0 }, hp: 0, mana: 0, special: '+8 Magia ao equipar' },
+    { id: 'shop-amulet', name: 'Amuleto Arcano', category: 'Itens mágicos', price: 90, desc: 'Resíduo de magia antiga preso em cristal.', kind: 'normal', slot: 'acc2', bonus: { str: 0, magic: 5, def: 3 }, hp: 0, mana: 0, special: '+5 Magia e +3 Defesa' },
+    { id: 'shop-herb', name: 'Erva Medicinal', category: 'Materiais', price: 12, desc: 'Material comum para preparo de poções.', kind: 'normal', slot: '', bonus: { str: 0, magic: 0, def: 0 }, hp: 0, mana: 0, special: 'Material de craft (sem bônus direto)' },
+    { id: 'shop-dagger', name: 'Adaga Rápida', category: 'Armas', price: 40, desc: 'Leve e ideal para ataques ágeis.', kind: 'normal', slot: 'weapon2', bonus: { str: 3, magic: 0, def: 1 }, hp: 0, mana: 0, special: '+3 Força, +1 Defesa' },
+    { id: 'shop-cloak', name: 'Manto do Viajante', category: 'Armaduras', price: 45, desc: 'Proteção leve contra o frio e arranhões.', kind: 'normal', slot: 'armor', bonus: { str: 0, magic: 2, def: 4 }, hp: 0, mana: 0, special: '+2 Magia, +4 Defesa' },
+    { id: 'shop-elixir', name: 'Elixir Menor', category: 'Poções', price: 55, desc: 'Recupera corpo e espírito.', kind: 'consumable', slot: '', bonus: { str: 0, magic: 0, def: 0 }, hp: 20, mana: 15, special: '+20 HP e +15 Mana' }
+  ];
+}
+
+function loadShop() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null'); } catch (e) { data = null; }
+  if (!data || typeof data !== 'object') {
+    data = {
+      catalog: defaultShopCatalog(),
+      availableIds: [],
+      intervalMs: 45 * 60 * 1000,
+      nextRefreshAt: Date.now() + 45 * 60 * 1000,
+      slotCount: 6
+    };
+  }
+  if (!Array.isArray(data.catalog) || !data.catalog.length) data.catalog = defaultShopCatalog();
+  data.intervalMs = Math.max(60 * 1000, Number(data.intervalMs) || 45 * 60 * 1000);
+  data.slotCount = Math.max(1, Math.min(24, Math.floor(Number(data.slotCount) || 6)));
+  data.nextRefreshAt = Number(data.nextRefreshAt) || (Date.now() + data.intervalMs);
+  if (!Array.isArray(data.availableIds)) data.availableIds = [];
+  data.catalog = data.catalog.map(normalizeShopProduct);
+  return data;
+}
+function saveShop() {
+  try { localStorage.setItem(SHOP_KEY, JSON.stringify(shopState)); } catch (e) { console.warn('Loja: falha ao salvar', e); }
+}
+function normalizeShopProduct(p) {
+  if (!p || typeof p !== 'object') p = {};
+  return {
+    id: p.id || newId('shop'),
+    name: String(p.name || 'Item'),
+    category: SHOP_CATS.includes(p.category) ? p.category : (p.category || 'Materiais'),
+    price: Math.max(0, Math.floor(Number(p.price) || 0)),
+    desc: String(p.desc || ''),
+    kind: p.kind === 'consumable' ? 'consumable' : 'normal',
+    slot: String(p.slot || ''),
+    bonus: {
+      str: Number(p.bonus?.str) || 0,
+      magic: Number(p.bonus?.magic) || 0,
+      def: Number(p.bonus?.def) || 0
+    },
+    hp: Math.max(0, Math.floor(Number(p.hp) || 0)),
+    mana: Math.max(0, Math.floor(Number(p.mana) || 0)),
+    special: String(p.special || ''),
+    custom: !!p.custom
+  };
+}
+let shopState = loadShop();
+let shopTimerHandle = null;
+let shopBuyLock = false;
+
+function shopProductById(id) {
+  return shopState.catalog.find(p => p.id === id) || null;
+}
+
+function refreshShopAvailable(preferDifferent) {
+  const catalog = shopState.catalog.slice();
+  if (!catalog.length) { shopState.availableIds = []; return; }
+  const n = Math.min(shopState.slotCount, catalog.length);
+  let pool = catalog.map(p => p.id);
+  if (preferDifferent && shopState.availableIds.length) {
+    const prev = new Set(shopState.availableIds);
+    const others = pool.filter(id => !prev.has(id));
+    if (others.length >= n) pool = others;
+  }
+  // shuffle
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  shopState.availableIds = pool.slice(0, n);
+  shopState.nextRefreshAt = Date.now() + shopState.intervalMs;
+  saveShop();
+}
+
+function ensureShopStock() {
+  const now = Date.now();
+  if (!shopState.availableIds.length) {
+    refreshShopAvailable(false);
+    return;
+  }
+  // Catch up missed cycles without spinning forever
+  let guard = 0;
+  while (shopState.nextRefreshAt <= now && guard < 50) {
+    refreshShopAvailable(true);
+    guard++;
+  }
+  if (shopState.nextRefreshAt <= now) {
+    shopState.nextRefreshAt = now + shopState.intervalMs;
+    saveShop();
+  }
+}
+
+function formatShopCountdown(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = t % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function updateShopTimerUi() {
+  ensureShopStock();
+  const el = document.getElementById('shopTimerDisplay');
+  const hint = document.getElementById('shopTimerHint');
+  if (!el) return;
+  const left = shopState.nextRefreshAt - Date.now();
+  el.textContent = formatShopCountdown(left);
+  if (hint) {
+    const mins = Math.round(shopState.intervalMs / 60000);
+    hint.textContent = `Intervalo: ${mins} min · ${shopState.availableIds.length} produtos em oferta`;
+  }
+  if (left <= 0) {
+    renderShopAvailable();
+  }
+}
+
+function startShopTimer() {
+  if (shopTimerHandle) clearInterval(shopTimerHandle);
+  updateShopTimerUi();
+  shopTimerHandle = setInterval(updateShopTimerUi, 1000);
+}
+
+function shopBuyerUnits() {
+  return state.units.filter(u => u && u.kind === 'Personagem');
+}
+
+function fillShopBuyerSelect() {
+  const sel = document.getElementById('shopBuyerSelect');
+  const coinsEl = document.getElementById('shopBuyerCoins');
+  if (!sel) return;
+  const buyers = shopBuyerUnits();
+  const prev = sel.value;
+  if (!buyers.length) {
+    sel.innerHTML = '<option value="">Nenhum personagem na batalha</option>';
+    if (coinsEl) coinsEl.textContent = 'Adicione um personagem à batalha para comprar.';
+    return;
+  }
+  sel.innerHTML = buyers.map(u => {
+    const idx = state.units.indexOf(u);
+    return `<option value="${idx}">${esc(u.name)} — ${Math.max(0, Number(u.coins)||0)} moedas</option>`;
+  }).join('');
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  const sync = () => {
+    const u = state.units[Number(sel.value)];
+    if (coinsEl) coinsEl.textContent = u ? `Saldo: ${Math.max(0, Number(u.coins)||0)} moedas` : '';
+  };
+  sel.onchange = sync;
+  sync();
+}
+
+function shopEffectsHtml(p) {
+  const lines = [];
+  if (p.kind === 'consumable') {
+    if (p.hp) lines.push(`Recupera <b>${p.hp}</b> HP`);
+    if (p.mana) lines.push(`Recupera <b>${p.mana}</b> Mana`);
+  } else {
+    if (p.bonus.str) lines.push(`Força ${p.bonus.str > 0 ? '+' : ''}${p.bonus.str}`);
+    if (p.bonus.magic) lines.push(`Magia ${p.bonus.magic > 0 ? '+' : ''}${p.bonus.magic}`);
+    if (p.bonus.def) lines.push(`Defesa ${p.bonus.def > 0 ? '+' : ''}${p.bonus.def}`);
+  }
+  if (p.special) lines.push(esc(p.special));
+  if (!lines.length) return '<div class="tiny muted">Sem efeitos numéricos.</div>';
+  return `<ul style="margin:4px 0 0 16px;padding:0">${lines.map(l => `<li class="small">${l}</li>`).join('')}</ul>`;
+}
+
+function renderShopAvailable() {
+  ensureShopStock();
+  const grid = document.getElementById('shopAvailableGrid');
+  if (!grid) return;
+  fillShopBuyerSelect();
+  updateShopTimerUi();
+  const items = shopState.availableIds.map(shopProductById).filter(Boolean);
+  if (!items.length) {
+    grid.innerHTML = '<p class="small muted">Nenhum produto disponível. Abra o catálogo ou force uma renovação.</p>';
+    return;
+  }
+  grid.innerHTML = items.map(p => `
+    <div class="shop-card" data-shop-id="${esc(p.id)}">
+      <div class="shop-cat">${esc(p.category)}</div>
+      <h3>${esc(p.name)}</h3>
+      <div class="shop-price">${p.price} moedas</div>
+      <div class="small muted">${esc(p.desc || 'Sem descrição')}</div>
+      <div class="tiny"><b>Efeitos:</b></div>
+      ${shopEffectsHtml(p)}
+      <div class="row" style="margin-top:auto;padding-top:8px">
+        <button type="button" class="small-btn" data-shop-buy="${esc(p.id)}">Comprar</button>
+        <button type="button" class="secondary small-btn" data-shop-detail="${esc(p.id)}">Detalhes</button>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('[data-shop-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.shopBuy));
+  grid.querySelectorAll('[data-shop-detail]').forEach(b => b.onclick = () => shopShowDetail(b.dataset.shopDetail));
+}
+
+function shopShowDetail(id) {
+  const p = shopProductById(id);
+  if (!p) return;
+  modal(p.name, `<div class="formstack">
+    <div class="notice"><b>${esc(p.category)}</b> · <span class="shop-price">${p.price} moedas</span></div>
+    <p>${esc(p.desc || 'Sem descrição')}</p>
+    <h4 style="margin:8px 0 4px">O que este item faz</h4>
+    ${shopEffectsHtml(p)}
+    <div class="tiny muted">Tipo: ${p.kind === 'consumable' ? 'Consumível' : 'Equipamento / item comum'}${p.slot ? ' · Espaço: ' + esc(p.slot) : ''}</div>
+    <button class="secondary" id="shopDetailClose">Fechar</button>
+  </div>`);
+  $('#shopDetailClose').onclick = close;
+}
+
+function shopProductToInventoryItem(p) {
+  return {
+    id: newId('item'),
+    name: p.name,
+    desc: p.desc || '',
+    category: p.category || 'Geral',
+    qty: 1,
+    kind: p.kind === 'consumable' ? 'consumable' : 'normal',
+    slot: p.slot || '',
+    bonus: { str: Number(p.bonus?.str)||0, magic: Number(p.bonus?.magic)||0, def: Number(p.bonus?.def)||0 },
+    hp: Math.max(0, Number(p.hp)||0),
+    mana: Math.max(0, Number(p.mana)||0),
+    fromShop: p.id
+  };
+}
+
+function shopBuy(productId) {
+  if (shopBuyLock) return;
+  const p = shopProductById(productId);
+  if (!p) { alert('Produto não encontrado.'); return; }
+  if (!shopState.availableIds.includes(productId)) { alert('Este produto não está mais disponível nesta oferta.'); return; }
+  const sel = document.getElementById('shopBuyerSelect');
+  const idx = sel ? Number(sel.value) : -1;
+  const buyer = state.units[idx];
+  if (!buyer || buyer.kind !== 'Personagem') {
+    alert('Selecione um personagem da batalha para realizar a compra.');
+    return;
+  }
+  ensureBaseStats(buyer);
+  const price = Math.max(0, Math.floor(Number(p.price)||0));
+  const coins = Math.max(0, Math.floor(Number(buyer.coins)||0));
+  if (coins < price) {
+    alert(`${buyer.name} não tem moedas suficientes.\nPrecisa de ${price}, possui ${coins} (faltam ${price - coins}).`);
+    return;
+  }
+  if (!confirm(`Comprar "${p.name}" por ${price} moedas com ${buyer.name}?`)) return;
+  shopBuyLock = true;
+  try {
+    pushUndoSnapshot(`Compra loja: ${p.name}`);
+    buyer.coins = coins - price;
+    if (!Array.isArray(buyer.inventory)) buyer.inventory = [];
+    // Stack same name+category consumable/material
+    const invItem = shopProductToInventoryItem(p);
+    const stack = buyer.inventory.find(x => x.name === invItem.name && x.category === invItem.category && x.kind === invItem.kind && x.kind === 'consumable');
+    if (stack) stack.qty = (Number(stack.qty)||0) + 1;
+    else buyer.inventory.push(invItem);
+    addLog(`${buyer.name} comprou "${p.name}" na loja por ${price} moedas. Saldo: ${buyer.coins}.`);
+    try { playSfx('confirm'); } catch (e) {}
+    save();
+    renderShopAvailable();
+    alert(`Compra concluída!\n"${p.name}" foi para o inventário de ${buyer.name}.`);
+  } catch (err) {
+    console.error(err);
+    alert('Não foi possível concluir a compra.');
+  } finally {
+    setTimeout(() => { shopBuyLock = false; }, 400);
+  }
+}
+
+function openShop() {
+  ensureShopStock();
+  const ov = document.getElementById('shopOverlay');
+  if (ov) ov.classList.add('open');
+  renderShopAvailable();
+  startShopTimer();
+  try { playSfx('open'); } catch (e) {}
+}
+function closeShop() {
+  const ov = document.getElementById('shopOverlay');
+  if (ov) ov.classList.remove('open');
+  try { playSfx('ui'); } catch (e) {}
+}
+
+function shopProductForm(editId) {
+  const p = editId ? normalizeShopProduct(shopProductById(editId) || {}) : normalizeShopProduct({ custom: true });
+  const isNew = !editId;
+  modal(isNew ? 'Novo produto da loja' : 'Editar produto', `<div class="formstack">
+    <label>Nome<input id="spName" value="${esc(p.name === 'Item' ? '' : p.name)}" required></label>
+    <label>Categoria<select id="spCat">${SHOP_CATS.map(c => `<option value="${c}" ${p.category===c?'selected':''}>${c}</option>`).join('')}</select></label>
+    <label>Preço (moedas)<input id="spPrice" type="number" min="0" step="1" value="${p.price}"></label>
+    <label>Descrição<textarea id="spDesc">${esc(p.desc||'')}</textarea></label>
+    <label>Tipo<select id="spKind"><option value="normal" ${p.kind!=='consumable'?'selected':''}>Equipamento / comum</option><option value="consumable" ${p.kind==='consumable'?'selected':''}>Consumível</option></select></label>
+    <label>Espaço de equipamento (opcional)<input id="spSlot" value="${esc(p.slot||'')}" placeholder="weapon1, armor, acc1..."></label>
+    <div class="grid3">
+      <label>Bônus Força<input id="spStr" type="number" value="${p.bonus.str}"></label>
+      <label>Bônus Magia<input id="spMagic" type="number" value="${p.bonus.magic}"></label>
+      <label>Bônus Defesa<input id="spDef" type="number" value="${p.bonus.def}"></label>
+    </div>
+    <div class="grid2">
+      <label>Recupera HP (consumível)<input id="spHp" type="number" min="0" value="${p.hp}"></label>
+      <label>Recupera Mana (consumível)<input id="spMana" type="number" min="0" value="${p.mana}"></label>
+    </div>
+    <label>Efeito especial / resumo<input id="spSpecial" value="${esc(p.special||'')}" placeholder="Ex.: +5 Força ao equipar"></label>
+    <button id="spSave">Salvar produto</button>
+    <button class="secondary" id="spCancel">Cancelar</button>
+  </div>`);
+  $('#spCancel').onclick = close;
+  $('#spSave').onclick = () => {
+    const name = $('#spName').value.trim();
+    if (!name) { alert('Informe o nome.'); return; }
+    const obj = normalizeShopProduct({
+      id: p.id || newId('shop'),
+      name,
+      category: $('#spCat').value,
+      price: Number($('#spPrice').value)||0,
+      desc: $('#spDesc').value.trim(),
+      kind: $('#spKind').value,
+      slot: $('#spSlot').value.trim(),
+      bonus: { str: Number($('#spStr').value)||0, magic: Number($('#spMagic').value)||0, def: Number($('#spDef').value)||0 },
+      hp: Number($('#spHp').value)||0,
+      mana: Number($('#spMana').value)||0,
+      special: $('#spSpecial').value.trim(),
+      custom: true
+    });
+    const idx = shopState.catalog.findIndex(x => x.id === obj.id);
+    if (idx >= 0) shopState.catalog[idx] = obj;
+    else shopState.catalog.push(obj);
+    saveShop();
+    close();
+    openShopCatalog();
+    renderShopAvailable();
+  };
+}
+
+function openShopCatalog() {
+  const list = shopState.catalog.map(p => `
+    <div class="skill" style="margin-bottom:8px">
+      <div class="row between"><b>${esc(p.name)}</b><span class="tag">${esc(p.category)} · ${p.price} moedas</span></div>
+      <div class="small muted">${esc(p.desc||'')}</div>
+      ${shopEffectsHtml(p)}
+      <div class="row" style="margin-top:6px">
+        <button class="secondary small-btn" data-sc-edit="${esc(p.id)}">Editar</button>
+        <button class="danger small-btn" data-sc-del="${esc(p.id)}">Excluir do catálogo</button>
+      </div>
+    </div>
+  `).join('') || '<p class="small muted">Catálogo vazio.</p>';
+  modal('Catálogo da loja', `<div class="formstack">
+    <div class="notice">O catálogo guarda todos os produtos. A oferta atual é uma seleção renovável. Excluir do catálogo não remove itens já comprados.</div>
+    <button id="scAdd">+ Novo produto</button>
+    <div style="max-height:50vh;overflow:auto;margin-top:8px">${list}</div>
+    <button class="secondary" id="scClose">Fechar</button>
+  </div>`);
+  $('#scClose').onclick = close;
+  $('#scAdd').onclick = () => shopProductForm(null);
+  document.querySelectorAll('[data-sc-edit]').forEach(b => b.onclick = () => shopProductForm(b.dataset.scEdit));
+  document.querySelectorAll('[data-sc-del]').forEach(b => b.onclick = () => {
+    const id = b.dataset.scDel;
+    const p = shopProductById(id);
+    if (!p || !confirm(`Remover "${p.name}" do catálogo?\nItens já no inventário não serão apagados.`)) return;
+    shopState.catalog = shopState.catalog.filter(x => x.id !== id);
+    shopState.availableIds = shopState.availableIds.filter(x => x !== id);
+    saveShop();
+    openShopCatalog();
+    renderShopAvailable();
+  });
+}
+
+function openShopSettings() {
+  const opts = SHOP_INTERVALS.map(x => `<option value="${x.ms}" ${shopState.intervalMs===x.ms?'selected':''}>${x.label}</option>`).join('');
+  modal('Configurações da loja', `<div class="formstack">
+    <label>Intervalo de renovação
+      <select id="ssInterval">${opts}<option value="custom">Personalizado (minutos)...</option></select>
+    </label>
+    <label id="ssCustomWrap" style="display:none">Minutos personalizados<input id="ssCustomMin" type="number" min="1" step="1" value="${Math.round(shopState.intervalMs/60000)}"></label>
+    <label>Quantidade de produtos em cada oferta<input id="ssSlots" type="number" min="1" max="24" value="${shopState.slotCount}"></label>
+    <div class="tiny muted">A renovação escolhe produtos do catálogo. Preferência por itens diferentes da oferta anterior.</div>
+    <button id="ssSave">Salvar</button>
+    <button class="secondary" id="ssClose">Cancelar</button>
+  </div>`);
+  const sync = () => { $('#ssCustomWrap').style.display = $('#ssInterval').value === 'custom' ? '' : 'none'; };
+  $('#ssInterval').onchange = sync; sync();
+  $('#ssClose').onclick = close;
+  $('#ssSave').onclick = () => {
+    let ms = Number($('#ssInterval').value);
+    if ($('#ssInterval').value === 'custom') {
+      const mins = Math.max(1, Math.floor(Number($('#ssCustomMin').value)||45));
+      ms = mins * 60 * 1000;
+    }
+    shopState.intervalMs = Math.max(60*1000, ms);
+    shopState.slotCount = Math.max(1, Math.min(24, Math.floor(Number($('#ssSlots').value)||6)));
+    // Adjust next refresh relative to new interval from now if user prefers - keep absolute end but clamp
+    if (shopState.nextRefreshAt - Date.now() > shopState.intervalMs) {
+      shopState.nextRefreshAt = Date.now() + shopState.intervalMs;
+    }
+    saveShop();
+    close();
+    renderShopAvailable();
+    alert('Configurações da loja salvas.');
+  };
+}
+
+document.getElementById('openShopBtn')?.addEventListener('click', openShop);
+document.getElementById('shopBackBtn')?.addEventListener('click', closeShop);
+document.getElementById('shopSettingsBtn')?.addEventListener('click', openShopSettings);
+document.getElementById('shopCatalogBtn')?.addEventListener('click', openShopCatalog);
+document.getElementById('shopForceRefreshBtn')?.addEventListener('click', () => {
+  if (!confirm('Renovar a oferta da loja agora?')) return;
+  refreshShopAvailable(true);
+  renderShopAvailable();
+});
+// Timer roda em background mesmo fora da loja
+ensureShopStock();
+startShopTimer();
+
+
 renderBestiary();
 renderCharLib();
 render();
