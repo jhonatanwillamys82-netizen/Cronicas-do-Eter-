@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v23-fichas-equipamentos';
+const CACHE = 'm7-combat-v24-roxos-registro';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
