@@ -240,7 +240,7 @@
 }
 
 
-/* Novos temas da atualização 14 */
+/* Temas adicionais */
 :root[data-theme="ruby"],
 [data-pcolor="ruby"], [data-bcolor="ruby"] { color-scheme: dark; --bg:#18090d; --bg-grad:radial-gradient(ellipse at top,#42131f 0,#18090d 60%); --header-bg:#260d16e8; --panel:#2b101a; --panel-grad:linear-gradient(145deg,#421827,#210b13); --panel2:#481a2a; --unit-bg:#1d0b12; --input-bg:#10060a; --line:#743047; --gold:#ff647f; --gold-shadow:#ff647f44; --btn-bg:#8f2441; --btn-border:#d43c60; --btn-text:#fff0f3; --danger-bg:#501a24; --danger-border:#a33b4d; --danger-text:#ffe0e5; --notice-bg:#35131d; --notice-border:#9a4056; --notice-text:#ffd0da; --text:#ffedf1; --muted:#c99aa5; --bar-bg:#4a1c2b; --green:#65d6a0; --red:#ff7185; --blue:#ff9ab0; --shadow:0 8px 24px rgba(30,4,12,.55); --modal-backdrop:rgba(10,0,4,.78); }
 :root[data-theme="cyan"],
@@ -1050,6 +1050,66 @@ footer {
   --shadow: 0 8px 24px rgba(5,0,20,.55); --modal-backdrop: rgba(4,2,12,.85);
 }
 
+
+/* ===== ATUALIZAÇÃO 25 — Mapas, Missões, Acessibilidade ===== */
+#mapsOverlay, #questsOverlay {
+  display: none; position: fixed; inset: 0; z-index: 12500;
+  background: var(--bg-grad); background-color: var(--bg);
+  overflow: auto; color: var(--text); padding: 12px 12px 40px;
+}
+#mapsOverlay.open, #questsOverlay.open { display: block; }
+.maps-wrap, .quests-wrap { max-width: 1100px; margin: 0 auto; }
+.map-list-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 12px; margin-top: 12px; }
+.map-card { background: var(--panel-grad); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
+.map-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.map-stage-wrap {
+  position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px;
+  background: #0a0a0a; height: min(70vh, 560px); touch-action: none; user-select: none;
+}
+.map-stage {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+  will-change: transform;
+}
+.map-stage img.map-bg { display: block; max-width: none; pointer-events: none; }
+.map-pin {
+  position: absolute; width: 36px; height: 36px; margin-left: -18px; margin-top: -34px;
+  border: 0; background: transparent; cursor: pointer; padding: 0;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.55));
+  font-size: 28px; line-height: 1; z-index: 2;
+}
+.map-pin:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
+.map-legend {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+}
+.map-legend-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 999px;
+  padding: 4px 10px; font-size: 12px;
+}
+.map-legend-swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); }
+.quest-card {
+  background: var(--panel-grad); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow);
+}
+.quest-card.done { opacity: .85; border-style: dashed; }
+.a11y-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-top: 6px;
+}
+body.a11y-large { font-size: 17px; }
+body.a11y-large .tiny { font-size: 12px; }
+body.a11y-large .brand { font-size: 28px; }
+body.a11y-large button { min-height: 44px; }
+:focus-visible {
+  outline: 3px solid var(--gold) !important;
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+#charSheetOverlay[aria-hidden="false"] { display: block; }
+
 </style>
 </head>
 <body>
@@ -1113,8 +1173,11 @@ footer {
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
         <input type="range" id="sfxVolume" min="0" max="100" value="55" style="width:80px">
       </label>
-      <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens">👤 Biblioteca</button>
-      <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
+      <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens" aria-label="Biblioteca de Personagens">👤 Biblioteca</button>
+      <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos" aria-label="Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
+      <button type="button" class="secondary small-btn" id="openMapsBtn" title="Mapas" aria-label="Abrir Mapas">🗺️ Mapas</button>
+      <button type="button" class="secondary small-btn" id="openQuestsBtn" title="Diário de Missões" aria-label="Abrir Diário de Missões">📜 Missões</button>
+      <button type="button" class="secondary small-btn" id="a11yTextBtn" title="Aumentar ou reduzir texto" aria-label="Alternar tamanho do texto" aria-pressed="false">🔤 Texto</button>
       <button type="button" class="secondary small-btn" id="openShopBtn" title="Abrir Loja">🏪 Loja</button>
     </div>
   </div>
@@ -1156,6 +1219,70 @@ footer {
       <button type="button" class="secondary small-btn" id="shopForceRefreshBtn" title="Renovar agora (teste)">Renovar agora</button>
     </div>
     <div id="shopAvailableGrid" class="shop-grid"></div>
+  </div>
+</div>
+
+
+<div id="mapsOverlay" role="dialog" aria-modal="true" aria-labelledby="mapsTitle" aria-hidden="true">
+  <div class="maps-wrap">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div>
+        <div class="kicker">EXPLORAÇÃO</div>
+        <h2 id="mapsTitle" style="margin:2px 0" tabindex="-1">Mapas</h2>
+        <div class="tiny muted">Crie mapas, adicione locais e organize a legenda.</div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="mapsNewBtn">+ Novo mapa</button>
+        <button type="button" id="mapsBackBtn">Voltar ao Simulador</button>
+      </div>
+    </div>
+    <div id="mapsListView">
+      <div id="mapsListGrid" class="map-list-grid" role="list"></div>
+    </div>
+    <div id="mapsEditorView" style="display:none">
+      <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="secondary small-btn" id="mapsEditorBack">← Lista</button>
+          <h3 id="mapsEditorTitle" style="margin:0" tabindex="-1">Mapa</h3>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="secondary small-btn" id="mapsZoomOut" aria-label="Reduzir zoom">−</button>
+          <button type="button" class="secondary small-btn" id="mapsZoomIn" aria-label="Aumentar zoom">+</button>
+          <button type="button" class="secondary small-btn" id="mapsZoomReset" aria-label="Resetar zoom">100%</button>
+          <button type="button" class="secondary small-btn" id="mapsAddPinBtn">+ Marcador</button>
+          <button type="button" class="secondary small-btn" id="mapsLegendBtn">Legenda</button>
+          <button type="button" class="secondary small-btn" id="mapsEditMetaBtn">Editar mapa</button>
+        </div>
+      </div>
+      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Toque em um marcador para ver detalhes.</p>
+      <div class="map-stage-wrap" id="mapStageWrap" aria-label="Área do mapa">
+        <div class="map-stage" id="mapStage">
+          <img class="map-bg" id="mapBgImg" alt="Imagem de fundo do mapa" draggable="false">
+          <div id="mapPinsLayer"></div>
+        </div>
+      </div>
+      <div class="map-legend" id="mapLegendBar" aria-label="Legenda do mapa"></div>
+    </div>
+  </div>
+</div>
+
+<div id="questsOverlay" role="dialog" aria-modal="true" aria-labelledby="questsTitle" aria-hidden="true">
+  <div class="quests-wrap">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div>
+        <div class="kicker">CAMPANHA</div>
+        <h2 id="questsTitle" style="margin:2px 0" tabindex="-1">Diário de Missões</h2>
+        <div class="tiny muted">Crie missões, escolha participantes e distribua XP e moedas ao concluir.</div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="questsNewBtn">+ Nova missão</button>
+        <button type="button" id="questsBackBtn">Voltar ao Simulador</button>
+      </div>
+    </div>
+    <h3>Pendentes</h3>
+    <div id="questsPending" role="list"></div>
+    <h3 style="margin-top:16px">Concluídas</h3>
+    <div id="questsDone" role="list"></div>
   </div>
 </div>
 
@@ -6817,6 +6944,615 @@ document.getElementById('shopForceRefreshBtn')?.addEventListener('click', () => 
 // Timer roda em background mesmo fora da loja
 ensureShopStock();
 startShopTimer();
+
+
+
+// ========== ATUALIZAÇÃO 25 — MAPAS, MISSÕES, ACESSIBILIDADE ==========
+const MAPS_KEY = 'm7maps';
+const QUESTS_KEY = 'm7quests';
+const A11Y_KEY = 'm7a11y';
+const PIN_MODELS = [
+  { id: 'pin', label: 'Localização', icon: '📍' },
+  { id: 'castle', label: 'Castelo', icon: '🏰' },
+  { id: 'city', label: 'Cidade', icon: '🏙️' },
+  { id: 'port', label: 'Porto', icon: '⚓' },
+  { id: 'star', label: 'Estrela', icon: '⭐' },
+  { id: 'danger', label: 'Perigo', icon: '⚠️' },
+  { id: 'dungeon', label: 'Dungeon', icon: '🗝️' },
+  { id: 'mountain', label: 'Montanha', icon: '⛰️' },
+  { id: 'forest', label: 'Floresta', icon: '🌲' },
+  { id: 'island', label: 'Ilha', icon: '🏝️' }
+];
+function pinModel(id) { return PIN_MODELS.find(p => p.id === id) || PIN_MODELS[0]; }
+
+function loadMapsState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(MAPS_KEY) || 'null');
+    if (d && Array.isArray(d.maps)) return d;
+  } catch (e) {}
+  return { maps: [] };
+}
+function saveMapsState() {
+  try { localStorage.setItem(MAPS_KEY, JSON.stringify(mapsState)); } catch (e) { console.warn('Mapas: quota', e); }
+}
+let mapsState = loadMapsState();
+let currentMapId = null;
+let mapView = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, mode: 'pan' };
+
+function loadQuestsState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(QUESTS_KEY) || 'null');
+    if (d && Array.isArray(d.quests)) return d;
+  } catch (e) {}
+  return { quests: [] };
+}
+function saveQuestsState() {
+  try { localStorage.setItem(QUESTS_KEY, JSON.stringify(questsState)); } catch (e) { console.warn('Missões: quota', e); }
+}
+let questsState = loadQuestsState();
+
+// --- A11y helpers ---
+let a11yLarge = false;
+try { a11yLarge = localStorage.getItem(A11Y_KEY) === '1'; } catch (e) {}
+function applyA11yText() {
+  document.body.classList.toggle('a11y-large', a11yLarge);
+  const btn = document.getElementById('a11yTextBtn');
+  if (btn) {
+    btn.setAttribute('aria-pressed', a11yLarge ? 'true' : 'false');
+    btn.title = a11yLarge ? 'Reduzir tamanho do texto' : 'Aumentar tamanho do texto';
+  }
+}
+applyA11yText();
+
+let lastFocusEl = null;
+function setOverlayOpen(ov, open, focusSelector) {
+  if (!ov) return;
+  ov.classList.toggle('open', open);
+  ov.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) {
+    lastFocusEl = document.activeElement;
+    try { bringPanelToFront(ov); } catch (e) {}
+    // Inert background for better screen reader isolation when supported
+    document.querySelectorAll('main, header, #diceLauncher, #dicePanel').forEach(el => {
+      try { el.inert = true; } catch (e) { el.setAttribute('aria-hidden', 'true'); }
+    });
+    requestAnimationFrame(() => {
+      const t = focusSelector ? ov.querySelector(focusSelector) : ov.querySelector('h2, h3, [tabindex="-1"]');
+      if (t) { try { t.focus(); } catch (e) {} }
+    });
+  } else {
+    document.querySelectorAll('main, header, #diceLauncher, #dicePanel').forEach(el => {
+      try { el.inert = false; } catch (e) { el.removeAttribute('aria-hidden'); }
+    });
+    if (lastFocusEl && typeof lastFocusEl.focus === 'function') {
+      try { lastFocusEl.focus(); } catch (e) {}
+    }
+    lastFocusEl = null;
+  }
+}
+
+// Patch character sheet open/close for TalkBack focus
+(function patchCharSheetA11y() {
+  const _open = typeof openCharSheetOverlay === 'function' ? openCharSheetOverlay : null;
+  const _close = typeof closeCharSheetOverlay === 'function' ? closeCharSheetOverlay : null;
+  if (_open) {
+    window.openCharSheetOverlay = function(htmlContent) {
+      lastFocusEl = document.activeElement;
+      _open(htmlContent);
+      const ov = document.getElementById('charSheetOverlay');
+      if (ov) {
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-modal', 'true');
+        ov.setAttribute('aria-hidden', 'false');
+        ov.setAttribute('aria-label', 'Ficha completa do personagem');
+        document.querySelectorAll('main, header, #diceLauncher, #dicePanel').forEach(el => {
+          try { el.inert = true; } catch (e) {}
+        });
+        requestAnimationFrame(() => {
+          const title = ov.querySelector('h2, .kicker, [tabindex="-1"]');
+          if (title) {
+            title.setAttribute('tabindex', '-1');
+            try { title.focus(); } catch (e) {}
+          }
+        });
+      }
+    };
+  }
+  if (_close) {
+    window.closeCharSheetOverlay = function() {
+      const ov = document.getElementById('charSheetOverlay');
+      if (ov) ov.setAttribute('aria-hidden', 'true');
+      document.querySelectorAll('main, header, #diceLauncher, #dicePanel').forEach(el => {
+        try { el.inert = false; } catch (e) {}
+      });
+      _close();
+      if (lastFocusEl && lastFocusEl.focus) { try { lastFocusEl.focus(); } catch (e) {} }
+      lastFocusEl = null;
+    };
+  }
+})();
+
+// Patch modal for focus
+(function patchModalA11y() {
+  if (typeof modal !== 'function') return;
+  const _modal = modal;
+  const _close = typeof close === 'function' ? close : null;
+  window.modal = function(title, content, options) {
+    lastFocusEl = document.activeElement;
+    _modal(title, content, options || {});
+    const box = document.getElementById('dialogBox') || document.getElementById('modal');
+    const mt = document.getElementById('modalTitle');
+    if (mt) { mt.setAttribute('tabindex', '-1'); requestAnimationFrame(() => { try { mt.focus(); } catch (e) {} }); }
+  };
+  if (_close) {
+    const origClose = _close;
+    // wrap only if not already
+  }
+})();
+
+// ========== MAPS ==========
+function openMaps() {
+  const ov = document.getElementById('mapsOverlay');
+  setOverlayOpen(ov, true, '#mapsTitle');
+  showMapsList();
+  try { playSfx('open'); } catch (e) {}
+}
+function closeMaps() {
+  setOverlayOpen(document.getElementById('mapsOverlay'), false);
+  currentMapId = null;
+}
+function showMapsList() {
+  document.getElementById('mapsListView').style.display = '';
+  document.getElementById('mapsEditorView').style.display = 'none';
+  const grid = document.getElementById('mapsListGrid');
+  if (!mapsState.maps.length) {
+    grid.innerHTML = '<p class="small muted" role="listitem">Nenhum mapa ainda. Crie o primeiro.</p>';
+    return;
+  }
+  grid.innerHTML = mapsState.maps.map(m => `
+    <div class="map-card" role="listitem">
+      ${m.image ? `<img src="${esc(m.image)}" alt="Prévia do mapa ${esc(m.name)}">` : '<div class="tiny muted" style="height:80px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px">Sem imagem</div>'}
+      <h3 style="margin:8px 0 4px">${esc(m.name)}</h3>
+      <div class="tiny muted">${(m.pins||[]).length} marcador(es)</div>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+        <button type="button" class="small-btn" data-map-open="${esc(m.id)}">Abrir</button>
+        <button type="button" class="secondary small-btn" data-map-edit="${esc(m.id)}">Editar</button>
+        <button type="button" class="danger small-btn" data-map-del="${esc(m.id)}">Excluir</button>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('[data-map-open]').forEach(b => b.onclick = () => openMapEditor(b.dataset.mapOpen));
+  grid.querySelectorAll('[data-map-edit]').forEach(b => b.onclick = () => editMapMeta(b.dataset.mapEdit));
+  grid.querySelectorAll('[data-map-del]').forEach(b => b.onclick = () => {
+    const m = mapsState.maps.find(x => x.id === b.dataset.mapDel);
+    if (!m || !confirm(`Excluir o mapa "${m.name}"?`)) return;
+    mapsState.maps = mapsState.maps.filter(x => x.id !== m.id);
+    saveMapsState();
+    showMapsList();
+  });
+}
+function editMapMeta(id) {
+  const m = id ? mapsState.maps.find(x => x.id === id) : null;
+  modal(m ? 'Editar mapa' : 'Novo mapa', `<div class="formstack">
+    <label>Nome<input id="mapName" value="${esc(m?.name || '')}" required></label>
+    <label>Imagem de fundo<input type="file" id="mapImageFile" accept="image/*"></label>
+    ${m?.image ? '<div class="tiny muted">Já existe uma imagem. Envie outra para substituir.</div>' : ''}
+    <div class="row"><button type="button" id="mapMetaSave">Salvar</button><button type="button" class="secondary" id="mapMetaCancel">Cancelar</button></div>
+  </div>`);
+  document.getElementById('mapMetaCancel').onclick = close;
+  document.getElementById('mapMetaSave').onclick = async () => {
+    const name = document.getElementById('mapName').value.trim();
+    if (!name) { alert('Informe o nome.'); return; }
+    let image = m?.image || '';
+    const file = document.getElementById('mapImageFile').files?.[0];
+    if (file) {
+      try {
+        if (typeof compressImageFile === 'function') image = await compressImageFile(file, 1400, 0.72);
+        else {
+          image = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = rej;
+            r.readAsDataURL(file);
+          });
+        }
+      } catch (e) { alert('Falha ao ler a imagem.'); return; }
+    }
+    if (!m && !image) { alert('Envie uma imagem de fundo para o mapa.'); return; }
+    if (m) {
+      m.name = name;
+      if (image) m.image = image;
+    } else {
+      mapsState.maps.push({
+        id: newId('map'),
+        name,
+        image,
+        pins: [],
+        legend: [
+          { id: newId('leg'), name: 'Perigo', color: '#ef4444' },
+          { id: newId('leg'), name: 'Cidade', color: '#3b82f6' },
+          { id: newId('leg'), name: 'Natureza', color: '#22c55e' },
+          { id: newId('leg'), name: 'Importante', color: '#eab308' }
+        ]
+      });
+    }
+    saveMapsState();
+    close();
+    showMapsList();
+  };
+}
+function openMapEditor(id) {
+  const m = mapsState.maps.find(x => x.id === id);
+  if (!m) return;
+  currentMapId = id;
+  document.getElementById('mapsListView').style.display = 'none';
+  document.getElementById('mapsEditorView').style.display = '';
+  document.getElementById('mapsEditorTitle').textContent = m.name;
+  const img = document.getElementById('mapBgImg');
+  img.src = m.image || '';
+  img.alt = 'Mapa: ' + m.name;
+  mapView = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, mode: 'pan' };
+  img.onload = () => { applyMapTransform(); renderMapPins(); renderMapLegend(); };
+  if (img.complete) { applyMapTransform(); renderMapPins(); renderMapLegend(); }
+  requestAnimationFrame(() => document.getElementById('mapsEditorTitle').focus());
+}
+function applyMapTransform() {
+  const stage = document.getElementById('mapStage');
+  if (!stage) return;
+  stage.style.transform = `translate(${mapView.x}px, ${mapView.y}px) scale(${mapView.scale})`;
+}
+function renderMapPins() {
+  const m = mapsState.maps.find(x => x.id === currentMapId);
+  const layer = document.getElementById('mapPinsLayer');
+  const img = document.getElementById('mapBgImg');
+  if (!m || !layer || !img) return;
+  const w = img.naturalWidth || img.width || 1;
+  const h = img.naturalHeight || img.height || 1;
+  layer.innerHTML = (m.pins || []).map(p => {
+    const model = pinModel(p.model);
+    const left = (Number(p.x) || 0) * w;
+    const top = (Number(p.y) || 0) * h;
+    const color = p.color || '#eab308';
+    return `<button type="button" class="map-pin" data-pin="${esc(p.id)}"
+      style="left:${left}px;top:${top}px;color:${esc(color)}"
+      aria-label="Marcador ${esc(p.name || model.label)}">${model.icon}</button>`;
+  }).join('');
+  layer.querySelectorAll('[data-pin]').forEach(b => {
+    b.onclick = (ev) => { ev.stopPropagation(); openPinInfo(b.dataset.pin); };
+  });
+}
+function renderMapLegend() {
+  const m = mapsState.maps.find(x => x.id === currentMapId);
+  const bar = document.getElementById('mapLegendBar');
+  if (!m || !bar) return;
+  bar.innerHTML = (m.legend || []).map(l =>
+    `<span class="map-legend-item"><span class="map-legend-swatch" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>`
+  ).join('') || '<span class="tiny muted">Sem legenda. Use o botão Legenda para configurar.</span>';
+}
+function openPinInfo(pinId) {
+  const m = mapsState.maps.find(x => x.id === currentMapId);
+  const p = m?.pins?.find(x => x.id === pinId);
+  if (!p) return;
+  const model = pinModel(p.model);
+  modal(p.name || model.label, `<div class="formstack">
+    ${p.image ? `<img src="${esc(p.image)}" alt="Imagem de ${esc(p.name)}" style="max-width:100%;max-height:180px;border-radius:10px;object-fit:contain">` : ''}
+    <div class="notice">${model.icon} ${esc(model.label)} · <span style="color:${esc(p.color||'#eab308')}">●</span> ${esc(p.color||'')}</div>
+    <p>${esc(p.desc || 'Sem descrição.')}</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button type="button" id="pinEditBtn">Editar</button>
+      <button type="button" class="danger" id="pinDelBtn">Excluir</button>
+      <button type="button" class="secondary" id="pinCloseBtn">Fechar</button>
+    </div>
+  </div>`);
+  document.getElementById('pinCloseBtn').onclick = close;
+  document.getElementById('pinDelBtn').onclick = () => {
+    if (!confirm('Excluir este marcador?')) return;
+    m.pins = m.pins.filter(x => x.id !== pinId);
+    saveMapsState();
+    close();
+    renderMapPins();
+  };
+  document.getElementById('pinEditBtn').onclick = () => { close(); openPinForm(pinId); };
+}
+function openPinForm(pinId, presetXY) {
+  const m = mapsState.maps.find(x => x.id === currentMapId);
+  if (!m) return;
+  const p = pinId ? m.pins.find(x => x.id === pinId) : null;
+  const models = PIN_MODELS.map(pm => `<option value="${pm.id}" ${p?.model===pm.id?'selected':''}>${pm.icon} ${pm.label}</option>`).join('');
+  modal(p ? 'Editar marcador' : 'Novo marcador', `<div class="formstack">
+    <label>Nome do local<input id="pinName" value="${esc(p?.name || '')}"></label>
+    <label>Modelo<select id="pinModel">${models}</select></label>
+    <label>Cor<input id="pinColor" type="color" value="${esc(p?.color || '#eab308')}"></label>
+    <label>Descrição<textarea id="pinDesc" rows="3">${esc(p?.desc || '')}</textarea></label>
+    <label>Imagem do local<input type="file" id="pinImgFile" accept="image/*"></label>
+    <div class="row"><button type="button" id="pinSave">Salvar</button><button type="button" class="secondary" id="pinCancel">Cancelar</button></div>
+  </div>`);
+  document.getElementById('pinCancel').onclick = close;
+  document.getElementById('pinSave').onclick = async () => {
+    let image = p?.image || '';
+    const file = document.getElementById('pinImgFile').files?.[0];
+    if (file) {
+      try {
+        image = typeof compressImageFile === 'function' ? await compressImageFile(file, 600, 0.7) : await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});
+      } catch (e) {}
+    }
+    const data = {
+      id: p?.id || newId('pin'),
+      name: document.getElementById('pinName').value.trim() || 'Local',
+      model: document.getElementById('pinModel').value,
+      color: document.getElementById('pinColor').value,
+      desc: document.getElementById('pinDesc').value.trim(),
+      image,
+      x: p ? p.x : (presetXY?.x ?? 0.5),
+      y: p ? p.y : (presetXY?.y ?? 0.5)
+    };
+    if (p) Object.assign(p, data);
+    else m.pins.push(data);
+    saveMapsState();
+    close();
+    renderMapPins();
+  };
+}
+function openLegendEditor() {
+  const m = mapsState.maps.find(x => x.id === currentMapId);
+  if (!m) return;
+  m.legend = Array.isArray(m.legend) ? m.legend : [];
+  const rows = m.legend.map((l, i) => `
+    <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap" data-leg-i="${i}">
+      <input data-leg-name value="${esc(l.name)}" style="flex:1;min-width:120px" aria-label="Nome da legenda">
+      <input data-leg-color type="color" value="${esc(l.color||'#888888')}" aria-label="Cor da legenda">
+      <button type="button" class="danger small-btn" data-leg-del="${i}">×</button>
+    </div>`).join('');
+  modal('Legenda do mapa', `<div class="formstack">
+    <div id="legRows">${rows || '<p class="small muted">Nenhum item.</p>'}</div>
+    <button type="button" class="secondary small-btn" id="legAdd">+ Item</button>
+    <div class="row"><button type="button" id="legSave">Salvar</button><button type="button" class="secondary" id="legCancel">Cancelar</button></div>
+  </div>`);
+  document.getElementById('legCancel').onclick = close;
+  document.getElementById('legAdd').onclick = () => {
+    m.legend.push({ id: newId('leg'), name: 'Nova categoria', color: '#a78bfa' });
+    close(); openLegendEditor();
+  };
+  document.querySelectorAll('[data-leg-del]').forEach(b => b.onclick = () => {
+    m.legend.splice(+b.dataset.legDel, 1);
+    close(); openLegendEditor();
+  });
+  document.getElementById('legSave').onclick = () => {
+    const nodes = [...document.querySelectorAll('#legRows [data-leg-i]')];
+    m.legend = nodes.map(n => ({
+      id: newId('leg'),
+      name: n.querySelector('[data-leg-name]').value.trim() || 'Item',
+      color: n.querySelector('[data-leg-color]').value
+    }));
+    saveMapsState();
+    close();
+    renderMapLegend();
+  };
+}
+// Map pan/zoom
+(function wireMapNav() {
+  const wrap = () => document.getElementById('mapStageWrap');
+  const onDown = (e) => {
+    if (!document.getElementById('mapsEditorView') || document.getElementById('mapsEditorView').style.display === 'none') return;
+    if (e.target.closest('.map-pin')) return;
+    mapView.dragging = true;
+    mapView.lastX = e.clientX ?? e.touches?.[0]?.clientX;
+    mapView.lastY = e.clientY ?? e.touches?.[0]?.clientY;
+  };
+  const onMove = (e) => {
+    if (!mapView.dragging) return;
+    const cx = e.clientX ?? e.touches?.[0]?.clientX;
+    const cy = e.clientY ?? e.touches?.[0]?.clientY;
+    if (cx == null) return;
+    mapView.x += cx - mapView.lastX;
+    mapView.y += cy - mapView.lastY;
+    mapView.lastX = cx; mapView.lastY = cy;
+    applyMapTransform();
+    e.preventDefault();
+  };
+  const onUp = () => { mapView.dragging = false; };
+  document.addEventListener('mousedown', onDown);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+  document.addEventListener('touchstart', onDown, { passive: true });
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('touchend', onUp);
+  document.getElementById('mapsZoomIn')?.addEventListener('click', () => { mapView.scale = Math.min(4, mapView.scale * 1.2); applyMapTransform(); });
+  document.getElementById('mapsZoomOut')?.addEventListener('click', () => { mapView.scale = Math.max(0.3, mapView.scale / 1.2); applyMapTransform(); });
+  document.getElementById('mapsZoomReset')?.addEventListener('click', () => { mapView.scale = 1; mapView.x = 0; mapView.y = 0; applyMapTransform(); });
+  document.getElementById('mapsAddPinBtn')?.addEventListener('click', () => {
+    // place at center of current view relative to image
+    const img = document.getElementById('mapBgImg');
+    const wrapEl = wrap();
+    if (!img || !wrapEl) { openPinForm(null, { x: 0.5, y: 0.5 }); return; }
+    const rect = wrapEl.getBoundingClientRect();
+    const cx = (rect.width / 2 - mapView.x) / mapView.scale;
+    const cy = (rect.height / 2 - mapView.y) / mapView.scale;
+    const w = img.naturalWidth || 1;
+    const h = img.naturalHeight || 1;
+    openPinForm(null, { x: Math.max(0, Math.min(1, cx / w)), y: Math.max(0, Math.min(1, cy / h)) });
+  });
+  document.getElementById('mapsLegendBtn')?.addEventListener('click', openLegendEditor);
+  document.getElementById('mapsEditMetaBtn')?.addEventListener('click', () => editMapMeta(currentMapId));
+  document.getElementById('mapsEditorBack')?.addEventListener('click', showMapsList);
+})();
+
+// ========== QUESTS ==========
+function openQuests() {
+  setOverlayOpen(document.getElementById('questsOverlay'), true, '#questsTitle');
+  renderQuests();
+  try { playSfx('open'); } catch (e) {}
+}
+function closeQuests() {
+  setOverlayOpen(document.getElementById('questsOverlay'), false);
+}
+function allKnownCharacters() {
+  const byId = new Map();
+  (typeof charLib !== 'undefined' ? charLib : []).forEach(c => byId.set(c.id, c));
+  (state.units || []).filter(u => u.kind === 'Personagem').forEach(u => {
+    if (u.fromCharLib && byId.has(u.fromCharLib)) return;
+    byId.set(u.id || ('battle-' + u.name), { id: u.fromCharLib || u.id || u.name, name: u.name, _battleRef: true, _unit: u });
+  });
+  return [...byId.values()];
+}
+function applyRewardToCharacter(refId, name, xp, coins) {
+  // Update library
+  if (typeof charLib !== 'undefined') {
+    const c = charLib.find(x => x.id === refId) || charLib.find(x => x.name === name);
+    if (c) {
+      c.xp = Math.max(0, Number(c.xp) || 0) + xp;
+      c.coins = Math.max(0, Number(c.coins) || 0) + coins;
+    }
+  }
+  // Update battle units
+  (state.units || []).forEach(u => {
+    if (u.kind !== 'Personagem') return;
+    if ((refId && (u.fromCharLib === refId || u.id === refId)) || u.name === name) {
+      u.xp = Math.max(0, Number(u.xp) || 0) + xp;
+      u.coins = Math.max(0, Number(u.coins) || 0) + coins;
+      if (typeof processXpLevelUps === 'function') processXpLevelUps(u);
+      else if (typeof ensureBaseStats === 'function') ensureBaseStats(u);
+    }
+  });
+}
+function renderQuests() {
+  const pending = questsState.quests.filter(q => !q.completed);
+  const done = questsState.quests.filter(q => q.completed);
+  const fmt = (q) => {
+    const parts = (q.participantNames || []).join(', ') || '—';
+    return `<div class="quest-card ${q.completed ? 'done' : ''}" role="listitem">
+      <div class="row between" style="flex-wrap:wrap;gap:6px">
+        <div>
+          <h3 style="margin:0">${esc(q.title)}</h3>
+          <div class="tiny muted">${esc(q.difficulty || 'Normal')} · ${esc(parts)}</div>
+        </div>
+        <span class="tag">${q.rewardXp || 0} XP · ${q.rewardCoins || 0} moedas</span>
+      </div>
+      ${q.desc ? `<p class="small muted">${esc(q.desc)}</p>` : ''}
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" data-q-view="${esc(q.id)}">Detalhes</button>
+        ${q.completed
+          ? `<span class="tag" aria-label="Missão concluída">Concluída</span>`
+          : `<button type="button" class="small-btn" data-q-done="${esc(q.id)}">Concluir</button>
+             <button type="button" class="secondary small-btn" data-q-edit="${esc(q.id)}">Editar</button>
+             <button type="button" class="danger small-btn" data-q-del="${esc(q.id)}">Excluir</button>`}
+      </div>
+    </div>`;
+  };
+  document.getElementById('questsPending').innerHTML = pending.map(fmt).join('') || '<p class="small muted">Nenhuma missão pendente.</p>';
+  document.getElementById('questsDone').innerHTML = done.map(fmt).join('') || '<p class="small muted">Nenhuma missão concluída.</p>';
+  document.querySelectorAll('[data-q-done]').forEach(b => b.onclick = () => completeQuest(b.dataset.qDone));
+  document.querySelectorAll('[data-q-edit]').forEach(b => b.onclick = () => openQuestForm(b.dataset.qEdit));
+  document.querySelectorAll('[data-q-del]').forEach(b => b.onclick = () => {
+    const q = questsState.quests.find(x => x.id === b.dataset.qDel);
+    if (!q || !confirm(`Excluir a missão "${q.title}"?`)) return;
+    questsState.quests = questsState.quests.filter(x => x.id !== q.id);
+    saveQuestsState();
+    renderQuests();
+  });
+  document.querySelectorAll('[data-q-view]').forEach(b => b.onclick = () => {
+    const q = questsState.quests.find(x => x.id === b.dataset.qView);
+    if (!q) return;
+    modal(q.title, `<div class="formstack">
+      <div class="notice">${esc(q.difficulty)} · ${q.completed ? 'Concluída' : 'Pendente'}</div>
+      <p>${esc(q.desc || 'Sem descrição')}</p>
+      <div class="tiny"><b>Participantes:</b> ${esc((q.participantNames||[]).join(', ') || '—')}</div>
+      <div class="tiny"><b>Recompensa:</b> ${q.rewardXp||0} XP e ${q.rewardCoins||0} moedas para cada participante</div>
+      ${q.completedAt ? `<div class="tiny muted">Concluída em ${esc(q.completedAt)}</div>` : ''}
+      <button type="button" class="secondary" id="qViewClose">Fechar</button>
+    </div>`);
+    document.getElementById('qViewClose').onclick = close;
+  });
+}
+function openQuestForm(id) {
+  const q = id ? questsState.quests.find(x => x.id === id) : null;
+  const chars = allKnownCharacters();
+  const checks = chars.map(c => {
+    const selected = q && (q.participantIds || []).includes(c.id);
+    return `<label class="check-label" style="display:block;margin:4px 0">
+      <input type="checkbox" data-qp-id="${esc(c.id)}" data-qp-name="${esc(c.name)}" ${selected?'checked':''}> ${esc(c.name)}
+    </label>`;
+  }).join('') || '<p class="small muted">Cadastre personagens na Biblioteca ou adicione-os à batalha.</p>';
+  const diffs = ['Fácil','Normal','Difícil','Épica','Lendária'];
+  modal(q ? 'Editar missão' : 'Nova missão', `<div class="formstack">
+    <label>Título<input id="qTitle" value="${esc(q?.title || '')}" required></label>
+    <label>Descrição<textarea id="qDesc" rows="3">${esc(q?.desc || '')}</textarea></label>
+    <label>Dificuldade<select id="qDiff">${diffs.map(d => `<option ${ (q?.difficulty||'Normal')===d?'selected':''}>${d}</option>`).join('')}</select></label>
+    <div class="grid2">
+      <label>XP (cada um)<input id="qXp" type="number" min="0" value="${q?.rewardXp ?? 100}"></label>
+      <label>Moedas (cada um)<input id="qCoins" type="number" min="0" value="${q?.rewardCoins ?? 50}"></label>
+    </div>
+    <div class="tiny" style="margin-top:6px"><b>Participantes</b></div>
+    <div style="max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">${checks}</div>
+    <div class="row"><button type="button" id="qSave">Salvar</button><button type="button" class="secondary" id="qCancel">Cancelar</button></div>
+  </div>`);
+  document.getElementById('qCancel').onclick = close;
+  document.getElementById('qSave').onclick = () => {
+    const title = document.getElementById('qTitle').value.trim();
+    if (!title) { alert('Informe o título.'); return; }
+    const ids = []; const names = [];
+    document.querySelectorAll('[data-qp-id]:checked').forEach(el => {
+      ids.push(el.dataset.qpId);
+      names.push(el.dataset.qpName);
+    });
+    if (!ids.length) { alert('Selecione ao menos um participante.'); return; }
+    const obj = {
+      id: q?.id || newId('quest'),
+      title,
+      desc: document.getElementById('qDesc').value.trim(),
+      difficulty: document.getElementById('qDiff').value,
+      participantIds: ids,
+      participantNames: names,
+      rewardXp: Math.max(0, Math.floor(Number(document.getElementById('qXp').value) || 0)),
+      rewardCoins: Math.max(0, Math.floor(Number(document.getElementById('qCoins').value) || 0)),
+      completed: q?.completed || false,
+      rewardsGranted: !!q?.rewardsGranted,
+      completedAt: q?.completedAt || null
+    };
+    if (q) Object.assign(q, obj);
+    else questsState.quests.push(obj);
+    saveQuestsState();
+    close();
+    renderQuests();
+  };
+}
+function completeQuest(id) {
+  const q = questsState.quests.find(x => x.id === id);
+  if (!q || q.completed || q.rewardsGranted) {
+    alert('Esta missão já foi concluída ou as recompensas já foram entregues.');
+    return;
+  }
+  if (!confirm(`Concluir "${q.title}"?\nCada participante receberá ${q.rewardXp||0} XP e ${q.rewardCoins||0} moedas.`)) return;
+  const xp = Math.max(0, Math.floor(Number(q.rewardXp) || 0));
+  const coins = Math.max(0, Math.floor(Number(q.rewardCoins) || 0));
+  (q.participantIds || []).forEach((pid, i) => {
+    const name = (q.participantNames || [])[i] || '';
+    applyRewardToCharacter(pid, name, xp, coins);
+  });
+  q.completed = true;
+  q.rewardsGranted = true;
+  q.completedAt = new Date().toLocaleString('pt-BR');
+  saveQuestsState();
+  if (typeof saveCharLib === 'function') saveCharLib();
+  if (typeof save === 'function') save();
+  if (typeof addLog === 'function') addLog(`Missão concluída: ${q.title}. Recompensas distribuídas (${xp} XP e ${coins} moedas cada).`);
+  renderQuests();
+  alert('Missão concluída e recompensas distribuídas.');
+  try { playSfx('confirm'); } catch (e) {}
+}
+
+// Wire top buttons
+document.getElementById('openMapsBtn')?.addEventListener('click', openMaps);
+document.getElementById('mapsBackBtn')?.addEventListener('click', closeMaps);
+document.getElementById('mapsNewBtn')?.addEventListener('click', () => editMapMeta(null));
+document.getElementById('openQuestsBtn')?.addEventListener('click', openQuests);
+document.getElementById('questsBackBtn')?.addEventListener('click', closeQuests);
+document.getElementById('questsNewBtn')?.addEventListener('click', () => openQuestForm(null));
+document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
+  a11yLarge = !a11yLarge;
+  try { localStorage.setItem(A11Y_KEY, a11yLarge ? '1' : '0'); } catch (e) {}
+  applyA11yText();
+});
 
 
 renderBestiary();

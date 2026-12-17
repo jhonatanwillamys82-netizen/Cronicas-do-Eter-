@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v24-roxos-registro';
+const CACHE = 'm7-combat-v25-maps-quests-a11y';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
