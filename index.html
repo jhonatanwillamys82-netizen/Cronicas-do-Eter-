@@ -945,6 +945,80 @@ footer {
 }
 .shop-cat { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 
+
+#charSheetOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 13000;
+  background: var(--bg-grad);
+  background-color: var(--bg);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  color: var(--text);
+  padding: 12px 12px 48px;
+}
+#charSheetOverlay.open { display: block; }
+.char-sheet-wrap { max-width: 820px; margin: 0 auto; }
+.char-sheet-section {
+  background: var(--panel-grad);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  box-shadow: var(--shadow);
+}
+.char-sheet-section h3 {
+  margin: 0 0 10px;
+  color: var(--gold);
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+.char-sheet-block {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.char-sheet-block:first-of-type { border-top: 0; padding-top: 0; }
+.char-sheet-hero {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.char-sheet-hero img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+
+:root[data-theme="verde-dourado"],
+[data-pcolor="verde-dourado"], [data-bcolor="verde-dourado"] {
+  color-scheme: dark;
+  --bg: #0a1408; --bg-grad: radial-gradient(ellipse at top, #1a3d12 0, #0a1408 55%);
+  --header-bg: #0f1e0ce8; --panel: #142616; --panel-grad: linear-gradient(145deg,#1c3a1e,#101e12);
+  --panel2: #243f28; --unit-bg: #0e1a0e; --input-bg: #081008; --line: #3d6b3a;
+  --gold: #e8c547; --gold-shadow: #e8c54744; --btn-bg: #3f6b1f; --btn-border: #c9a227; --btn-text: #fff8e0;
+  --danger-bg: #3f1a1a; --danger-border: #b91c1c; --danger-text: #fee2e2;
+  --notice-bg: #1a2e14; --notice-border: #a38b2a; --notice-text: #f5e6a8;
+  --text: #f3f7e8; --muted: #a8c49a; --bar-bg: #1f4a22; --green: #6ee7a0; --red: #f87171; --blue: #e8c547;
+  --shadow: 0 8px 24px rgba(0,20,5,.5); --modal-backdrop: rgba(5,15,0,.82);
+}
+:root[data-theme="azul-roxo-preto"],
+[data-pcolor="azul-roxo-preto"], [data-bcolor="azul-roxo-preto"] {
+  color-scheme: dark;
+  --bg: #06050c; --bg-grad: radial-gradient(ellipse at top, #1a1040 0, #06050c 55%);
+  --header-bg: #0c0a18e8; --panel: #12102a; --panel-grad: linear-gradient(145deg,#1c1840,#0e0c20);
+  --panel2: #221e48; --unit-bg: #0c0a1c; --input-bg: #080612; --line: #3b3480;
+  --gold: #8b7cff; --gold-shadow: #8b7cff44; --btn-bg: #2a1f7a; --btn-border: #6d5cff; --btn-text: #f0eeff;
+  --danger-bg: #3f1420; --danger-border: #e11d48; --danger-text: #ffe4e6;
+  --notice-bg: #14102e; --notice-border: #5b4db8; --notice-text: #d4cfff;
+  --text: #ebe8ff; --muted: #a39fd0; --bar-bg: #1e1a48; --green: #6ee7b7; --red: #fb7185; --blue: #60a5fa;
+  --shadow: 0 8px 24px rgba(5,0,20,.55); --modal-backdrop: rgba(4,2,12,.85);
+}
+
 </style>
 </head>
 <body>
@@ -998,6 +1072,8 @@ footer {
         <option value="electric">Elétrico</option>
         <option value="arcane">Arcano</option>
         <option value="frost">Gélido</option>
+        <option value="verde-dourado">Verde com Dourado</option>
+        <option value="azul-roxo-preto">Azul, Roxo e Preto</option>
       </select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
@@ -1114,7 +1190,11 @@ footer {
         <h2 style="margin-bottom:2px">Biblioteca de Personagens</h2>
         <div class="tiny">Cadastre personagens permanentemente e adicione-os às batalhas quando precisar.</div>
       </div>
-      <button id="addCharLibBtn">+ Novo personagem</button>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="secondary small-btn" id="importCharLibBtn">Importar ficha</button>
+        <button id="addCharLibBtn">+ Novo personagem</button>
+        <input type="file" id="importCharFile" accept=".m7char,application/json" style="display:none">
+      </div>
     </div>
     <div class="bestiary-filters" style="margin-top:10px">
       <input type="search" id="charLibSearch" placeholder="Pesquisar nome..." style="flex:1;min-width:140px">
@@ -1198,10 +1278,11 @@ const THEME_COLORS = {
   ruby: '#260d16', cyan: '#092329', orange: '#281609',
   pink: '#24102b', emerald: '#092318', navy: '#0c1730', wine: '#260e16',
   galaxy: '#0a0618', ocean: '#021824', infernal: '#0c0404', nature: '#0a1408',
-  electric: '#050508', arcane: '#12081c', frost: '#0c141c'
+  electric: '#050508', arcane: '#12081c', frost: '#0c141c',
+  'verde-dourado': '#0a1408', 'azul-roxo-preto': '#06050c'
 };
 
-const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost'];
+const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto'];
 
 // ==========================================
 // ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
@@ -1963,10 +2044,12 @@ function render() {
       <div class="row" style="margin-top:8px">
         <button class="secondary small-btn" data-select="${i}">${i === state.active ? 'Ativo' : 'Selecionar'}</button>
         <button class="secondary small-btn" data-edit="${i}">Editar</button>
+        ${u.kind === 'Personagem' ? `<button class="secondary small-btn" data-sheet-view="${i}">Ver ficha</button>` : ''}
         <button class="secondary small-btn" data-set-team="${i}">Equipe / Cores</button>
         <button class="secondary small-btn" data-fx="${i}">Efeitos (${(u.effects || []).length})</button>
         <button class="secondary small-btn" data-inventory="${i}">Inventário (${(u.inventory || []).reduce((n,it)=>n+(Number(it.qty)||0),0)})</button>
         <button class="secondary small-btn" data-passives="${i}">Passivas (${(u.passives || []).length})</button>
+        <button class="secondary small-btn" data-sheet-export="${i}" title="Baixar ficha">⬇ Baixar ficha</button>
         <button class="secondary small-btn" data-store="${i}" title="Armazenar na Biblioteca ou Biblioteca de Inimigos">💾 Armazenar</button>
       </div>
     </div>
@@ -1999,6 +2082,17 @@ function render() {
     toggleUnitCollapse(+b.dataset.collapse);
   });
   document.querySelectorAll('[data-store]').forEach(b => b.onclick = () => storeParticipant(+b.dataset.store));
+  document.querySelectorAll('[data-sheet-export]').forEach(b => b.onclick = () => {
+    const u = state.units[+b.dataset.sheetExport];
+    if (u) exportCharSheet(u);
+  });
+  document.querySelectorAll('[data-sheet-view]').forEach(b => b.onclick = () => {
+    const u = state.units[+b.dataset.sheetView];
+    if (!u) return;
+    openCharSheetOverlay(buildCharSheetHtml(u, { fromBattle: true }));
+    document.getElementById('charSheetClose').onclick = closeCharSheetOverlay;
+    document.getElementById('charSheetDownload').onclick = () => exportCharSheet(u);
+  });
 
   setupUnitDragAndDrop();
 }
@@ -4855,69 +4949,382 @@ function passiveEditorRow(p) {
 }
 
 
+function buildCharSheetHtml(c, opts) {
+  opts = opts || {};
+  const fromBattle = !!opts.fromBattle;
+  const skills = Array.isArray(c.skills) ? c.skills : [];
+  const passives = Array.isArray(c.passives) ? c.passives : [];
+  const inv = Array.isArray(c.inventory) ? c.inventory : [];
+  const equip = c.equipment && typeof c.equipment === 'object' ? c.equipment : {};
+  const effects = Array.isArray(c.effects) ? c.effects : [];
+
+  const skillBlocks = skills.map((s, i) => {
+    const lines = [];
+    const type = s.useMagic && !s.useStr ? 'Mágica' : (s.useStr && !s.useMagic ? 'Física' : (s.useStr || s.useMagic ? 'Híbrida' : (s.type === 'magic' ? 'Mágica' : 'Física/Geral')));
+    lines.push(`<div class="tiny"><b>Tipo:</b> ${esc(type)}</div>`);
+    lines.push(`<div class="tiny"><b>Potência:</b> ${s.power ?? 0} · <b>Custo de Mana:</b> ${s.cost ?? 0}${s.cooldown ? ` · <b>Recarga:</b> ${s.cooldown}` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`);
+    if (s.aoeEnemies) lines.push('<div class="tiny">Afeta múltiplos alvos</div>');
+    if (s.ignoreDefense) lines.push(`<div class="tiny">Ignora defesa: ${s.ignoreDefenseMode === 'fixed' ? (s.ignoreDefenseValue + ' pts') : 'total'}</div>`);
+    if (s.recoverHp || s.canHealHp) lines.push('<div class="tiny">Recupera HP</div>');
+    if (s.recoverMana || s.canHealMana) lines.push('<div class="tiny">Recupera Mana</div>');
+    if (s.drainMana || s.canDrainMana) lines.push('<div class="tiny">Drena Mana</div>');
+    if (s.canAttr) lines.push(`<div class="tiny">Modifica atributos${s.allowedAttrs && s.allowedAttrs.length ? ': ' + s.allowedAttrs.join(', ') : ''}${s.effectTargetMode === 'individual' ? ' (alvos individuais)' : ''}</div>`);
+    if (s.effectName) lines.push(`<div class="tiny"><b>Efeito:</b> ${esc(s.effectName)}${s.effectTurns ? ` (${s.effectTurns} turnos)` : ''}${s.effectDesc ? ' — ' + esc(s.effectDesc) : ''}</div>`);
+    return `<div class="char-sheet-block">
+      <div class="row between"><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b></div>
+      ${s.description ? `<p class="small muted" style="margin:4px 0">${esc(s.description)}</p>` : ''}
+      ${lines.join('')}
+    </div>`;
+  }).join('') || '<p class="small muted">Nenhuma habilidade especial.</p>';
+
+  const passiveBlocks = passives.map((p, i) => {
+    return `<div class="char-sheet-block">
+      <div class="row between"><b>✦ ${esc(p.name || ('Passiva ' + (i+1)))}</b><span class="tag">${p.used||0}/${p.max||1} usos</span></div>
+      ${p.desc ? `<p class="small muted" style="margin:4px 0">${esc(p.desc)}</p>` : ''}
+      <div class="tiny">Máximo de usos: ${p.max||1}${p.canAttr ? ' · Pode modificar atributos' : ''}</div>
+    </div>`;
+  }).join('') || '<p class="small muted">Nenhuma habilidade passiva.</p>';
+
+  const itemBlocks = inv.map(it => {
+    const bonus = it.bonus || {};
+    const parts = [];
+    if (it.kind === 'consumable') {
+      if (it.hp) parts.push(`+${it.hp} HP`);
+      if (it.mana) parts.push(`+${it.mana} Mana`);
+      if (it.dmgOn && it.dmg) parts.push(`Dano ${it.dmg}`);
+    } else {
+      if (bonus.str) parts.push(`Força ${bonus.str>0?'+':''}${bonus.str}`);
+      if (bonus.magic) parts.push(`Magia ${bonus.magic>0?'+':''}${bonus.magic}`);
+      if (bonus.def) parts.push(`Defesa ${bonus.def>0?'+':''}${bonus.def}`);
+    }
+    return `<div class="char-sheet-block">
+      <div class="row between"><b>${esc(it.name)}</b><span class="tag">x${Number(it.qty)||0}${it.category ? ' · ' + esc(it.category) : ''}</span></div>
+      ${it.desc ? `<p class="small muted" style="margin:4px 0">${esc(it.desc)}</p>` : ''}
+      <div class="tiny">${it.kind === 'consumable' ? 'Consumível' : 'Item / equipamento'}${it.slot ? ' · Espaço: ' + esc(it.slot) : ''}</div>
+      ${parts.length ? `<div class="tiny"><b>Efeitos:</b> ${parts.map(esc).join(' · ')}</div>` : ''}
+    </div>`;
+  }).join('') || '<p class="small muted">Inventário vazio.</p>';
+
+  const slots = (typeof EQUIP_SLOTS !== 'undefined' ? EQUIP_SLOTS : [['weapon1','Arma 1'],['weapon2','Arma 2'],['armor','Armadura'],['acc1','Acessório 1'],['acc2','Acessório 2'],['acc3','Acessório 3']]);
+  const equipBlocks = slots.map(([key, label]) => {
+    const id = equip[key];
+    const it = id ? inv.find(x => x.id === id) : null;
+    if (!it) return `<div class="char-sheet-block"><b>${esc(label)}:</b> <span class="muted">Vazio</span></div>`;
+    const bonus = it.bonus || {};
+    const parts = [];
+    if (bonus.str) parts.push(`Força ${bonus.str>0?'+':''}${bonus.str}`);
+    if (bonus.magic) parts.push(`Magia ${bonus.magic>0?'+':''}${bonus.magic}`);
+    if (bonus.def) parts.push(`Defesa ${bonus.def>0?'+':''}${bonus.def}`);
+    return `<div class="char-sheet-block">
+      <div class="row between"><b>${esc(label)}</b><span class="tag">${esc(it.name)}</span></div>
+      ${it.desc ? `<p class="small muted" style="margin:4px 0">${esc(it.desc)}</p>` : ''}
+      ${parts.length ? `<div class="tiny"><b>Bônus:</b> ${parts.map(esc).join(' · ')}</div>` : '<div class="tiny muted">Sem bônus numéricos</div>'}
+    </div>`;
+  }).join('');
+
+  const effectBlocks = effects.map(e => {
+    let mod = '';
+    if (e.attrMod) {
+      try {
+        const m = typeof normalizeAttrMod === 'function' ? normalizeAttrMod(e.attrMod) : e.attrMod;
+        if (m) mod = ` · ${m.stat} ${typeof attrOpLabel === 'function' ? attrOpLabel(m.op) : m.op}${m.value}`;
+      } catch (err) {}
+    }
+    const dur = e.permanent ? 'permanente' : `${e.turns ?? '?'} turno(s)`;
+    return `<div class="char-sheet-block">
+      <div class="row between"><b>${esc(e.name)}</b><span class="tag">${esc(dur)}</span></div>
+      ${e.desc ? `<p class="small muted" style="margin:4px 0">${esc(e.desc)}</p>` : ''}
+      <div class="tiny">${mod ? 'Modificação:' + esc(mod) : 'Sem modificação de atributo'}${e.source ? ' · Fonte: ' + esc(e.source) : ''}</div>
+    </div>`;
+  }).join('') || '<p class="small muted">Nenhum efeito ativo.</p>';
+
+  return `<div class="char-sheet-wrap">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <div>
+        <div class="kicker">FICHA COMPLETA</div>
+        <h2 style="margin:2px 0">${esc(c.name || 'Sem nome')}</h2>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="charSheetDownload">Baixar ficha</button>
+        ${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetEdit">Editar</button>'}
+        ${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetBattle">+ Batalha</button>'}
+        <button type="button" id="charSheetClose">Fechar</button>
+      </div>
+    </div>
+
+    <section class="char-sheet-section">
+      <h3>Informações gerais</h3>
+      <div class="char-sheet-hero">
+        ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div class="tiny muted" style="width:120px;height:120px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:14px">Sem imagem</div>'}
+        <div style="flex:1;min-width:180px">
+          <div class="small"><b>Raça:</b> ${esc(c.race || '—')}</div>
+          <div class="small"><b>Classe:</b> ${esc(c.className || '—')}</div>
+          <div class="small"><b>Nível:</b> ${c.level || 1}</div>
+          ${c.description ? `<p class="small muted" style="margin-top:8px">${esc(c.description)}</p>` : ''}
+        </div>
+      </div>
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Status</h3>
+      <div class="grid2">
+        <div class="stat">HP <b>${c.hp != null ? c.hp : (c.maxHp || 0)}/${c.maxHp || 0}</b></div>
+        <div class="stat">Mana <b>${c.mana != null ? c.mana : (c.maxMana || 0)}/${c.maxMana || 0}</b></div>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <div class="stat">Força<br><b>${c.str || 0}</b></div>
+        <div class="stat">Magia<br><b>${c.magic || 0}</b></div>
+        <div class="stat">Defesa<br><b>${c.def || 0}</b></div>
+      </div>
+      <div class="tiny" style="margin-top:8px">XP ${c.xp || 0}/${c.xpNext || 100} · Moedas ${c.coins || 0} · Pontos ${c.points || 0}</div>
+      ${(c.regenHp || c.regenMana) ? `<div class="tiny muted">Regeneração: HP ${c.regenHp||0}/turno · Mana ${c.regenMana||0}/turno</div>` : ''}
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Habilidades especiais (${skills.length})</h3>
+      ${skillBlocks}
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Habilidades passivas (${passives.length})</h3>
+      ${passiveBlocks}
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Equipamentos</h3>
+      ${equipBlocks}
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h3>
+      ${itemBlocks}
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Efeitos ativos (${effects.length})</h3>
+      ${effectBlocks}
+    </section>
+  </div>`;
+}
+
+function openCharSheetOverlay(htmlContent) {
+  let ov = document.getElementById('charSheetOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'charSheetOverlay';
+    ov.setAttribute('aria-label', 'Ficha completa');
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = htmlContent;
+  ov.classList.add('open');
+  ov.scrollTop = 0;
+  try { bringPanelToFront(ov); } catch (e) {}
+}
+function closeCharSheetOverlay() {
+  const ov = document.getElementById('charSheetOverlay');
+  if (ov) { ov.classList.remove('open'); ov.innerHTML = ''; }
+}
+
 function openCharLibView(id) {
   const c = charLib.find(x => x.id === id);
   if (!c) return;
-  const skills = (c.skills || []).map((s, i) => {
-    const flags = [];
-    if (s.useStr) flags.push('Força');
-    if (s.useMagic) flags.push('Magia');
-    if (s.aoeEnemies) flags.push('Área');
-    if (s.canAttr) flags.push('Mod. atributos');
-    if (s.recoverHp || s.canHealHp) flags.push('Cura HP');
-    if (s.recoverMana || s.canHealMana) flags.push('Cura Mana');
-    if (s.effectName) flags.push('Efeito: ' + s.effectName);
-    return `<div class="skill" style="margin-bottom:6px">
-      <div class="row between"><b>${esc(s.name || ('Habilidade '+(i+1)))}</b><span class="tag">Pot ${s.power??0} · Mana ${s.cost??0}${s.cooldown? ' · CD '+s.cooldown:''}</span></div>
-      <div class="small muted">${esc(s.description||'')}</div>
-      <div class="tiny">${flags.length ? flags.map(esc).join(' · ') : ''}</div>
-    </div>`;
-  }).join('') || '<p class="small muted">Nenhuma habilidade.</p>';
-  const passives = (c.passives || []).map(p =>
-    `<div class="skill" style="margin-bottom:6px"><div class="row between"><b>✦ ${esc(p.name)}</b><span class="tag">${p.used||0}/${p.max||1}</span></div><div class="small muted">${esc(p.desc||'')}</div></div>`
-  ).join('') || '<p class="small muted">Nenhuma passiva.</p>';
-  const inv = c.inventory || [];
-  const equip = c.equipment || {};
-  const equipLines = (typeof EQUIP_SLOTS !== 'undefined' ? EQUIP_SLOTS : []).map(([key, label]) => {
-    const it = equip[key] ? inv.find(x => x.id === equip[key]) : null;
-    return `<div class="tiny"><b>${esc(label)}:</b> ${it ? esc(it.name) : '—'}</div>`;
-  }).join('');
-  const invList = inv.map(it => `<div class="tiny">• ${esc(it.name)} ×${Number(it.qty)||0}</div>`).join('') || '<p class="small muted">Inventário vazio.</p>';
-  modal(`Personagem — ${c.name}`, `<div class="formstack">
-    <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap">
-      ${c.image ? `<img src="${esc(c.image)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">` : ''}
-      <div style="flex:1;min-width:160px">
-        <h3 style="margin:0">${esc(c.name)}</h3>
-        <div class="small muted">${esc(c.race||'—')} · ${esc(c.className||'—')} · Nv. ${c.level||1}</div>
-        <div class="tiny">XP ${c.xp||0}/${c.xpNext||100} · Moedas ${c.coins||0} · Pontos ${c.points||0}</div>
-      </div>
-    </div>
-    <div class="grid2" style="margin-top:8px">
-      <div class="stat">HP <b>${c.hp??c.maxHp??0}/${c.maxHp||0}</b></div>
-      <div class="stat">Mana <b>${c.mana??c.maxMana??0}/${c.maxMana||0}</b></div>
-    </div>
-    <div class="grid3" style="margin-top:6px">
-      <div class="stat">Força<br><b>${c.str||0}</b></div>
-      <div class="stat">Magia<br><b>${c.magic||0}</b></div>
-      <div class="stat">Defesa<br><b>${c.def||0}</b></div>
-    </div>
-    <h4 style="margin:12px 0 4px">Habilidades</h4>
-    <div style="max-height:160px;overflow:auto">${skills}</div>
-    <h4 style="margin:12px 0 4px">Passivas</h4>
-    <div style="max-height:120px;overflow:auto">${passives}</div>
-    <h4 style="margin:12px 0 4px">Equipamentos</h4>
-    ${equipLines || '<p class="small muted">—</p>'}
-    <h4 style="margin:12px 0 4px">Inventário</h4>
-    <div style="max-height:120px;overflow:auto">${invList}</div>
-    <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
-      <button type="button" id="viewCharEdit">Editar</button>
-      <button type="button" class="secondary" id="viewCharAdd">+ Batalha</button>
-      <button type="button" class="secondary" id="viewCharClose">Fechar</button>
-    </div>
-  </div>`);
-  document.getElementById('viewCharClose').onclick = close;
-  document.getElementById('viewCharEdit').onclick = () => { close(); openCharLibEditor(id); };
-  document.getElementById('viewCharAdd').onclick = () => { close(); addCharFromLib(id); };
+  openCharSheetOverlay(buildCharSheetHtml(c, { fromBattle: false }));
+  const bind = (sel, fn) => { const el = document.querySelector(sel); if (el) el.onclick = fn; };
+  bind('#charSheetClose', closeCharSheetOverlay);
+  bind('#charSheetDownload', () => exportCharSheet(c));
+  bind('#charSheetEdit', () => { closeCharSheetOverlay(); openCharLibEditor(id); });
+  bind('#charSheetBattle', () => { closeCharSheetOverlay(); addCharFromLib(id); });
+}
+
+function exportCharSheet(source) {
+  try {
+    // Cópia profunda só de dados (sem funções)
+    const data = JSON.parse(JSON.stringify(source));
+    // Remove vínculos de batalha que não fazem parte da ficha
+    delete data.fromCharLib;
+    delete data.fromBestiary;
+    delete data.syncToLib;
+    delete data.rewardsGranted;
+    const payload = {
+      format: 'm7char',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      app: 'Mundo dos 7',
+      character: data
+    };
+    const text = JSON.stringify(payload, null, 2);
+    const blob = new Blob([text], { type: 'application/json' });
+    const a = document.createElement('a');
+    const safe = String(data.name || 'personagem').replace(/[^\w\u00C0-\u024f\- ]+/g, '').trim().replace(/\s+/g, '_') || 'personagem';
+    a.href = URL.createObjectURL(blob);
+    a.download = safe + '.m7char';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    try { playSfx('confirm'); } catch (e) {}
+  } catch (err) {
+    console.error(err);
+    alert('Não foi possível exportar a ficha.');
+  }
+}
+
+function sanitizeImportedCharacter(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Dados inválidos');
+  // Nunca executar código: apenas dados JSON já parseados
+  const c = JSON.parse(JSON.stringify(raw));
+  c.id = newId('char');
+  c.name = String(c.name || 'Personagem importado').slice(0, 80);
+  c.kind = 'Personagem';
+  c.race = String(c.race || '').slice(0, 60);
+  c.className = String(c.className || '').slice(0, 60);
+  c.level = Math.max(1, Math.floor(Number(c.level) || 1));
+  c.xp = Math.max(0, Math.floor(Number(c.xp) || 0));
+  c.xpNext = Math.max(1, Math.floor(Number(c.xpNext) || 100));
+  c.coins = Math.max(0, Math.floor(Number(c.coins) || 0));
+  c.points = Math.max(0, Math.floor(Number(c.points) || 0));
+  c.maxHp = Math.max(1, Math.floor(Number(c.maxHp) || 60));
+  c.maxMana = Math.max(0, Math.floor(Number(c.maxMana) || 100));
+  c.hp = Math.max(0, Math.min(c.maxHp, Math.floor(Number(c.hp != null ? c.hp : c.maxHp) || c.maxHp)));
+  c.mana = Math.max(0, Math.min(c.maxMana, Math.floor(Number(c.mana != null ? c.mana : c.maxMana) || c.maxMana)));
+  c.str = Math.floor(Number(c.str) || 0);
+  c.magic = Math.floor(Number(c.magic) || 0);
+  c.def = Math.floor(Number(c.def) || 0);
+  c.regenHp = Math.max(0, Number(c.regenHp) || 0);
+  c.regenMana = Math.max(0, Number(c.regenMana) || 0);
+  c.description = String(c.description || '').slice(0, 2000);
+  // image: only allow data URLs or empty (no arbitrary remote script)
+  if (c.image && typeof c.image === 'string') {
+    if (!(c.image.startsWith('data:image/') || c.image.startsWith('https://') || c.image.startsWith('http://'))) {
+      c.image = '';
+    }
+    // Cap very large strings
+    if (c.image.length > 900000) c.image = '';
+  } else c.image = '';
+  c.skills = Array.isArray(c.skills) ? c.skills.slice(0, 40).map(s => ({
+    name: String(s.name || '').slice(0, 60),
+    description: String(s.description || '').slice(0, 500),
+    type: s.type === 'magic' ? 'magic' : 'physical',
+    power: Math.floor(Number(s.power) || 0),
+    cost: Math.max(0, Math.floor(Number(s.cost) || 0)),
+    cooldown: Math.max(0, Math.floor(Number(s.cooldown) || 0)),
+    cooldownLeft: 0,
+    useStr: !!s.useStr,
+    useMagic: !!s.useMagic,
+    aoeEnemies: !!s.aoeEnemies,
+    recoverHp: !!s.recoverHp,
+    recoverMana: !!s.recoverMana,
+    ignoreDefense: !!s.ignoreDefense,
+    ignoreDefenseMode: s.ignoreDefenseMode === 'fixed' ? 'fixed' : 'all',
+    ignoreDefenseValue: Math.max(0, Math.floor(Number(s.ignoreDefenseValue) || 0)),
+    canAttr: !!s.canAttr,
+    allowedAttrs: Array.isArray(s.allowedAttrs) ? s.allowedAttrs.filter(a => ['str','magic','def'].includes(a)) : [],
+    effectTargetMode: s.effectTargetMode === 'individual' ? 'individual' : 'single',
+    drainMana: !!s.drainMana,
+    canDrainMana: !!s.canDrainMana || !!s.drainMana,
+    effectName: String(s.effectName || '').slice(0, 80),
+    effectDesc: String(s.effectDesc || '').slice(0, 300),
+    effectTurns: Math.max(0, Math.floor(Number(s.effectTurns) || 0))
+  })).filter(s => s.name) : [];
+  c.passives = Array.isArray(c.passives) ? c.passives.slice(0, 30).map(p => ({
+    id: newId('pas'),
+    name: String(p.name || '').slice(0, 60),
+    desc: String(p.desc || p.description || '').slice(0, 500),
+    max: Math.max(1, Math.floor(Number(p.max) || 1)),
+    used: 0,
+    canAttr: !!p.canAttr
+  })).filter(p => p.name) : [];
+  c.inventory = Array.isArray(c.inventory) ? c.inventory.slice(0, 80).map(it => ({
+    id: newId('item'),
+    name: String(it.name || 'Item').slice(0, 60),
+    desc: String(it.desc || '').slice(0, 500),
+    category: String(it.category || '').slice(0, 40),
+    qty: Math.max(0, Math.floor(Number(it.qty) || 1)),
+    kind: it.kind === 'consumable' ? 'consumable' : 'normal',
+    slot: String(it.slot || '').slice(0, 20),
+    bonus: {
+      str: Math.floor(Number(it.bonus?.str) || 0),
+      magic: Math.floor(Number(it.bonus?.magic) || 0),
+      def: Math.floor(Number(it.bonus?.def) || 0)
+    },
+    hp: Math.max(0, Math.floor(Number(it.hp) || 0)),
+    mana: Math.max(0, Math.floor(Number(it.mana) || 0)),
+    dmgOn: !!it.dmgOn,
+    dmg: Math.max(0, Math.floor(Number(it.dmg) || 0))
+  })) : [];
+  // Re-map equipment ids by name match after new ids
+  const oldEquip = c.equipment && typeof c.equipment === 'object' ? c.equipment : {};
+  c.equipment = {};
+  if (typeof EQUIP_SLOTS !== 'undefined') {
+    EQUIP_SLOTS.forEach(([key]) => { c.equipment[key] = null; });
+  }
+  // Best effort: leave empty; inventory is preserved. Equips may need re-equip.
+  c.effects = [];
+  c.baseStats = {
+    maxHp: c.maxHp,
+    maxMana: c.maxMana,
+    str: c.str,
+    magic: c.magic,
+    def: c.def
+  };
+  return c;
+}
+
+function importCharSheetFromFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const text = String(reader.result || '');
+      const data = JSON.parse(text);
+      if (!data || data.format !== 'm7char' || !data.character) {
+        alert('Arquivo inválido. Selecione um arquivo .m7char exportado pelo Mundo dos 7.');
+        return;
+      }
+      const incoming = sanitizeImportedCharacter(data.character);
+      const name = incoming.name;
+      const exists = charLib.some(x => (x.name || '').toLowerCase() === name.toLowerCase());
+      let mode = 'new';
+      if (exists) {
+        const choice = prompt(
+          `Já existe um personagem chamado "${name}" na Biblioteca.\n\nDigite:\n1 — Importar como cópia (recomendado)\n2 — Substituir o existente\n3 — Cancelar`,
+          '1'
+        );
+        if (choice === null || choice.trim() === '3') return;
+        if (choice.trim() === '2') mode = 'replace';
+        else {
+          mode = 'new';
+          // suffix copy
+          let n = 2;
+          let cand = name + ' (importado)';
+          while (charLib.some(x => (x.name || '').toLowerCase() === cand.toLowerCase())) {
+            cand = `${name} (${n})`;
+            n++;
+          }
+          incoming.name = cand;
+        }
+      } else {
+        if (!confirm(`Importar o personagem "${name}" para a Biblioteca de Personagens?`)) return;
+      }
+      if (mode === 'replace') {
+        const idx = charLib.findIndex(x => (x.name || '').toLowerCase() === name.toLowerCase());
+        if (idx >= 0) {
+          incoming.id = charLib[idx].id;
+          charLib[idx] = incoming;
+        } else charLib.push(incoming);
+      } else {
+        charLib.push(incoming);
+      }
+      saveCharLib();
+      renderCharLib();
+      alert(`Personagem "${incoming.name}" importado com sucesso.`);
+      try { playSfx('confirm'); } catch (e) {}
+    } catch (err) {
+      console.error(err);
+      alert('Não foi possível ler o arquivo. Verifique se é um .m7char válido.');
+    }
+  };
+  reader.onerror = () => alert('Falha ao ler o arquivo.');
+  reader.readAsText(file);
 }
 
 function openCharLibEditor(id = null) {
@@ -5580,6 +5987,12 @@ if ($('#bestiarySearch')) $('#bestiarySearch').oninput = renderBestiary;
 
 // Wire character library
 if ($('#addCharLibBtn')) $('#addCharLibBtn').onclick = () => openCharLibEditor();
+if ($('#importCharLibBtn')) $('#importCharLibBtn').onclick = () => document.getElementById('importCharFile')?.click();
+if ($('#importCharFile')) $('#importCharFile').onchange = (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) importCharSheetFromFile(f);
+};
 if ($('#openCharLibBtn')) $('#openCharLibBtn').onclick = () => {
   const panel = $('#charLibPanel');
   if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });

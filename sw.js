@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v21-charview-points';
+const CACHE = 'm7-combat-v22-export-sheet-themes';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
