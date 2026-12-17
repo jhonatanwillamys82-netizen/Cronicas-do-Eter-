@@ -1349,6 +1349,17 @@ function playSfx(kind) {
       _tone(900, 0.12, 'sine', 0.05, 0.07);
       return;
     }
+    if (kind === 'diceFail') {
+      _tone(180, 0.12, 'sawtooth', 0.1, 0, 70);
+      _tone(90, 0.18, 'triangle', 0.08, 0.08, 50);
+      return;
+    }
+    if (kind === 'diceCrit') {
+      _tone(520, 0.08, 'square', 0.09);
+      _tone(780, 0.1, 'sine', 0.08, 0.06);
+      _tone(1040, 0.14, 'sine', 0.07, 0.12);
+      return;
+    }
     // Todo o restante: som de tecla
     if (kind === 'confirm' || kind === 'turn') playKeyClick(2);
     else if (kind === 'cancel') playKeyClick(3);
@@ -1511,6 +1522,8 @@ function ensureBaseStats(u) {
   u.xp = Math.max(0, Number(u.xp) || 0);
   u.xpNext = Math.max(1, Number(u.xpNext) || 100);
   u.coins = Math.max(0, Number(u.coins) || 0);
+  if (u.points === undefined || u.points === null) u.points = 0;
+  u.points = Math.max(0, Math.floor(Number(u.points) || 0));
   u.inventory = Array.isArray(u.inventory) ? u.inventory : [];
   u.equipment = u.equipment && typeof u.equipment === 'object' ? u.equipment : {};
   // Migração: garante todos os espaços novos sem perder o que já estava equipado
@@ -1613,6 +1626,7 @@ function snapshotUnitForStorage(u) {
     className: u.className || '',
     level: u.level || 1,
     xp: Math.max(0, Number(u.xp)||0), xpNext: Math.max(1, Number(u.xpNext)||100), coins: Math.max(0, Number(u.coins)||0),
+    points: Math.max(0, Number(u.points)||0),
     rewardXp: Math.max(0, Number(u.rewardXp)||0), rewardCoins: Math.max(0, Number(u.rewardCoins)||0), rewardsGranted: !!u.rewardsGranted,
     category: u.category || (u.kind === 'Monstro' ? 'Monstros' : ''),
     isBoss: !!u.isBoss,
@@ -1659,6 +1673,7 @@ function unitFromStoredRecord(rec, opts) {
     className: snap.className || (snap.isBoss ? 'Chefe' : ''),
     level: snap.level || 1,
     xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
+    points: Math.max(0, Number(snap.points)||0),
     rewardXp: Math.max(0, Number(snap.rewardXp)||0), rewardCoins: Math.max(0, Number(snap.rewardCoins)||0), rewardsGranted: !!snap.rewardsGranted,
     category: snap.category || '',
     isBoss: !!snap.isBoss,
@@ -1915,7 +1930,7 @@ function render() {
           <span class="drag-handle" data-drag-index="${i}" title="Arraste para reordenar">☰</span>
           ${u.image ? `<img class="unit-avatar" src="${esc(u.image)}" alt="${esc(u.name)}">` : ''}
           <h3 style="margin:0">${esc(u.name)}</h3>
-          ${u.kind === 'Personagem' ? `<div class="tiny">XP ${Math.max(0,+u.xp||0)}/${Math.max(1,+u.xpNext||100)} · Moedas ${Math.max(0,+u.coins||0)}</div><div class="xp-track"><span style="width:${Math.min(100,Math.max(0,(+u.xp||0)/Math.max(1,+u.xpNext||100)*100))}%"></span></div>` : ''}
+          ${u.kind === 'Personagem' ? `<div class="tiny">XP ${Math.max(0,+u.xp||0)}/${Math.max(1,+u.xpNext||100)} · Moedas ${Math.max(0,+u.coins||0)} · Pontos ${Math.max(0,+u.points||0)}</div><div class="xp-track"><span style="width:${Math.min(100,Math.max(0,(+u.xp||0)/Math.max(1,+u.xpNext||100)*100))}%"></span></div>` : ''}
           ${(() => { const bc = validColor(u.badgeColor) ? ` data-bcolor="${esc(u.badgeColor)}"` : ''; return u.team ? `<span class="team-badge team-${esc(String(u.team))}"${bc}>Equipe ${esc(String(u.team))}</span>` : `<span class="team-badge team-none"${bc}>Sem equipe</span>`; })()}
         </div>
         <div class="row" style="gap:4px">
@@ -2451,10 +2466,17 @@ function resetFloatingWindow() {
   });
 })();
 
+let panelZCounter = 12000;
+function bringPanelToFront(el) {
+  if (!el) return;
+  panelZCounter += 1;
+  el.style.zIndex = String(panelZCounter);
+}
 function modal(title, content, options = {}) {
   $('#modalTitle').textContent = title;
   $('#modalBody').innerHTML = content;
   $('#modal').classList.add('open');
+  try { bringPanelToFront(document.getElementById('modal')); } catch (e) {}
   winState.floating = !!options.floating;
   if (winState.floating) {
     if (winState.x === null || winState.y === null) {
@@ -2532,7 +2554,7 @@ function openUnit(index = null) {
         </label>
         <label>Nível<input name="level" type="number" min="1" value="${u.level || 1}"></label>
       </div>
-      ${u.kind === 'Personagem' ? `<div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div>` : `<div class="grid2"><label>XP ao derrotar<input name="rewardXp" type="number" min="0" value="${u.rewardXp||0}"></label><label>Moedas ao derrotar<input name="rewardCoins" type="number" min="0" value="${u.rewardCoins||0}"></label></div>`}
+      ${u.kind === 'Personagem' ? `<div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div><label>Pontos (contador manual)<input name="points" type="number" min="0" step="1" value="${Math.max(0, Number(u.points)||0)}"></label>` : `<div class="grid2"><label>XP ao derrotar<input name="rewardXp" type="number" min="0" value="${u.rewardXp||0}"></label><label>Moedas ao derrotar<input name="rewardCoins" type="number" min="0" value="${u.rewardCoins||0}"></label></div>`}
       <div class="grid2">
         <label>Raça<input name="race" value="${esc(u.race)}"></label>
         <label>Classe<input name="className" value="${esc(u.className)}"></label>
@@ -2672,7 +2694,9 @@ function openUnit(index = null) {
       name: d.name.trim(),
       kind: d.kind,
       level: Math.max(1, +d.level || 1),
-      xp: Math.max(0, Number(d.xp ?? u.xp)||0), xpNext: Math.max(1, Number(d.xpNext ?? u.xpNext)||100), coins: Math.max(0, Number(d.coins ?? u.coins)||0), rewardXp: Math.max(0, Number(d.rewardXp ?? u.rewardXp)||0), rewardCoins: Math.max(0, Number(d.rewardCoins ?? u.rewardCoins)||0),
+      xp: Math.max(0, Number(d.xp ?? u.xp)||0), xpNext: Math.max(1, Number(d.xpNext ?? u.xpNext)||100), coins: Math.max(0, Number(d.coins ?? u.coins)||0),
+      points: Math.max(0, Math.floor(Number(d.points !== undefined && d.points !== '' ? d.points : (u.points || 0)) || 0)),
+      rewardXp: Math.max(0, Number(d.rewardXp ?? u.rewardXp)||0), rewardCoins: Math.max(0, Number(d.rewardCoins ?? u.rewardCoins)||0),
       race: d.race.trim(),
       className: d.className.trim(),
       hp: +d.hp || 0,
@@ -3754,6 +3778,8 @@ function openEffectsManager(unitIndex = state.active) {
   u.xp = Math.max(0, Number(u.xp) || 0);
   u.xpNext = Math.max(1, Number(u.xpNext) || 100);
   u.coins = Math.max(0, Number(u.coins) || 0);
+  if (u.points === undefined || u.points === null) u.points = 0;
+  u.points = Math.max(0, Math.floor(Number(u.points) || 0));
   u.inventory = Array.isArray(u.inventory) ? u.inventory : [];
   ensureBaseStats(u);
 
@@ -4794,7 +4820,9 @@ function renderCharLib() {
       <div class="meta">${esc(c.race || '—')} · ${esc(c.className || '—')} · Nv. ${c.level || 1}</div>
       <div class="stat">HP ${c.maxHp || 0} · Mana ${c.maxMana || 0}</div>
       <div class="stat">For ${c.str || 0} · Mag ${c.magic || 0} · Def ${c.def || 0}</div>
+      <div class="tiny muted">Pontos ${Math.max(0, Number(c.points)||0)} · Moedas ${Math.max(0, Number(c.coins)||0)}</div>
       <div class="actions">
+        <button class="small-btn" data-charlib-view="${esc(c.id)}">Ver</button>
         <button class="small-btn" data-charlib-add="${esc(c.id)}">+ Batalha</button>
         <button class="secondary small-btn" data-charlib-edit="${esc(c.id)}">Editar</button>
         <button class="secondary small-btn" data-charlib-inv="${esc(c.id)}">Inventário</button>
@@ -4803,6 +4831,7 @@ function renderCharLib() {
     </div>
   `).join('');
 
+  grid.querySelectorAll('[data-charlib-view]').forEach(b => b.onclick = () => openCharLibView(b.dataset.charlibView));
   grid.querySelectorAll('[data-charlib-add]').forEach(b => b.onclick = () => addCharFromLib(b.dataset.charlibAdd));
   grid.querySelectorAll('[data-charlib-inv]').forEach(b => b.onclick = () => openStoredInventory('char', b.dataset.charlibInv));
   grid.querySelectorAll('[data-charlib-edit]').forEach(b => b.onclick = () => openCharLibEditor(b.dataset.charlibEdit));
@@ -4825,6 +4854,72 @@ function passiveEditorRow(p) {
   </div>`;
 }
 
+
+function openCharLibView(id) {
+  const c = charLib.find(x => x.id === id);
+  if (!c) return;
+  const skills = (c.skills || []).map((s, i) => {
+    const flags = [];
+    if (s.useStr) flags.push('Força');
+    if (s.useMagic) flags.push('Magia');
+    if (s.aoeEnemies) flags.push('Área');
+    if (s.canAttr) flags.push('Mod. atributos');
+    if (s.recoverHp || s.canHealHp) flags.push('Cura HP');
+    if (s.recoverMana || s.canHealMana) flags.push('Cura Mana');
+    if (s.effectName) flags.push('Efeito: ' + s.effectName);
+    return `<div class="skill" style="margin-bottom:6px">
+      <div class="row between"><b>${esc(s.name || ('Habilidade '+(i+1)))}</b><span class="tag">Pot ${s.power??0} · Mana ${s.cost??0}${s.cooldown? ' · CD '+s.cooldown:''}</span></div>
+      <div class="small muted">${esc(s.description||'')}</div>
+      <div class="tiny">${flags.length ? flags.map(esc).join(' · ') : ''}</div>
+    </div>`;
+  }).join('') || '<p class="small muted">Nenhuma habilidade.</p>';
+  const passives = (c.passives || []).map(p =>
+    `<div class="skill" style="margin-bottom:6px"><div class="row between"><b>✦ ${esc(p.name)}</b><span class="tag">${p.used||0}/${p.max||1}</span></div><div class="small muted">${esc(p.desc||'')}</div></div>`
+  ).join('') || '<p class="small muted">Nenhuma passiva.</p>';
+  const inv = c.inventory || [];
+  const equip = c.equipment || {};
+  const equipLines = (typeof EQUIP_SLOTS !== 'undefined' ? EQUIP_SLOTS : []).map(([key, label]) => {
+    const it = equip[key] ? inv.find(x => x.id === equip[key]) : null;
+    return `<div class="tiny"><b>${esc(label)}:</b> ${it ? esc(it.name) : '—'}</div>`;
+  }).join('');
+  const invList = inv.map(it => `<div class="tiny">• ${esc(it.name)} ×${Number(it.qty)||0}</div>`).join('') || '<p class="small muted">Inventário vazio.</p>';
+  modal(`Personagem — ${c.name}`, `<div class="formstack">
+    <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap">
+      ${c.image ? `<img src="${esc(c.image)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">` : ''}
+      <div style="flex:1;min-width:160px">
+        <h3 style="margin:0">${esc(c.name)}</h3>
+        <div class="small muted">${esc(c.race||'—')} · ${esc(c.className||'—')} · Nv. ${c.level||1}</div>
+        <div class="tiny">XP ${c.xp||0}/${c.xpNext||100} · Moedas ${c.coins||0} · Pontos ${c.points||0}</div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div class="stat">HP <b>${c.hp??c.maxHp??0}/${c.maxHp||0}</b></div>
+      <div class="stat">Mana <b>${c.mana??c.maxMana??0}/${c.maxMana||0}</b></div>
+    </div>
+    <div class="grid3" style="margin-top:6px">
+      <div class="stat">Força<br><b>${c.str||0}</b></div>
+      <div class="stat">Magia<br><b>${c.magic||0}</b></div>
+      <div class="stat">Defesa<br><b>${c.def||0}</b></div>
+    </div>
+    <h4 style="margin:12px 0 4px">Habilidades</h4>
+    <div style="max-height:160px;overflow:auto">${skills}</div>
+    <h4 style="margin:12px 0 4px">Passivas</h4>
+    <div style="max-height:120px;overflow:auto">${passives}</div>
+    <h4 style="margin:12px 0 4px">Equipamentos</h4>
+    ${equipLines || '<p class="small muted">—</p>'}
+    <h4 style="margin:12px 0 4px">Inventário</h4>
+    <div style="max-height:120px;overflow:auto">${invList}</div>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
+      <button type="button" id="viewCharEdit">Editar</button>
+      <button type="button" class="secondary" id="viewCharAdd">+ Batalha</button>
+      <button type="button" class="secondary" id="viewCharClose">Fechar</button>
+    </div>
+  </div>`);
+  document.getElementById('viewCharClose').onclick = close;
+  document.getElementById('viewCharEdit').onclick = () => { close(); openCharLibEditor(id); };
+  document.getElementById('viewCharAdd').onclick = () => { close(); addCharFromLib(id); };
+}
+
 function openCharLibEditor(id = null) {
   const isNew = !id;
   const c = isNew ? {
@@ -4845,6 +4940,11 @@ function openCharLibEditor(id = null) {
         <label>Classe<input name="className" value="${esc(c.className || '')}"></label>
       </div>
       <label>Nível<input name="level" type="number" min="1" value="${c.level || 1}"></label>
+      <div class="grid3">
+        <label>XP<input name="xp" type="number" min="0" value="${c.xp || 0}"></label>
+        <label>Moedas<input name="coins" type="number" min="0" value="${c.coins || 0}"></label>
+        <label>Pontos<input name="points" type="number" min="0" value="${c.points || 0}"></label>
+      </div>
       ${imagePickerHtml('char', c.image || '')}
       <div class="grid2">
         <label>HP máximo<input name="maxHp" type="number" min="1" value="${c.maxHp || 60}"></label>
@@ -4898,6 +4998,9 @@ function openCharLibEditor(id = null) {
       race: (fd.get('race') || '').trim(),
       className: (fd.get('className') || '').trim(),
       level: Number(fd.get('level')) || 1,
+      xp: Math.max(0, Number(fd.get('xp')) || 0),
+      coins: Math.max(0, Number(fd.get('coins')) || 0),
+      points: Math.max(0, Math.floor(Number(fd.get('points')) || 0)),
       maxHp: Number(fd.get('maxHp')) || 60,
       maxMana: Number(fd.get('maxMana')) || 0,
       str: Number(fd.get('str')) || 0,
@@ -5287,6 +5390,9 @@ function openCreatureEditor(id = null) {
       category: fd.get('category') || 'Monstros',
       isBoss: !!e.target.querySelector('[name=isBoss]')?.checked,
       level: Number(fd.get('level')) || 1,
+      xp: Math.max(0, Number(fd.get('xp')) || 0),
+      coins: Math.max(0, Number(fd.get('coins')) || 0),
+      points: Math.max(0, Math.floor(Number(fd.get('points')) || 0)),
       maxHp: Number(fd.get('maxHp')) || 60,
       maxMana: Number(fd.get('maxMana')) || 0,
       str: Number(fd.get('str')) || 0,
@@ -5561,12 +5667,20 @@ const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
           final = Math.floor(Math.random() * 100);
           face.textContent = final === 0 ? '00' : String(final);
           result.textContent = 'Resultado: ' + (final === 0 ? '100' : final) + ' (D100)';
-          try { playSfx('diceDone'); } catch (e) {}
+          try {
+            if (final === 0) playSfx('diceCrit');
+            else if (final === 1) playSfx('diceFail');
+            else playSfx('diceDone');
+          } catch (e) {}
         } else {
           final = 1 + Math.floor(Math.random() * selectedSides);
           face.textContent = String(final);
           result.textContent = 'Resultado: ' + final + ' (D' + selectedSides + ')';
-          try { playSfx('diceDone'); } catch (e) {}
+          try {
+            if (final >= selectedSides) playSfx('diceCrit');
+            else if (final <= 1) playSfx('diceFail');
+            else playSfx('diceDone');
+          } catch (e) {}
         }
         rolling = false;
       }
@@ -5576,7 +5690,10 @@ const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
   face.addEventListener('click', roll);
   document.getElementById('rollDiceBtn')?.addEventListener('click', roll);
   face.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); roll(); } });
-  launcher?.addEventListener('click', () => panel.classList.toggle('open'));
+  launcher?.addEventListener('click', () => {
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) { try { bringPanelToFront(panel); } catch (e) {} }
+  });
   document.getElementById('diceClose')?.addEventListener('click', () => panel.classList.remove('open'));
 })();
 
@@ -5999,7 +6116,7 @@ function shopBuy(productId) {
 function openShop() {
   ensureShopStock();
   const ov = document.getElementById('shopOverlay');
-  if (ov) ov.classList.add('open');
+  if (ov) { ov.classList.add('open'); try { bringPanelToFront(ov); } catch(e) {} }
   renderShopAvailable();
   startShopTimer();
   try { playSfx('open'); } catch (e) {}
