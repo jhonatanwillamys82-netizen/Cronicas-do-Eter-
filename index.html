@@ -1331,9 +1331,7 @@ const NEW_THEMES = [
   const st = document.createElement('style'); st.id = 'newThemeStyle'; st.textContent = css; document.head.appendChild(st);
   const sel = document.getElementById('themeSelect');
   if (sel) {
-    const og = document.createElement('optgroup'); og.label = 'Novos temas';
-    NEW_THEMES.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label; og.appendChild(o); });
-    sel.appendChild(og);
+    NEW_THEMES.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label; sel.appendChild(o); });
   }
 })();
 
@@ -4949,6 +4947,35 @@ function passiveEditorRow(p) {
 }
 
 
+// Atualização 23: mostra TODAS as propriedades cadastradas no equipamento (somente apresentação).
+function equipDetailHtml(it, label) {
+  const bonus = it.bonus || {};
+  const sg = v => (v > 0 ? '+' : '−') + Math.abs(v);
+  const bonusParts = [['str', 'Força'], ['magic', 'Magia'], ['def', 'Defesa']]
+    .map(([k, n]) => [n, Number(bonus[k]) || 0]).filter(([, v]) => v)
+    .map(([n, v]) => `${n} ${sg(v)}`);
+  const fx = itemTurnFx(it);
+  const lines = [];
+  if (bonusParts.length) lines.push(`<div class="small"><b>Bônus de atributos:</b> ${bonusParts.map(esc).join(' · ')}</div>`);
+  if (fx.regenHp.on && fx.regenHp.val) lines.push(`<div class="small"><b>Regenera HP:</b> +${fx.regenHp.val} por turno</div>`);
+  if (fx.regenMana.on && fx.regenMana.val) lines.push(`<div class="small"><b>Regenera Mana:</b> +${fx.regenMana.val} por turno</div>`);
+  if (fx.drainHp.on && fx.drainHp.val) lines.push(`<div class="small"><b>Reduz HP:</b> −${fx.drainHp.val} por turno</div>`);
+  if (fx.drainMana.on && fx.drainMana.val) lines.push(`<div class="small"><b>Reduz Mana:</b> −${fx.drainMana.val} por turno</div>`);
+  if (it.ignoreDefOn) {
+    lines.push(it.ignoreDefMode === 'fixed'
+      ? `<div class="small"><b>Ignora Defesa do alvo:</b> valor fixo — ignora ${Math.max(0, Math.floor(Number(it.ignoreDefValue) || 0))} de Defesa</div>`
+      : `<div class="small"><b>Ignora Defesa do alvo:</b> Defesa total — ignora toda a Defesa do alvo</div>`);
+  }
+  const qty = Number(it.qty) || 0;
+  return `<div class="char-sheet-block equip-detail">
+      <div class="row between" style="gap:8px"><b>${esc(label)}</b><span class="tag">${esc(it.name)}${qty > 1 ? ' · x' + qty : ''}</span></div>
+      ${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.name)}" style="max-width:96px;max-height:96px;border-radius:10px;margin:6px 0;display:block" onerror="this.remove()">` : ''}
+      ${it.desc ? `<p class="small muted" style="margin:4px 0;white-space:pre-wrap">${esc(it.desc)}</p>` : ''}
+      ${qty > 1 ? `<div class="small"><b>Quantidade:</b> ${qty}</div>` : ''}
+      ${lines.join('')}
+    </div>`;
+}
+
 function buildCharSheetHtml(c, opts) {
   opts = opts || {};
   const fromBattle = !!opts.fromBattle;
@@ -5010,16 +5037,7 @@ function buildCharSheetHtml(c, opts) {
     const id = equip[key];
     const it = id ? inv.find(x => x.id === id) : null;
     if (!it) return `<div class="char-sheet-block"><b>${esc(label)}:</b> <span class="muted">Vazio</span></div>`;
-    const bonus = it.bonus || {};
-    const parts = [];
-    if (bonus.str) parts.push(`Força ${bonus.str>0?'+':''}${bonus.str}`);
-    if (bonus.magic) parts.push(`Magia ${bonus.magic>0?'+':''}${bonus.magic}`);
-    if (bonus.def) parts.push(`Defesa ${bonus.def>0?'+':''}${bonus.def}`);
-    return `<div class="char-sheet-block">
-      <div class="row between"><b>${esc(label)}</b><span class="tag">${esc(it.name)}</span></div>
-      ${it.desc ? `<p class="small muted" style="margin:4px 0">${esc(it.desc)}</p>` : ''}
-      ${parts.length ? `<div class="tiny"><b>Bônus:</b> ${parts.map(esc).join(' · ')}</div>` : '<div class="tiny muted">Sem bônus numéricos</div>'}
-    </div>`;
+    return equipDetailHtml(it, label);
   }).join('');
 
   const effectBlocks = effects.map(e => {
