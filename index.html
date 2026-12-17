@@ -240,7 +240,7 @@
 }
 
 
-/* Novos temas da atualização 14 */
+/* Temas adicionais */
 :root[data-theme="ruby"],
 [data-pcolor="ruby"], [data-bcolor="ruby"] { color-scheme: dark; --bg:#18090d; --bg-grad:radial-gradient(ellipse at top,#42131f 0,#18090d 60%); --header-bg:#260d16e8; --panel:#2b101a; --panel-grad:linear-gradient(145deg,#421827,#210b13); --panel2:#481a2a; --unit-bg:#1d0b12; --input-bg:#10060a; --line:#743047; --gold:#ff647f; --gold-shadow:#ff647f44; --btn-bg:#8f2441; --btn-border:#d43c60; --btn-text:#fff0f3; --danger-bg:#501a24; --danger-border:#a33b4d; --danger-text:#ffe0e5; --notice-bg:#35131d; --notice-border:#9a4056; --notice-text:#ffd0da; --text:#ffedf1; --muted:#c99aa5; --bar-bg:#4a1c2b; --green:#65d6a0; --red:#ff7185; --blue:#ff9ab0; --shadow:0 8px 24px rgba(30,4,12,.55); --modal-backdrop:rgba(10,0,4,.78); }
 :root[data-theme="cyan"],
@@ -1250,9 +1250,13 @@ const NEW_THEMES = [
   const st = document.createElement('style'); st.id = 'newThemeStyle'; st.textContent = css; document.head.appendChild(st);
   const sel = document.getElementById('themeSelect');
   if (sel) {
-    const og = document.createElement('optgroup'); og.label = 'Novos temas';
-    NEW_THEMES.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label; og.appendChild(o); });
-    sel.appendChild(og);
+    NEW_THEMES.forEach(t => {
+      if ([...sel.options].some(o => o.value === t.id)) return;
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = t.label;
+      sel.appendChild(o);
+    });
   }
 })();
 
@@ -1347,6 +1351,19 @@ function playSfx(kind) {
     if (kind === 'diceDone') {
       _tone(600, 0.1, 'sine', 0.07);
       _tone(900, 0.12, 'sine', 0.05, 0.07);
+      return;
+    }
+    // Falha crítica no dado (resultado mínimo)
+    if (kind === 'diceFail') {
+      _tone(180, 0.12, 'sawtooth', 0.1, 0, 70);
+      _tone(90, 0.18, 'triangle', 0.08, 0.08, 50);
+      return;
+    }
+    // Acerto crítico no dado (resultado máximo)
+    if (kind === 'diceCrit') {
+      _tone(520, 0.08, 'square', 0.09);
+      _tone(780, 0.1, 'sine', 0.08, 0.06);
+      _tone(1040, 0.14, 'sine', 0.07, 0.12);
       return;
     }
     // Todo o restante: som de tecla
@@ -1511,6 +1528,14 @@ function ensureBaseStats(u) {
   u.xp = Math.max(0, Number(u.xp) || 0);
   u.xpNext = Math.max(1, Number(u.xpNext) || 100);
   u.coins = Math.max(0, Number(u.coins) || 0);
+  u.level = Math.max(1, Math.floor(Number(u.level) || 1));
+  if (u.evolutionPoints === undefined || u.evolutionPoints === null) u.evolutionPoints = 0;
+  u.evolutionPoints = Math.max(0, Math.floor(Number(u.evolutionPoints) || 0));
+  // lastLevelForPoints: evita conceder pontos duas vezes no mesmo nível
+  if (u.lastLevelForPoints === undefined || u.lastLevelForPoints === null) {
+    u.lastLevelForPoints = u.level;
+  }
+  u.lastLevelForPoints = Math.max(1, Math.floor(Number(u.lastLevelForPoints) || u.level));
   u.inventory = Array.isArray(u.inventory) ? u.inventory : [];
   u.equipment = u.equipment && typeof u.equipment === 'object' ? u.equipment : {};
   // Migração: garante todos os espaços novos sem perder o que já estava equipado
@@ -1613,6 +1638,8 @@ function snapshotUnitForStorage(u) {
     className: u.className || '',
     level: u.level || 1,
     xp: Math.max(0, Number(u.xp)||0), xpNext: Math.max(1, Number(u.xpNext)||100), coins: Math.max(0, Number(u.coins)||0),
+    evolutionPoints: Math.max(0, Number(u.evolutionPoints)||0),
+    lastLevelForPoints: Math.max(1, Number(u.lastLevelForPoints)||Number(u.level)||1),
     rewardXp: Math.max(0, Number(u.rewardXp)||0), rewardCoins: Math.max(0, Number(u.rewardCoins)||0), rewardsGranted: !!u.rewardsGranted,
     category: u.category || (u.kind === 'Monstro' ? 'Monstros' : ''),
     isBoss: !!u.isBoss,
@@ -1659,6 +1686,8 @@ function unitFromStoredRecord(rec, opts) {
     className: snap.className || (snap.isBoss ? 'Chefe' : ''),
     level: snap.level || 1,
     xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
+    evolutionPoints: Math.max(0, Number(snap.evolutionPoints)||0),
+    lastLevelForPoints: Math.max(1, Number(snap.lastLevelForPoints)||Number(snap.level)||1),
     rewardXp: Math.max(0, Number(snap.rewardXp)||0), rewardCoins: Math.max(0, Number(snap.rewardCoins)||0), rewardsGranted: !!snap.rewardsGranted,
     category: snap.category || '',
     isBoss: !!snap.isBoss,
@@ -1915,7 +1944,7 @@ function render() {
           <span class="drag-handle" data-drag-index="${i}" title="Arraste para reordenar">☰</span>
           ${u.image ? `<img class="unit-avatar" src="${esc(u.image)}" alt="${esc(u.name)}">` : ''}
           <h3 style="margin:0">${esc(u.name)}</h3>
-          ${u.kind === 'Personagem' ? `<div class="tiny">XP ${Math.max(0,+u.xp||0)}/${Math.max(1,+u.xpNext||100)} · Moedas ${Math.max(0,+u.coins||0)}</div><div class="xp-track"><span style="width:${Math.min(100,Math.max(0,(+u.xp||0)/Math.max(1,+u.xpNext||100)*100))}%"></span></div>` : ''}
+          ${u.kind === 'Personagem' ? `<div class="tiny">XP ${Math.max(0,+u.xp||0)}/${Math.max(1,+u.xpNext||100)} · Moedas ${Math.max(0,+u.coins||0)} · Pts ${Math.max(0,+u.evolutionPoints||0)}</div><div class="xp-track"><span style="width:${Math.min(100,Math.max(0,(+u.xp||0)/Math.max(1,+u.xpNext||100)*100))}%"></span></div>` : ''}
           ${(() => { const bc = validColor(u.badgeColor) ? ` data-bcolor="${esc(u.badgeColor)}"` : ''; return u.team ? `<span class="team-badge team-${esc(String(u.team))}"${bc}>Equipe ${esc(String(u.team))}</span>` : `<span class="team-badge team-none"${bc}>Sem equipe</span>`; })()}
         </div>
         <div class="row" style="gap:4px">
@@ -1948,6 +1977,7 @@ function render() {
       <div class="row" style="margin-top:8px">
         <button class="secondary small-btn" data-select="${i}">${i === state.active ? 'Ativo' : 'Selecionar'}</button>
         <button class="secondary small-btn" data-edit="${i}">Editar</button>
+        <button class="secondary small-btn" data-sheet="${i}">Ver ficha completa</button>
         <button class="secondary small-btn" data-set-team="${i}">Equipe / Cores</button>
         <button class="secondary small-btn" data-fx="${i}">Efeitos (${(u.effects || []).length})</button>
         <button class="secondary small-btn" data-inventory="${i}">Inventário (${(u.inventory || []).reduce((n,it)=>n+(Number(it.qty)||0),0)})</button>
@@ -1974,6 +2004,7 @@ function render() {
     save();
   });
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openUnit(+b.dataset.edit));
+  document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => openFullSheet(+b.dataset.sheet));
   document.querySelectorAll('[data-set-team]').forEach(b => b.onclick = () => setUnitTeam(+b.dataset.setTeam));
   document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => openEffectsManager(+b.dataset.fx));
   document.querySelectorAll('[data-inventory]').forEach(b => b.onclick = () => openInventory(+b.dataset.inventory));
@@ -2495,6 +2526,154 @@ $('#modal').onclick = e => {
 // ==========================================
 // 5. EDIÇÃO DE PERSONAGENS E PRESERVAÇÃO DE RECARGAS/ESTADOS
 // ==========================================
+
+// ========== ATUALIZAÇÃO 18 — PONTOS DE EVOLUÇÃO E FICHA COMPLETA ==========
+function grantEvolutionPoints(u, fromLevel, toLevel) {
+  if (!u || u.kind !== 'Personagem') return 0;
+  ensureBaseStats(u);
+  const from = Math.max(1, Math.floor(Number(fromLevel) || 1));
+  const to = Math.max(1, Math.floor(Number(toLevel) || 1));
+  if (to <= from) {
+    u.lastLevelForPoints = Math.max(u.lastLevelForPoints || 1, to);
+    return 0;
+  }
+  // Só concede níveis ainda não processados
+  const base = Math.max(from, Math.floor(Number(u.lastLevelForPoints) || from));
+  if (to <= base) return 0;
+  const levelsGained = to - base;
+  const pts = levelsGained * 4;
+  u.evolutionPoints = Math.max(0, Math.floor(Number(u.evolutionPoints) || 0)) + pts;
+  u.lastLevelForPoints = to;
+  return pts;
+}
+
+/** Sobe de nível automaticamente enquanto XP >= xpNext (sem gastar pontos). */
+function processXpLevelUps(u) {
+  if (!u || u.kind !== 'Personagem') return 0;
+  ensureBaseStats(u);
+  let gained = 0;
+  let guard = 0;
+  while (u.xp >= u.xpNext && guard < 100) {
+    const old = u.level;
+    u.xp = Math.max(0, u.xp - u.xpNext);
+    u.level = old + 1;
+    // próximo requisito: +20% ou mínimo +10
+    u.xpNext = Math.max(1, Math.floor(u.xpNext * 1.2) || (u.xpNext + 10));
+    gained += grantEvolutionPoints(u, old, u.level);
+    guard++;
+  }
+  return gained;
+}
+
+function openFullSheet(index) {
+  const u = state.units[index];
+  if (!u) return;
+  ensureBaseStats(u);
+  const st = effectiveStats(u);
+  const skills = (u.skills || []).map((s, i) => {
+    const flags = [];
+    if (s.useStr) flags.push('Força');
+    if (s.useMagic) flags.push('Magia');
+    if (s.aoeEnemies) flags.push('Área');
+    if (s.canAttr) flags.push('Mod. atributos');
+    if (s.recoverHp || s.canHealHp) flags.push('Cura HP');
+    if (s.recoverMana || s.canHealMana) flags.push('Cura Mana');
+    if (s.drainMana || s.canDrainMana) flags.push('Drena Mana');
+    if (s.effectName) flags.push('Efeito: ' + s.effectName);
+    return `<div class="skill" style="margin-bottom:8px">
+      <div class="row between"><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b><span class="tag">Pot ${s.power ?? 0} · Mana ${s.cost ?? 0}${s.cooldown ? ' · CD ' + s.cooldown : ''}${s.cooldownLeft > 0 ? ' · recarga ' + s.cooldownLeft : ''}</span></div>
+      <div class="small muted">${esc(s.description || 'Sem descrição')}</div>
+      <div class="tiny">${flags.length ? flags.map(f => esc(f)).join(' · ') : 'Sem flags especiais'}</div>
+    </div>`;
+  }).join('') || '<p class="small muted">Nenhuma habilidade.</p>';
+
+  const passives = (u.passives || []).map(p => {
+    const rem = Math.max(0, (p.max || 0) - (p.used || 0));
+    return `<div class="skill" style="margin-bottom:6px">
+      <div class="row between"><b>✦ ${esc(p.name)}</b><span class="tag">${p.used||0}/${p.max||1} usos</span></div>
+      <div class="small muted">${esc(p.desc || '')}</div>
+      <div class="tiny">Restantes: ${rem}</div>
+    </div>`;
+  }).join('') || '<p class="small muted">Nenhuma passiva.</p>';
+
+  const effects = (u.effects || []).map(e => {
+    const mod = e.attrMod ? (() => { const m = normalizeAttrMod(e.attrMod); return m ? ` · ${m.stat} ${attrOpLabel(m.op)}${m.value}` : ''; })() : '';
+    const dur = e.permanent ? 'permanente' : `${e.turns} turno(s)`;
+    return `<div class="effect-item"><span><b>${esc(e.name)}</b>${mod} <span class="muted">(${dur})</span>${e.desc ? `<div class="fx-detail">${esc(e.desc)}</div>` : ''}${e.source ? `<div class="fx-detail">Fonte: ${esc(e.source)}</div>` : ''}</span></div>`;
+  }).join('') || '<p class="small muted">Nenhum efeito ativo.</p>';
+
+  const inv = u.inventory || [];
+  const equipLines = (typeof EQUIP_SLOTS !== 'undefined' ? EQUIP_SLOTS : []).map(([key, label]) => {
+    const id = u.equipment && u.equipment[key];
+    const it = id ? inv.find(x => x.id === id) : null;
+    return `<div class="tiny"><b>${esc(label)}:</b> ${it ? esc(it.name) : '—'}</div>`;
+  }).join('') || '<p class="small muted">Sem espaços de equipamento.</p>';
+
+  const invList = inv.map(it => `<div class="tiny">• ${esc(it.name)} ×${Number(it.qty)||0}${it.kind==='consumable'?' (consumível)':''}</div>`).join('') || '<p class="small muted">Inventário vazio.</p>';
+
+  modal(`Ficha completa — ${u.name}`, `<div class="formstack">
+    <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap">
+      ${u.image ? `<img src="${esc(u.image)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">` : '<div class="tiny muted" style="width:96px;height:96px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:12px">Sem imagem</div>'}
+      <div style="flex:1;min-width:180px">
+        <h3 style="margin:0">${esc(u.name)}</h3>
+        <div class="small muted">${esc(u.kind)} · ${esc(u.race||'—')} · ${esc(u.className||'—')}</div>
+        <div class="tiny">Nível <b>${u.level||1}</b> · XP ${u.xp||0}/${u.xpNext||100} · Moedas ${u.coins||0}</div>
+        ${u.kind === 'Personagem' ? `<div class="notice" style="margin-top:6px">Pontos de evolução: <b>${u.evolutionPoints||0}</b></div>` : ''}
+      </div>
+    </div>
+    ${u.description ? `<p class="small">${esc(u.description)}</p>` : ''}
+    <h4 style="margin:10px 0 4px">Estado</h4>
+    <div class="grid2">
+      <div class="stat">HP <b>${u.hp}/${u.maxHp}</b></div>
+      <div class="stat">Mana <b>${u.mana}/${u.maxMana}</b></div>
+    </div>
+    <div class="grid3" style="margin-top:6px">
+      <div class="stat">Força<br><b>${st.str}</b> <span class="tiny muted">(base ${u.str})</span></div>
+      <div class="stat">Magia<br><b>${st.magic}</b> <span class="tiny muted">(base ${u.magic})</span></div>
+      <div class="stat">Defesa<br><b>${st.def}</b> <span class="tiny muted">(base ${u.def})</span></div>
+    </div>
+    <h4 style="margin:12px 0 4px">Habilidades (${(u.skills||[]).length})</h4>
+    <div style="max-height:180px;overflow:auto">${skills}</div>
+    <h4 style="margin:12px 0 4px">Passivas (${(u.passives||[]).length})</h4>
+    <div style="max-height:140px;overflow:auto">${passives}</div>
+    <h4 style="margin:12px 0 4px">Efeitos ativos (${(u.effects||[]).length})</h4>
+    <div style="max-height:120px;overflow:auto">${effects}</div>
+    <h4 style="margin:12px 0 4px">Equipamentos</h4>
+    ${equipLines}
+    <h4 style="margin:12px 0 4px">Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h4>
+    <div style="max-height:120px;overflow:auto">${invList}</div>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:12px 0">
+    <div class="tiny muted" style="margin-bottom:6px">Edição — reutiliza as telas já existentes do simulador</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button type="button" id="fsEdit">Editar ficha</button>
+      <button type="button" class="secondary" id="fsPassives">Passivas</button>
+      <button type="button" class="secondary" id="fsEffects">Efeitos</button>
+      <button type="button" class="secondary" id="fsInv">Inventário</button>
+      ${u.kind === 'Personagem' ? '<button type="button" class="secondary" id="fsPoints">Pontos de evolução</button>' : ''}
+      <button type="button" class="secondary" id="fsClose">Fechar</button>
+    </div>
+  </div>`);
+  document.getElementById('fsClose').onclick = close;
+  document.getElementById('fsEdit').onclick = () => { close(); openUnit(index); };
+  document.getElementById('fsPassives').onclick = () => { close(); openPassivesManager(index); };
+  document.getElementById('fsEffects').onclick = () => { close(); openEffectsManager(index); };
+  document.getElementById('fsInv').onclick = () => { close(); openInventory(index); };
+  const ptsBtn = document.getElementById('fsPoints');
+  if (ptsBtn) ptsBtn.onclick = () => {
+    const cur = Math.max(0, Math.floor(Number(u.evolutionPoints)||0));
+    const raw = prompt('Pontos de evolução disponíveis:', String(cur));
+    if (raw === null) return;
+    const n = Math.max(0, Math.floor(Number(raw)));
+    if (!Number.isFinite(n)) { alert('Valor inválido.'); return; }
+    pushUndoSnapshot('Ajuste pontos de evolução');
+    u.evolutionPoints = n;
+    addLog(`${u.name}: pontos de evolução definidos para ${n}.`);
+    save();
+    openFullSheet(index);
+  };
+}
+
+
 function openUnit(index = null) {
   const isNew = index === null;
   const u = isNew
@@ -2532,7 +2711,7 @@ function openUnit(index = null) {
         </label>
         <label>Nível<input name="level" type="number" min="1" value="${u.level || 1}"></label>
       </div>
-      ${u.kind === 'Personagem' ? `<div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div>` : `<div class="grid2"><label>XP ao derrotar<input name="rewardXp" type="number" min="0" value="${u.rewardXp||0}"></label><label>Moedas ao derrotar<input name="rewardCoins" type="number" min="0" value="${u.rewardCoins||0}"></label></div>`}
+      ${u.kind === 'Personagem' ? `<div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div><div class="grid2" style="margin-top:6px"><label>Pontos de evolução<input name="evolutionPoints" type="number" min="0" step="1" value="${Math.max(0, Number(u.evolutionPoints)||0)}"></label><div class="tiny muted" style="align-self:end">+4 pontos por nível subido. Não são gastos automaticamente.</div></div>` : `<div class="grid2"><label>XP ao derrotar<input name="rewardXp" type="number" min="0" value="${u.rewardXp||0}"></label><label>Moedas ao derrotar<input name="rewardCoins" type="number" min="0" value="${u.rewardCoins||0}"></label></div>`}
       <div class="grid2">
         <label>Raça<input name="race" value="${esc(u.race)}"></label>
         <label>Classe<input name="className" value="${esc(u.className)}"></label>
@@ -2667,12 +2846,17 @@ function openUnit(index = null) {
       ? { maxHp: newMaxHp, maxMana: newMaxMana, str: newStr, magic: newMagic, def: newDef }
       : { ...u.baseStats };
 
+    const prevLevel = Math.max(1, Math.floor(Number(u.level) || 1));
+    const newLevel = Math.max(1, +d.level || 1);
+    let evoPts = Math.max(0, Math.floor(Number(d.evolutionPoints !== undefined && d.evolutionPoints !== '' ? d.evolutionPoints : (u.evolutionPoints || 0)) || 0));
     const obj = {
       ...u,
       name: d.name.trim(),
       kind: d.kind,
-      level: Math.max(1, +d.level || 1),
+      level: newLevel,
       xp: Math.max(0, Number(d.xp ?? u.xp)||0), xpNext: Math.max(1, Number(d.xpNext ?? u.xpNext)||100), coins: Math.max(0, Number(d.coins ?? u.coins)||0), rewardXp: Math.max(0, Number(d.rewardXp ?? u.rewardXp)||0), rewardCoins: Math.max(0, Number(d.rewardCoins ?? u.rewardCoins)||0),
+      evolutionPoints: evoPts,
+      lastLevelForPoints: Math.max(1, Math.floor(Number(u.lastLevelForPoints) || prevLevel)),
       race: d.race.trim(),
       className: d.className.trim(),
       hp: +d.hp || 0,
@@ -2693,6 +2877,14 @@ function openUnit(index = null) {
     };
 
     clamp(obj);
+    // Pontos de evolução por nível subido (+4 por nível), sem duplicar
+    if (obj.kind === 'Personagem') {
+      const pts = grantEvolutionPoints(obj, prevLevel, obj.level);
+      if (pts > 0) addLog(`${obj.name} subiu para o nível ${obj.level} e recebeu ${pts} pontos de evolução (total ${obj.evolutionPoints}).`);
+      // Se o mestre aumentou XP manualmente além do necessário
+      const xpPts = processXpLevelUps(obj);
+      if (xpPts > 0) addLog(`${obj.name} subiu de nível por XP e recebeu ${xpPts} pontos de evolução (total ${obj.evolutionPoints}).`);
+    }
 
     if (isNew) {
       // Participantes novos entram no final da lista sem alterar a ordem existente
@@ -3372,7 +3564,12 @@ function grantEnemyRewardsIfDefeated(enemy) {
   const coins = Math.max(0, Math.floor(Number(enemy.rewardCoins)||0));
   const recipients = state.units.filter(u => u.kind === 'Personagem' && Number(u.hp) > 0);
   if (!recipients.length || (!xp && !coins)) return;
-  recipients.forEach(u => { u.xp = Math.max(0,Number(u.xp)||0)+xp; u.coins = Math.max(0,Number(u.coins)||0)+coins; });
+  recipients.forEach(u => {
+    u.xp = Math.max(0,Number(u.xp)||0)+xp;
+    u.coins = Math.max(0,Number(u.coins)||0)+coins;
+    const pts = processXpLevelUps(u);
+    if (pts > 0) addLog(`${esc(u.name)} subiu de nível e recebeu ${pts} pontos de evolução (total ${u.evolutionPoints}).`);
+  });
   addLog(`Recompensas de ${esc(enemy.name)}: ${recipients.map(u=>esc(u.name)).join(', ')} receberam ${xp} XP e ${coins} moedas cada.`);
 }
 
@@ -3754,6 +3951,14 @@ function openEffectsManager(unitIndex = state.active) {
   u.xp = Math.max(0, Number(u.xp) || 0);
   u.xpNext = Math.max(1, Number(u.xpNext) || 100);
   u.coins = Math.max(0, Number(u.coins) || 0);
+  u.level = Math.max(1, Math.floor(Number(u.level) || 1));
+  if (u.evolutionPoints === undefined || u.evolutionPoints === null) u.evolutionPoints = 0;
+  u.evolutionPoints = Math.max(0, Math.floor(Number(u.evolutionPoints) || 0));
+  // lastLevelForPoints: evita conceder pontos duas vezes no mesmo nível
+  if (u.lastLevelForPoints === undefined || u.lastLevelForPoints === null) {
+    u.lastLevelForPoints = u.level;
+  }
+  u.lastLevelForPoints = Math.max(1, Math.floor(Number(u.lastLevelForPoints) || u.level));
   u.inventory = Array.isArray(u.inventory) ? u.inventory : [];
   ensureBaseStats(u);
 
@@ -5561,12 +5766,20 @@ const diceTypes = [2,3,4,5,6,7,8,9,10,12,14,16,20,24,30,100];
           final = Math.floor(Math.random() * 100);
           face.textContent = final === 0 ? '00' : String(final);
           result.textContent = 'Resultado: ' + (final === 0 ? '100' : final) + ' (D100)';
-          try { playSfx('diceDone'); } catch (e) {}
+          try {
+            if (final === 0) playSfx('diceCrit');
+            else if (final === 1) playSfx('diceFail');
+            else playSfx('diceDone');
+          } catch (e) {}
         } else {
           final = 1 + Math.floor(Math.random() * selectedSides);
           face.textContent = String(final);
           result.textContent = 'Resultado: ' + final + ' (D' + selectedSides + ')';
-          try { playSfx('diceDone'); } catch (e) {}
+          try {
+            if (final >= selectedSides) playSfx('diceCrit');
+            else if (final <= 1) playSfx('diceFail');
+            else playSfx('diceDone');
+          } catch (e) {}
         }
         rolling = false;
       }
