@@ -1070,7 +1070,22 @@ footer {
   position: absolute; left: 0; top: 0; transform-origin: 0 0;
   will-change: transform;
 }
-.map-stage img.map-bg { display: block; max-width: none; pointer-events: none; }
+.map-stage img.map-bg {
+  display: block; max-width: none; width: auto; height: auto;
+  pointer-events: none; user-select: none;
+}
+.map-side-pins {
+  margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel);
+}
+.map-side-pins h4 { margin: 0 0 8px; color: var(--gold); font-size: 13px; }
+.map-pin-chip {
+  display: inline-flex; align-items: center; gap: 6px; margin: 4px;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--panel2); cursor: pointer; font-size: 13px;
+}
+.map-pin-chip.selected { outline: 2px solid var(--gold); }
+.map-pin-chip:focus-visible { outline: 3px solid var(--gold); }
 .map-pin {
   position: absolute; width: 36px; height: 36px; margin-left: -18px; margin-top: -34px;
   border: 0; background: transparent; cursor: pointer; padding: 0;
@@ -1254,14 +1269,24 @@ body.a11y-large button { min-height: 44px; }
           <button type="button" class="secondary small-btn" id="mapsEditMetaBtn">Editar mapa</button>
         </div>
       </div>
-      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Toque em um marcador para ver detalhes.</p>
-      <div class="map-stage-wrap" id="mapStageWrap" aria-label="Área do mapa">
-        <div class="map-stage" id="mapStage">
-          <img class="map-bg" id="mapBgImg" alt="Imagem de fundo do mapa" draggable="false">
-          <div id="mapPinsLayer"></div>
+      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Crie pins na lista lateral e toque no mapa para posicioná-los.</p>
+      <div class="row" style="align-items:stretch;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <div class="map-stage-wrap" id="mapStageWrap" aria-label="Área do mapa">
+            <div class="map-stage" id="mapStage">
+              <img class="map-bg" id="mapBgImg" alt="Imagem de fundo do mapa" draggable="false">
+              <div id="mapPinsLayer"></div>
+            </div>
+          </div>
+          <div class="map-legend" id="mapLegendBar" aria-label="Legenda do mapa"></div>
+        </div>
+        <div class="map-side-pins" style="width:min(280px,100%)" aria-label="Pins disponíveis">
+          <h4>Pins disponíveis</h4>
+          <p class="tiny muted" id="mapsPinPlaceHint">Selecione um pin e toque no mapa para colocá-lo.</p>
+          <div id="mapSidePinList"></div>
+          <button type="button" class="secondary small-btn" id="mapsCreatePinBtn" style="margin-top:8px;width:100%">+ Criar pin</button>
         </div>
       </div>
-      <div class="map-legend" id="mapLegendBar" aria-label="Legenda do mapa"></div>
     </div>
   </div>
 </div>
@@ -3664,14 +3689,37 @@ function chooseOutcomeAoE(actor, data, skill) {
 }
 
 function grantEnemyRewardsIfDefeated(enemy) {
-  if (!enemy || enemy.kind !== 'Monstro' || Number(enemy.hp) > 0 || enemy.rewardsGranted) return;
+  // Usa o estado ATUAL do inimigo e o HP atual dos participantes no instante da derrota
+  if (!enemy || enemy.kind !== 'Monstro') return;
+  if (Number(enemy.hp) > 0) return;
+  if (enemy.rewardsGranted) return; // evita duplicar
   enemy.rewardsGranted = true;
-  const xp = Math.max(0, Math.floor(Number(enemy.rewardXp)||0));
-  const coins = Math.max(0, Math.floor(Number(enemy.rewardCoins)||0));
-  const recipients = state.units.filter(u => u.kind === 'Personagem' && Number(u.hp) > 0);
-  if (!recipients.length || (!xp && !coins)) return;
-  recipients.forEach(u => { u.xp = Math.max(0,Number(u.xp)||0)+xp; u.coins = Math.max(0,Number(u.coins)||0)+coins; });
-  addLog(`Recompensas de ${esc(enemy.name)}: ${recipients.map(u=>esc(u.name)).join(', ')} receberam ${xp} XP e ${coins} moedas cada.`);
+  // Valores mais recentes configurados no inimigo (podem ter sido editados durante a batalha)
+  const xp = Math.max(0, Math.floor(Number(enemy.rewardXp) || 0));
+  const coins = Math.max(0, Math.floor(Number(enemy.rewardCoins) || 0));
+  // Elegíveis: Personagem com HP estritamente acima de 0 AGORA (recuperados após 0 HP ainda recebem)
+  const recipients = (state.units || []).filter(u =>
+    u && u.kind === 'Personagem' && Number(u.hp) > 0
+  );
+  if (!recipients.length) {
+    addLog(`${esc(enemy.name)} foi derrotado, mas nenhum aventureiro com HP > 0 para receber recompensas.`);
+    return;
+  }
+  if (!xp && !coins) {
+    addLog(`${esc(enemy.name)} foi derrotado sem recompensas configuradas.`);
+    return;
+  }
+  recipients.forEach(u => {
+    u.xp = Math.max(0, Number(u.xp) || 0) + xp;
+    u.coins = Math.max(0, Number(u.coins) || 0) + coins;
+    if (typeof processXpLevelUps === 'function') {
+      try { processXpLevelUps(u); } catch (e) {}
+    }
+  });
+  const skipped = (state.units || []).filter(u => u && u.kind === 'Personagem' && !(Number(u.hp) > 0));
+  let msg = `Recompensas de ${esc(enemy.name)}: ${recipients.map(u => esc(u.name)).join(', ')} receberam ${xp} XP e ${coins} moedas cada.`;
+  if (skipped.length) msg += ` Sem recompensa (HP 0): ${skipped.map(u => esc(u.name)).join(', ')}.`;
+  addLog(msg);
 }
 
 function skillEffectiveDefense(target, data) {
@@ -5433,24 +5481,36 @@ function sanitizeImportedCharacter(raw) {
     used: 0,
     canAttr: !!p.canAttr
   })).filter(p => p.name) : [];
-  c.inventory = Array.isArray(c.inventory) ? c.inventory.slice(0, 80).map(it => ({
-    id: newId('item'),
-    name: String(it.name || 'Item').slice(0, 60),
-    desc: String(it.desc || '').slice(0, 500),
-    category: String(it.category || '').slice(0, 40),
-    qty: Math.max(0, Math.floor(Number(it.qty) || 1)),
-    kind: it.kind === 'consumable' ? 'consumable' : 'normal',
-    slot: String(it.slot || '').slice(0, 20),
-    bonus: {
-      str: Math.floor(Number(it.bonus?.str) || 0),
-      magic: Math.floor(Number(it.bonus?.magic) || 0),
-      def: Math.floor(Number(it.bonus?.def) || 0)
-    },
-    hp: Math.max(0, Math.floor(Number(it.hp) || 0)),
-    mana: Math.max(0, Math.floor(Number(it.mana) || 0)),
-    dmgOn: !!it.dmgOn,
-    dmg: Math.max(0, Math.floor(Number(it.dmg) || 0))
-  })) : [];
+  c.inventory = Array.isArray(c.inventory) ? c.inventory.slice(0, 80).map(it => {
+    const turnFx = {};
+    const srcFx = it.turnFx && typeof it.turnFx === 'object' ? it.turnFx : {};
+    ['regenHp','regenMana','drainHp','drainMana'].forEach(k => {
+      const f = srcFx[k] || {};
+      turnFx[k] = { on: !!f.on, val: Math.max(0, Math.floor(Number(f.val) || 0)) };
+    });
+    return {
+      id: newId('item'),
+      name: String(it.name || 'Item').slice(0, 60),
+      desc: String(it.desc || '').slice(0, 500),
+      category: String(it.category || '').slice(0, 40),
+      qty: Math.max(0, Math.floor(Number(it.qty) || 1)),
+      kind: it.kind === 'consumable' ? 'consumable' : 'normal',
+      slot: String(it.slot || '').slice(0, 20),
+      bonus: {
+        str: Math.floor(Number(it.bonus?.str) || 0),
+        magic: Math.floor(Number(it.bonus?.magic) || 0),
+        def: Math.floor(Number(it.bonus?.def) || 0)
+      },
+      hp: Math.max(0, Math.floor(Number(it.hp) || 0)),
+      mana: Math.max(0, Math.floor(Number(it.mana) || 0)),
+      turnFx,
+      ignoreDefOn: !!it.ignoreDefOn,
+      ignoreDefMode: it.ignoreDefMode === 'fixed' ? 'fixed' : 'all',
+      ignoreDefValue: Math.max(0, Math.floor(Number(it.ignoreDefValue) || 0)),
+      dmgOn: !!it.dmgOn,
+      dmg: Math.max(0, Math.floor(Number(it.dmg) || 0))
+    };
+  }) : [];
   // Re-map equipment ids by name match after new ids
   const oldEquip = c.equipment && typeof c.equipment === 'object' ? c.equipment : {};
   c.equipment = {};
@@ -6412,7 +6472,13 @@ function normalizeShopProduct(p) {
     effects,
     special: specialParts.join(' · ') || String(p.special || ''),
     custom: p.custom !== false,
-    inRotation: p.inRotation !== false
+    inRotation: p.inRotation !== false,
+    turnFx: (typeof itemTurnFx === 'function') ? itemTurnFx(p) : (p.turnFx || {}),
+    ignoreDefOn: !!p.ignoreDefOn,
+    ignoreDefMode: p.ignoreDefMode === 'fixed' ? 'fixed' : 'all',
+    ignoreDefValue: Math.max(0, Math.floor(Number(p.ignoreDefValue)||0)),
+    dmgOn: !!p.dmgOn,
+    dmg: Math.max(0, Math.floor(Number(p.dmg)||0))
   };
 }
 function shopAllCategories() {
@@ -6668,6 +6734,19 @@ function shopProductToInventoryItem(p) {
     if (e.type === 'maxMana') effectLines.push('Mana máx. +' + e.value);
   });
   const descExtra = effectLines.length ? ('\nEfeitos: ' + effectLines.join('; ')) : '';
+  // Reconstruir turnFx a partir dos efeitos da loja + dados brutos do produto
+  const turnFx = typeof itemTurnFx === 'function' ? itemTurnFx(p.turnFx ? p : {}) : {};
+  if (p.turnFx && typeof p.turnFx === 'object') {
+    ['regenHp','regenMana','drainHp','drainMana'].forEach(k => {
+      if (p.turnFx[k]) turnFx[k] = { on: !!p.turnFx[k].on, val: Math.max(0, Math.floor(Number(p.turnFx[k].val)||0)) };
+    });
+  }
+  // Mapear efeitos heal da loja para turnFx quando fizer sentido em equipamentos
+  (np.effects || []).forEach(e => {
+    if (e.type === 'healHp' && e.value > 0 && np.kind !== 'consumable') {
+      // efeito descritivo já em special; regeneração só se produto tiver turnFx
+    }
+  });
   return {
     id: newId('item'),
     name: np.name,
@@ -6679,6 +6758,12 @@ function shopProductToInventoryItem(p) {
     bonus: { str: Number(np.bonus.str)||0, magic: Number(np.bonus.magic)||0, def: Number(np.bonus.def)||0 },
     hp: Math.max(0, Number(np.hp)||0),
     mana: Math.max(0, Number(np.mana)||0),
+    turnFx,
+    ignoreDefOn: !!p.ignoreDefOn,
+    ignoreDefMode: p.ignoreDefMode === 'fixed' ? 'fixed' : 'all',
+    ignoreDefValue: Math.max(0, Math.floor(Number(p.ignoreDefValue)||0)),
+    dmgOn: !!p.dmgOn,
+    dmg: Math.max(0, Math.floor(Number(p.dmg)||0)),
     fromShop: np.id
   };
 }
@@ -6968,9 +7053,12 @@ function pinModel(id) { return PIN_MODELS.find(p => p.id === id) || PIN_MODELS[0
 function loadMapsState() {
   try {
     const d = JSON.parse(localStorage.getItem(MAPS_KEY) || 'null');
-    if (d && Array.isArray(d.maps)) return d;
+    if (d && Array.isArray(d.maps)) {
+      if (!Array.isArray(d.pinLibrary)) d.pinLibrary = [];
+      return d;
+    }
   } catch (e) {}
-  return { maps: [] };
+  return { maps: [], pinLibrary: [] };
 }
 function saveMapsState() {
   try { localStorage.setItem(MAPS_KEY, JSON.stringify(mapsState)); } catch (e) { console.warn('Mapas: quota', e); }
@@ -7181,10 +7269,27 @@ function editMapMeta(id) {
     showMapsList();
   };
 }
+let selectedLibraryPinId = null;
+function fitMapToView() {
+  const wrap = document.getElementById('mapStageWrap');
+  const img = document.getElementById('mapBgImg');
+  if (!wrap || !img || !img.naturalWidth) return;
+  const ww = wrap.clientWidth || 1;
+  const wh = wrap.clientHeight || 1;
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  // Escala para caber inteira com pequena margem
+  const s = Math.min(ww / iw, wh / ih) * 0.98;
+  mapView.scale = Math.max(0.15, Math.min(4, s));
+  mapView.x = (ww - iw * mapView.scale) / 2;
+  mapView.y = (wh - ih * mapView.scale) / 2;
+  applyMapTransform();
+}
 function openMapEditor(id) {
   const m = mapsState.maps.find(x => x.id === id);
   if (!m) return;
   currentMapId = id;
+  selectedLibraryPinId = null;
   document.getElementById('mapsListView').style.display = 'none';
   document.getElementById('mapsEditorView').style.display = '';
   document.getElementById('mapsEditorTitle').textContent = m.name;
@@ -7192,14 +7297,40 @@ function openMapEditor(id) {
   img.src = m.image || '';
   img.alt = 'Mapa: ' + m.name;
   mapView = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, mode: 'pan' };
-  img.onload = () => { applyMapTransform(); renderMapPins(); renderMapLegend(); };
-  if (img.complete) { applyMapTransform(); renderMapPins(); renderMapLegend(); }
-  requestAnimationFrame(() => document.getElementById('mapsEditorTitle').focus());
+  const afterLoad = () => { fitMapToView(); renderMapPins(); renderMapLegend(); renderSidePinList(); };
+  img.onload = afterLoad;
+  if (img.complete && img.naturalWidth) afterLoad();
+  requestAnimationFrame(() => document.getElementById('mapsEditorTitle')?.focus());
 }
 function applyMapTransform() {
   const stage = document.getElementById('mapStage');
   if (!stage) return;
   stage.style.transform = `translate(${mapView.x}px, ${mapView.y}px) scale(${mapView.scale})`;
+}
+function renderSidePinList() {
+  const list = document.getElementById('mapSidePinList');
+  if (!list) return;
+  if (!Array.isArray(mapsState.pinLibrary)) mapsState.pinLibrary = [];
+  if (!mapsState.pinLibrary.length) {
+    list.innerHTML = '<p class="small muted">Nenhum pin criado. Use “+ Criar pin”.</p>';
+    return;
+  }
+  list.innerHTML = mapsState.pinLibrary.map(p => {
+    const model = pinModel(p.model);
+    const sel = selectedLibraryPinId === p.id ? 'selected' : '';
+    return `<button type="button" class="map-pin-chip ${sel}" data-lib-pin="${esc(p.id)}" style="color:${esc(p.color||'#eab308')}"
+      aria-label="Pin ${esc(p.name)} — toque para selecionar e depois toque no mapa">
+      <span aria-hidden="true">${model.icon}</span> ${esc(p.name)}
+    </button>`;
+  }).join('');
+  list.querySelectorAll('[data-lib-pin]').forEach(b => {
+    b.onclick = () => {
+      selectedLibraryPinId = b.dataset.libPin;
+      const hint = document.getElementById('mapsPinPlaceHint');
+      if (hint) hint.textContent = 'Pin selecionado. Toque no mapa para colocá-lo.';
+      renderSidePinList();
+    };
+  });
 }
 function renderMapPins() {
   const m = mapsState.maps.find(x => x.id === currentMapId);
@@ -7254,17 +7385,32 @@ function openPinInfo(pinId) {
   };
   document.getElementById('pinEditBtn').onclick = () => { close(); openPinForm(pinId); };
 }
-function openPinForm(pinId, presetXY) {
+function openPinForm(pinId, presetXY, opts) {
+  opts = opts || {};
+  const asLibrary = !!opts.asLibrary || (!pinId && !presetXY);
   const m = mapsState.maps.find(x => x.id === currentMapId);
-  if (!m) return;
-  const p = pinId ? m.pins.find(x => x.id === pinId) : null;
+  // Biblioteca global de pins
+  if (!Array.isArray(mapsState.pinLibrary)) mapsState.pinLibrary = [];
+  let p = null;
+  let mode = 'place'; // place edit on map
+  if (asLibrary && !pinId) {
+    mode = 'library-new';
+  } else if (opts.libraryId) {
+    mode = 'library-edit';
+    p = mapsState.pinLibrary.find(x => x.id === opts.libraryId) || null;
+  } else if (pinId && m) {
+    p = m.pins.find(x => x.id === pinId) || null;
+    mode = 'place-edit';
+  }
   const models = PIN_MODELS.map(pm => `<option value="${pm.id}" ${p?.model===pm.id?'selected':''}>${pm.icon} ${pm.label}</option>`).join('');
-  modal(p ? 'Editar marcador' : 'Novo marcador', `<div class="formstack">
+  const title = mode === 'library-new' ? 'Criar pin (lista)' : (mode === 'library-edit' ? 'Editar pin da lista' : (p ? 'Editar marcador no mapa' : 'Novo marcador'));
+  modal(title, `<div class="formstack">
     <label>Nome do local<input id="pinName" value="${esc(p?.name || '')}"></label>
     <label>Modelo<select id="pinModel">${models}</select></label>
     <label>Cor<input id="pinColor" type="color" value="${esc(p?.color || '#eab308')}"></label>
     <label>Descrição<textarea id="pinDesc" rows="3">${esc(p?.desc || '')}</textarea></label>
     <label>Imagem do local<input type="file" id="pinImgFile" accept="image/*"></label>
+    <div class="tiny muted">${mode.startsWith('library') ? 'O pin será salvo na lista lateral. Depois selecione-o e toque no mapa para posicionar.' : 'Alterações deste marcador no mapa atual.'}</div>
     <div class="row"><button type="button" id="pinSave">Salvar</button><button type="button" class="secondary" id="pinCancel">Cancelar</button></div>
   </div>`);
   document.getElementById('pinCancel').onclick = close;
@@ -7282,17 +7428,31 @@ function openPinForm(pinId, presetXY) {
       model: document.getElementById('pinModel').value,
       color: document.getElementById('pinColor').value,
       desc: document.getElementById('pinDesc').value.trim(),
-      image,
-      x: p ? p.x : (presetXY?.x ?? 0.5),
-      y: p ? p.y : (presetXY?.y ?? 0.5)
+      image
     };
-    if (p) Object.assign(p, data);
-    else m.pins.push(data);
+    if (mode === 'library-new' || mode === 'library-edit') {
+      if (mode === 'library-edit' && p) Object.assign(p, data);
+      else mapsState.pinLibrary.push(data);
+      saveMapsState();
+      close();
+      renderSidePinList();
+      return;
+    }
+    if (!m) { close(); return; }
+    const placed = {
+      ...data,
+      x: p ? p.x : (presetXY?.x ?? 0.5),
+      y: p ? p.y : (presetXY?.y ?? 0.5),
+      libId: p?.libId || null
+    };
+    if (p) Object.assign(p, placed);
+    else m.pins.push(placed);
     saveMapsState();
     close();
     renderMapPins();
   };
 }
+
 function openLegendEditor() {
   const m = mapsState.maps.find(x => x.id === currentMapId);
   if (!m) return;
@@ -7359,18 +7519,42 @@ function openLegendEditor() {
   document.addEventListener('touchend', onUp);
   document.getElementById('mapsZoomIn')?.addEventListener('click', () => { mapView.scale = Math.min(4, mapView.scale * 1.2); applyMapTransform(); });
   document.getElementById('mapsZoomOut')?.addEventListener('click', () => { mapView.scale = Math.max(0.3, mapView.scale / 1.2); applyMapTransform(); });
-  document.getElementById('mapsZoomReset')?.addEventListener('click', () => { mapView.scale = 1; mapView.x = 0; mapView.y = 0; applyMapTransform(); });
+  document.getElementById('mapsZoomReset')?.addEventListener('click', () => { fitMapToView(); });
   document.getElementById('mapsAddPinBtn')?.addEventListener('click', () => {
-    // place at center of current view relative to image
+    openPinForm(null, null, { asLibrary: true });
+  });
+  document.getElementById('mapsCreatePinBtn')?.addEventListener('click', () => {
+    openPinForm(null, null, { asLibrary: true });
+  });
+  // Toque no mapa para posicionar pin selecionado da lista
+  document.getElementById('mapStageWrap')?.addEventListener('click', (e) => {
+    if (!selectedLibraryPinId) return;
+    if (e.target.closest('.map-pin')) return;
+    const m = mapsState.maps.find(x => x.id === currentMapId);
+    const lib = (mapsState.pinLibrary || []).find(x => x.id === selectedLibraryPinId);
+    if (!m || !lib) return;
     const img = document.getElementById('mapBgImg');
-    const wrapEl = wrap();
-    if (!img || !wrapEl) { openPinForm(null, { x: 0.5, y: 0.5 }); return; }
+    const wrapEl = document.getElementById('mapStageWrap');
+    if (!img || !wrapEl || !img.naturalWidth) return;
     const rect = wrapEl.getBoundingClientRect();
-    const cx = (rect.width / 2 - mapView.x) / mapView.scale;
-    const cy = (rect.height / 2 - mapView.y) / mapView.scale;
-    const w = img.naturalWidth || 1;
-    const h = img.naturalHeight || 1;
-    openPinForm(null, { x: Math.max(0, Math.min(1, cx / w)), y: Math.max(0, Math.min(1, cy / h)) });
+    const cx = (e.clientX - rect.left - mapView.x) / mapView.scale;
+    const cy = (e.clientY - rect.top - mapView.y) / mapView.scale;
+    const x = Math.max(0, Math.min(1, cx / img.naturalWidth));
+    const y = Math.max(0, Math.min(1, cy / img.naturalHeight));
+    m.pins = m.pins || [];
+    m.pins.push({
+      id: newId('pin'),
+      libId: lib.id,
+      name: lib.name,
+      model: lib.model,
+      color: lib.color,
+      desc: lib.desc,
+      image: lib.image,
+      x, y
+    });
+    saveMapsState();
+    renderMapPins();
+    try { playSfx('confirm'); } catch (err) {}
   });
   document.getElementById('mapsLegendBtn')?.addEventListener('click', openLegendEditor);
   document.getElementById('mapsEditMetaBtn')?.addEventListener('click', () => editMapMeta(currentMapId));
@@ -7432,7 +7616,8 @@ function renderQuests() {
       <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
         <button type="button" class="secondary small-btn" data-q-view="${esc(q.id)}">Detalhes</button>
         ${q.completed
-          ? `<span class="tag" aria-label="Missão concluída">Concluída</span>`
+          ? `<span class="tag" aria-label="Missão concluída">Concluída</span>
+             <button type="button" class="danger small-btn" data-q-remove-done="${esc(q.id)}" title="Remove da lista sem retirar recompensas">Remover</button>`
           : `<button type="button" class="small-btn" data-q-done="${esc(q.id)}">Concluir</button>
              <button type="button" class="secondary small-btn" data-q-edit="${esc(q.id)}">Editar</button>
              <button type="button" class="danger small-btn" data-q-del="${esc(q.id)}">Excluir</button>`}
@@ -7445,7 +7630,17 @@ function renderQuests() {
   document.querySelectorAll('[data-q-edit]').forEach(b => b.onclick = () => openQuestForm(b.dataset.qEdit));
   document.querySelectorAll('[data-q-del]').forEach(b => b.onclick = () => {
     const q = questsState.quests.find(x => x.id === b.dataset.qDel);
-    if (!q || !confirm(`Excluir a missão "${q.title}"?`)) return;
+    if (!q || q.completed) return;
+    if (!confirm(`Excluir a missão "${q.title}"?`)) return;
+    questsState.quests = questsState.quests.filter(x => x.id !== q.id);
+    saveQuestsState();
+    renderQuests();
+  });
+  document.querySelectorAll('[data-q-remove-done]').forEach(b => b.onclick = () => {
+    const q = questsState.quests.find(x => x.id === b.dataset.qRemoveDone);
+    if (!q || !q.completed) return;
+    if (!confirm(`Remover "${q.title}" da lista de concluídas?\nAs recompensas já entregues NÃO serão retiradas.`)) return;
+    // Apenas limpa a lista — não estorna XP/moedas e não redistribui
     questsState.quests = questsState.quests.filter(x => x.id !== q.id);
     saveQuestsState();
     renderQuests();
