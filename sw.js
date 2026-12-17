@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v28-pins-sem-registro';
+const CACHE = 'm7-combat-v29-pins-sem-registro';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
