@@ -681,21 +681,6 @@ label.check-label {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.log {
-  max-height: 300px;
-  overflow: auto;
-  display: grid;
-  gap: 7px;
-}
-.log p {
-  white-space: pre-line;
-  margin: 0;
-  padding: 8px 10px;
-  border-left: 2px solid var(--gold);
-  background: var(--unit-bg);
-  border-radius: 5px;
-  font-size: 12px;
-}
 .modal {
   position: fixed;
   inset: 0;
@@ -1084,13 +1069,28 @@ footer {
   padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--panel2); cursor: pointer; font-size: 13px;
 }
-.map-pin-chip.selected { outline: 2px solid var(--gold); }
+.map-pin-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; border-radius: 12px; }
+.map-pin-row.selected { outline: 2px solid var(--gold); outline-offset: 1px; background: var(--unit-bg); }
+.map-pin-row .map-pin-chip { flex: 1; min-width: 0; margin: 0; border-radius: 12px; text-align: left; color: var(--text); }
+.pin-badge { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 4px solid var(--pc, #eab308); font-size: 14px; line-height: 1; flex: 0 0 auto; }
+.map-pin-chip-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.map-pin-select-btn { flex: 0 0 auto; min-height: 40px; }
+.map-stage-wrap.placing { cursor: crosshair; outline: 2px dashed var(--gold); outline-offset: -2px; }
+.pin-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.pin-icon-opt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; cursor: pointer; font-size: 22px; line-height: 1.1; color: var(--text); }
+.pin-icon-opt.on { outline: 2px solid var(--gold); background: var(--unit-bg); }
+.pin-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; min-height: 0; }
+.pin-info-icon { width: 38px; height: 38px; font-size: 18px; vertical-align: middle; }
+.map-pin-icon { position: relative; display: flex; margin: 0 auto; width: 32px; height: 32px; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.map-pin-icon::after { content: ''; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid var(--pc, #eab308); }
+.map-pin-label { position: absolute; left: 100%; top: 6px; margin-left: 2px; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; pointer-events: none; }
 .map-pin-chip:focus-visible { outline: 3px solid var(--gold); }
 .map-pin {
-  position: absolute; width: 36px; height: 36px; margin-left: -18px; margin-top: -34px;
+  position: absolute; display: flex; align-items: flex-start; justify-content: center; width: 36px; height: 36px; margin-left: -18px; margin-top: -40px;
   border: 0; background: transparent; cursor: pointer; padding: 0;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,.55));
   font-size: 28px; line-height: 1; z-index: 2;
+  transform: scale(var(--ps, 1)); transform-origin: 50% 40px;
 }
 .map-pin:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
 .map-legend {
@@ -1264,12 +1264,12 @@ body.a11y-large button { min-height: 44px; }
           <button type="button" class="secondary small-btn" id="mapsZoomOut" aria-label="Reduzir zoom">−</button>
           <button type="button" class="secondary small-btn" id="mapsZoomIn" aria-label="Aumentar zoom">+</button>
           <button type="button" class="secondary small-btn" id="mapsZoomReset" aria-label="Resetar zoom">100%</button>
-          <button type="button" class="secondary small-btn" id="mapsAddPinBtn">+ Marcador</button>
+          <button type="button" class="secondary small-btn" id="mapsAddPinBtn">+ Criar pin</button>
           <button type="button" class="secondary small-btn" id="mapsLegendBtn">Legenda</button>
           <button type="button" class="secondary small-btn" id="mapsEditMetaBtn">Editar mapa</button>
         </div>
       </div>
-      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Crie pins na lista lateral e toque no mapa para posicioná-los.</p>
+      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Crie pins, selecione um na lista e toque no mapa para colocá-lo.</p>
       <div class="row" style="align-items:stretch;gap:10px;flex-wrap:wrap">
         <div style="flex:1;min-width:220px">
           <div class="map-stage-wrap" id="mapStageWrap" aria-label="Área do mapa">
@@ -1281,8 +1281,9 @@ body.a11y-large button { min-height: 44px; }
           <div class="map-legend" id="mapLegendBar" aria-label="Legenda do mapa"></div>
         </div>
         <div class="map-side-pins" style="width:min(280px,100%)" aria-label="Pins disponíveis">
-          <h4>Pins disponíveis</h4>
-          <p class="tiny muted" id="mapsPinPlaceHint">Selecione um pin e toque no mapa para colocá-lo.</p>
+          <h4>Pins deste mapa</h4>
+          <p class="tiny muted" id="mapsPinPlaceHint">Crie um pin, selecione-o na lista e toque no mapa para colocá-lo.</p>
+          <button type="button" class="secondary small-btn" id="mapsCancelSelectBtn" style="display:none;margin-bottom:6px">Cancelar seleção</button>
           <div id="mapSidePinList"></div>
           <button type="button" class="secondary small-btn" id="mapsCreatePinBtn" style="margin-top:8px;width:100%">+ Criar pin</button>
         </div>
@@ -1362,6 +1363,14 @@ body.a11y-large button { min-height: 44px; }
     <p class="small muted" id="actionHint">Escolha o participante ativo e uma ação.</p>
   </section>
 
+  <section class="panel" style="align-self:start">
+    <h2>Resumo rápido</h2>
+    <div id="summary" class="small muted">Nenhum participante cadastrado.</div>
+    <div class="row" style="margin-top:12px">
+      <button class="secondary" id="resetBtn">Nova batalha</button>
+    </div>
+  </section>
+
   <section class="panel wide" id="inventoryPanel">
     <div class="row between">
       <div><h2 style="margin-bottom:3px">Inventários</h2><div class="tiny">Itens individuais, equipamentos e baú compartilhado.</div></div>
@@ -1404,22 +1413,6 @@ body.a11y-large button { min-height: 44px; }
 
   
 
-  <section class="panel">
-    <h2>Resumo rápido</h2>
-    <div id="summary" class="small muted">Nenhum participante cadastrado.</div>
-    <div class="row" style="margin-top:12px">
-      <button class="secondary" id="resetBtn">Nova batalha</button>
-      <button class="secondary" id="exportBtn">Exportar histórico .txt</button>
-    </div>
-  </section>
-
-  <section class="panel wide">
-    <div class="row between">
-      <h2>Registro da batalha</h2>
-      <button class="secondary" id="clearLog">Limpar registro</button>
-    </div>
-    <div class="log" id="log"><p>A batalha ainda não começou.</p></div>
-  </section>
 
   <section class="panel wide">
     <h2>Configurações de recuperação</h2>
@@ -1430,7 +1423,7 @@ body.a11y-large button { min-height: 44px; }
   </section>
 </main>
 
-<footer>Os dados ficam salvos neste navegador. Lembre-se de exportar o histórico se quiser guardar uma cópia fora do aparelho.</footer>
+<footer>Os dados ficam salvos neste navegador.</footer>
 
 <div class="modal" id="modal">
   <div class="dialog" id="dialogBox">
@@ -1704,7 +1697,7 @@ function syncSfxUi() {
 
 
 
-const fresh = () => ({ units: [], active: 0, round: 1, log: [], heal: 10, mana: 10, chest: [] });
+const fresh = () => ({ units: [], active: 0, round: 1, heal: 10, mana: 10, chest: [] });
 let state;
 try {
   state = JSON.parse(localStorage.getItem('m7state') || 'null') || fresh();
@@ -1713,7 +1706,7 @@ try {
 }
 
 state.units = Array.isArray(state.units) ? state.units : [];
-state.log = Array.isArray(state.log) ? state.log.slice(0, 3) : []; // Atualização 24: no máximo 3 ações
+delete state.log; // Atualização 28: o Registro da Batalha foi removido; descarta o campo antigo dos dados salvos
 state.chest = Array.isArray(state.chest) ? state.chest : [];
 state.round = state.round || 1;
 state.active = Math.max(0, Math.min(state.active || 0, Math.max(0, state.units.length - 1)));
@@ -1856,7 +1849,6 @@ function pushUndoSnapshot(label = 'Ação') {
     units: JSON.parse(JSON.stringify(state.units)),
     active: state.active,
     round: state.round,
-    log: JSON.parse(JSON.stringify(state.log)),
     chest: JSON.parse(JSON.stringify(state.chest || []))
   };
   undoStack.push(snapshot);
@@ -1875,10 +1867,9 @@ function performUndo() {
     state.units.forEach(ensureBaseStats);
     state.active = Math.max(0, Math.min(snap.active || 0, Math.max(0, state.units.length - 1)));
     state.round = snap.round || 1;
-    state.log = Array.isArray(snap.log) ? snap.log : [];
     state.chest = Array.isArray(snap.chest) ? snap.chest : (state.chest || []);
     try { localStorage.setItem('m7undo', JSON.stringify(undoStack)); } catch (e) {}
-    addLog('Ação desfeita.');
+    
     save();
   } catch (err) {
     console.error('Erro ao desfazer:', err);
@@ -2101,9 +2092,9 @@ function storeParticipant(index) {
       syncUnitToLibrary(u);
       state.units.splice(index, 1);
       state.active = Math.max(0, Math.min(state.active, Math.max(0, state.units.length - 1)));
-      addLog(`${esc(u.name)} foi armazenado no ${dest} e retirado da batalha.`);
+      
     } else {
-      addLog(`${esc(u.name)} foi copiado para o ${dest}. Sincronização automática ativada.`);
+      
     }
     close();
     save();
@@ -2132,7 +2123,7 @@ const save = () => {
     localStorage.setItem('m7state', JSON.stringify(state));
   } catch (e) {
     console.warn('Falha ao salvar estado (quota?)', e);
-    try { alert('Aviso: não foi possível salvar automaticamente (armazenamento cheio). Exporte o histórico se necessário.'); } catch (e2) {}
+    try { alert('Aviso: não foi possível salvar automaticamente (armazenamento cheio).'); } catch (e2) {}
   }
   try {
     render();
@@ -2158,26 +2149,6 @@ const active = () => state.units[state.active];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
-
-// Atualização 24: o Registro da Batalha guarda somente as 3 AÇÕES mais recentes.
-// Uma ação do usuário (um clique) pode gerar várias linhas; as linhas geradas no mesmo instante
-// ficam juntas na mesma ação, para que a limpeza nunca corte uma ação ao meio.
-const VISUAL_LOG_LIMIT = 3;
-let _logSameAction = false;
-function addLog(msg) {
-  const line = `[Rodada ${state.round}] ${msg}`;
-  if (_logSameAction && state.log.length) {
-    state.log[0] += '\n' + line;
-  } else {
-    state.log.unshift(line);
-    _logSameAction = true;
-    setTimeout(() => { _logSameAction = false; }, 0);
-  }
-  // Limpeza automática: remove sempre a ação mais antiga (a lista é da mais nova para a mais antiga)
-  if (state.log.length > VISUAL_LOG_LIMIT) {
-    state.log = state.log.slice(0, VISUAL_LOG_LIMIT);
-  }
-}
 
 function clamp(u) {
   u.hp = Math.max(0, Math.min(u.maxHp, u.hp));
@@ -2265,7 +2236,6 @@ function render() {
     ? state.units.map((u, idx) => `${idx + 1}. <b>${esc(u.name)}</b>: ${u.hp}/${u.maxHp} HP • ${u.mana}/${u.maxMana} Mana`).join('<br>')
     : 'Nenhum participante cadastrado.';
 
-  $('#log').innerHTML = state.log.slice(0, VISUAL_LOG_LIMIT).map(x => `<p>${esc(x)}</p>`).join('') || '<p>A batalha ainda não começou.</p>';
   renderInventoryOverview();
   if (typeof renderBestiary === 'function') renderBestiary();
   if (typeof renderCharLib === 'function') renderCharLib();
@@ -2436,9 +2406,9 @@ function openInventory(unitIndex=state.active) {
   document.querySelectorAll('[data-edit-item]').forEach(b=>b.onclick=()=>inventoryItemForm(unitIndex,+b.dataset.editItem));
   document.querySelectorAll('[data-remove-item]').forEach(b=>b.onclick=()=>{const i=+b.dataset.removeItem,it=inv[i];if(!it)return;if(!confirm(`Excluir ${it.name}?`))return;pushUndoSnapshot('Excluir item');Object.keys(u.equipment).forEach(k=>{if(u.equipment[k]===it.id)u.equipment[k]=null});inv.splice(i,1);save();openInventory(unitIndex)});
   document.querySelectorAll('[data-equip-item]').forEach(b=>b.onclick=()=>{const i=+b.dataset.equipItem,it=inv[i];if(!it)return;if(it.kind==='consumable')return;equipItemFlow(u,it,unitIndex)});
-  document.querySelectorAll('[data-unequip]').forEach(b=>b.onclick=()=>{const key=b.dataset.unequip,old=inv.find(x=>x.id===u.equipment[key]);pushUndoSnapshot('Desequipar item');u.equipment[key]=null;addLog(`${u.name} desequipou ${old?old.name:'um item'}${old&&fxSummaryText(old)?' (efeitos por turno encerrados)':''}.`);save();openInventory(unitIndex)});
-  document.querySelectorAll('[data-use-item]').forEach(b=>b.onclick=()=>{const it=inv[+b.dataset.useItem];if(!it||it.qty<1)return;if(itemDmg(it)>0){useOffensiveItem(unitIndex,+b.dataset.useItem);return;}if(!confirm(`Usar ${it.name}?`))return;pushUndoSnapshot('Usar item');const oldHp=u.hp,oldMana=u.mana;u.hp=Math.min(u.maxHp,u.hp+(+it.hp||0));u.mana=Math.min(u.maxMana,u.mana+(+it.mana||0));it.qty--;if(it.qty<=0)inv.splice(inv.indexOf(it),1);addLog(`${u.name} usou ${it.name}: +${u.hp-oldHp} HP e +${u.mana-oldMana} Mana.`);save();openInventory(unitIndex)});
-  document.querySelectorAll('[data-send-item]').forEach(b=>b.onclick=()=>{const it=inv[+b.dataset.sendItem];if(!it)return;pushUndoSnapshot('Transferir item ao baú');const existing=state.chest.find(x=>x.name===it.name&&x.category===it.category&&x.kind===it.kind&&itemDmg(x)===itemDmg(it));if(existing)existing.qty+=it.qty;else state.chest.push({...it,id:'chest-'+Date.now()});Object.keys(u.equipment).forEach(k=>{if(u.equipment[k]===it.id)u.equipment[k]=null});inv.splice(inv.indexOf(it),1);addLog(`${it.name} foi enviado do inventário de ${u.name} ao baú.`);save();openInventory(unitIndex)});
+  document.querySelectorAll('[data-unequip]').forEach(b=>b.onclick=()=>{const key=b.dataset.unequip,old=inv.find(x=>x.id===u.equipment[key]);pushUndoSnapshot('Desequipar item');u.equipment[key]=null;save();openInventory(unitIndex)});
+  document.querySelectorAll('[data-use-item]').forEach(b=>b.onclick=()=>{const it=inv[+b.dataset.useItem];if(!it||it.qty<1)return;if(itemDmg(it)>0){useOffensiveItem(unitIndex,+b.dataset.useItem);return;}if(!confirm(`Usar ${it.name}?`))return;pushUndoSnapshot('Usar item');const oldHp=u.hp,oldMana=u.mana;u.hp=Math.min(u.maxHp,u.hp+(+it.hp||0));u.mana=Math.min(u.maxMana,u.mana+(+it.mana||0));it.qty--;if(it.qty<=0)inv.splice(inv.indexOf(it),1);save();openInventory(unitIndex)});
+  document.querySelectorAll('[data-send-item]').forEach(b=>b.onclick=()=>{const it=inv[+b.dataset.sendItem];if(!it)return;pushUndoSnapshot('Transferir item ao baú');const existing=state.chest.find(x=>x.name===it.name&&x.category===it.category&&x.kind===it.kind&&itemDmg(x)===itemDmg(it));if(existing)existing.qty+=it.qty;else state.chest.push({...it,id:'chest-'+Date.now()});Object.keys(u.equipment).forEach(k=>{if(u.equipment[k]===it.id)u.equipment[k]=null});inv.splice(inv.indexOf(it),1);save();openInventory(unitIndex)});
 }
 function itemDmg(it) {
   return it && it.dmgOn && Number(it.dmg) > 0 ? Math.floor(Number(it.dmg)) : 0;
@@ -2482,7 +2452,7 @@ function useOffensiveItem(unitIndex, itemIndex) {
     }
     it.qty--;
     if (it.qty <= 0) u.inventory.splice(u.inventory.indexOf(it), 1);
-    addLog(`${u.name} usou ${it.name} (dano ${dmg}${useDef ? ', descontando Defesa' : ', fixo'}) em ${hits.length} participante(s): ${details.join(' | ')}.${recLog} Consumiu 1 unidade.`);
+    
     save();
     openInventory(unitIndex);
   };
@@ -2498,7 +2468,7 @@ function equipItemFlow(u, it, unitIndex) {
     // um mesmo item nunca ocupa dois espaços
     Object.keys(u.equipment).forEach(k => { if (u.equipment[k] === it.id) u.equipment[k] = null; });
     u.equipment[key] = it.id;
-    addLog(`${u.name} equipou ${it.name} (${labelOf(key)})${prev && prev.id !== it.id ? `, substituindo ${prev.name}` : ''}.`);
+    
     save();
     openInventory(unitIndex);
   };
@@ -2520,7 +2490,7 @@ function openChest(){
   $('#addChestItem').onclick=()=>inventoryItemForm(null,null,'chest');
   document.querySelectorAll('[data-chest-edit]').forEach(b=>b.onclick=()=>inventoryItemForm(null,+b.dataset.chestEdit,'chest'));
   document.querySelectorAll('[data-chest-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.chestDel;if(!confirm('Excluir este item do baú?'))return;pushUndoSnapshot('Excluir item do baú');state.chest.splice(i,1);save();openChest()});
-  document.querySelectorAll('[data-chest-take]').forEach(b=>b.onclick=()=>{const i=+b.dataset.chestTake,it=state.chest[i],target=state.units[+document.querySelector(`[data-chest-target="${i}"]`).value];if(!it||!target)return;pushUndoSnapshot('Retirar item do baú');target.inventory=target.inventory||[];const ex=target.inventory.find(x=>x.name===it.name&&x.category===it.category&&x.kind===it.kind&&itemDmg(x)===itemDmg(it));if(ex)ex.qty+=it.qty;else target.inventory.push({...it,id:'item-'+Date.now()});state.chest.splice(i,1);addLog(`${it.name} foi transferido do baú para ${target.name}.`);save();openChest()});
+  document.querySelectorAll('[data-chest-take]').forEach(b=>b.onclick=()=>{const i=+b.dataset.chestTake,it=state.chest[i],target=state.units[+document.querySelector(`[data-chest-target="${i}"]`).value];if(!it||!target)return;pushUndoSnapshot('Retirar item do baú');target.inventory=target.inventory||[];const ex=target.inventory.find(x=>x.name===it.name&&x.category===it.category&&x.kind===it.kind&&itemDmg(x)===itemDmg(it));if(ex)ex.qty+=it.qty;else target.inventory.push({...it,id:'item-'+Date.now()});state.chest.splice(i,1);save();openChest()});
 }
 $('#openChestBtn').onclick=openChest;
 
@@ -3021,10 +2991,10 @@ function openUnit(index = null) {
       // Participantes novos entram no final da lista sem alterar a ordem existente
       state.units.push(obj);
       if (state.units.length === 1) state.active = 0;
-      addLog(`${esc(obj.name)} entrou na batalha.`);
+      
     } else {
       state.units[index] = obj;
-      addLog(`${esc(obj.name)} teve seus dados atualizados${resetCooldowns ? ' (recargas reiniciadas)' : ' (recargas e efeitos preservados)'}.`);
+      
     }
     close();
     save();
@@ -3041,7 +3011,7 @@ function openUnit(index = null) {
       state.units.splice(index, 1);
       state.active = Math.max(0, Math.min(state.active, state.units.length - 1));
       close();
-      addLog(`${esc(u.name)} foi removido da batalha.`);
+      
       save();
     };
   }
@@ -3212,8 +3182,7 @@ function openSkillAttrMods(actor, sk, skillRef, options = {}) {
     const turns = Math.max(1, Math.floor(Number($('#skRuntimeTurns').value) || 1));
     const logs = applyAttrModsToTarget(actor, target, changes, permanent, turns, sk.name);
     try { playSfx('effect'); } catch (e) {}
-    if (logs.length) addLog(`${actor.name} usou ${sk.name} (atributos): ${logs.join(' | ')}.${skipMana ? '' : ' Mana gasta: ' + cost + '.'}`);
-    else addLog(`${actor.name} usou ${sk.name} (atributos) sem alterações numéricas.`);
+    
     finish(true);
   };
 }
@@ -3591,9 +3560,7 @@ function finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaVal
     const lost = before - u.mana;
     if (lost > 0) { logs.push(`${esc(u.name)} −${lost} Mana`); try{playSfx('drain');}catch(e){} }
   });
-  if (logs.length) addLog(`${esc(actor.name)} — ${esc(data.name)} recursos: ${logs.join('; ')}.`);
-  else if (!damageAlreadyDone && (data.recoverHp || data.recoverMana || data.drainMana)) addLog(`${esc(actor.name)} usou ${esc(data.name)} sem alterar recursos. Mana gasta: ${data.cost}.`);
-  else if (!damageAlreadyDone) addLog(`${esc(actor.name)} usou ${esc(data.name)}. Mana gasta: ${data.cost}.`);
+  
   close();
   // Após cura/dreno: se a habilidade também modifica atributos, abrir configuração
   if (data.canAttr || (skill && skill.canAttr)) {
@@ -3702,11 +3669,11 @@ function grantEnemyRewardsIfDefeated(enemy) {
     u && u.kind === 'Personagem' && Number(u.hp) > 0
   );
   if (!recipients.length) {
-    addLog(`${esc(enemy.name)} foi derrotado, mas nenhum aventureiro com HP > 0 para receber recompensas.`);
+    
     return;
   }
   if (!xp && !coins) {
-    addLog(`${esc(enemy.name)} foi derrotado sem recompensas configuradas.`);
+    
     return;
   }
   recipients.forEach(u => {
@@ -3719,7 +3686,7 @@ function grantEnemyRewardsIfDefeated(enemy) {
   const skipped = (state.units || []).filter(u => u && u.kind === 'Personagem' && !(Number(u.hp) > 0));
   let msg = `Recompensas de ${esc(enemy.name)}: ${recipients.map(u => esc(u.name)).join(', ')} receberam ${xp} XP e ${coins} moedas cada.`;
   if (skipped.length) msg += ` Sem recompensa (HP 0): ${skipped.map(u => esc(u.name)).join(', ')}.`;
-  addLog(msg);
+  
 }
 
 function skillEffectiveDefense(target, data) {
@@ -3758,7 +3725,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
 
   if (result === 'fail') {
     const msg = `${esc(actor.name)} usou ${esc(data.name)} em vários alvos e falhou. Nenhum dano. Mana gasta: ${data.cost}.`;
-    addLog(msg);
+    
     close(); save(); render();
     return;
   }
@@ -3770,7 +3737,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
     const dmg = first ? (Number(effectiveStats(first).str) || 0) : 0;
     actor.hp = Math.max(0, actor.hp - dmg);
     const msg = `${esc(actor.name)} errou criticamente ${esc(data.name)} em vários alvos e recebeu ${dmg} de dano${first ? ` (Força de ${esc(first.name)})` : ' (sem outro participante para fornecer Força)'}. Mana gasta: ${data.cost}. HP: ${actor.hp}/${actor.maxHp}.`;
-    addLog(msg);
+    
     close(); save(); render();
     return;
   }
@@ -3789,7 +3756,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
   });
 
   const dmgLog = `${esc(actor.name)} usou ${esc(data.name)} em vários alvos (${result === 'critical' ? 'crítico' : 'normal'}) contra ${targets.length} participante(s). Mana gasta: ${data.cost}. ${details.join(' | ')}`;
-  addLog(dmgLog);
+  
   if (hasSkillEffect(data)) {
     const got = [];
     targets.forEach(idx => {
@@ -3797,7 +3764,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
       applySkillEffect(actor, t, data);
       got.push(`${t.name} (${Math.max(1, Math.floor(Number(data.effectTurns) || 1))}t)`);
     });
-    addLog(`Efeito "${data.effectName}" de ${data.name} (${actor.name}) aplicado em: ${got.join(', ')}.`);
+    
   }
   if (data.attrModOn && Number(data.attrModAmount) > 0) {
     const mods = [];
@@ -3806,7 +3773,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
       const m = applyAttrModFromSkill(actor, t, data);
       if (m) mods.push(m);
     });
-    if (mods.length) addLog(mods.join(' | '));
+    
   }
   const afterAoe = () => {
     if (data.canAttr || (skill && skill.canAttr)) {
@@ -3887,10 +3854,10 @@ function resolveAttack(result, actor, target, targetIndex, data, skill) {
       const damage = Math.max(0, Number(effectiveStats(target).str) || Number(target.str) || 0);
       actor.hp = Math.max(0, (Number(actor.hp) || 0) - damage);
       failMsg = `${esc(actor.name)} teve erro crítico ao usar ${esc(data.name)} contra ${esc(target.name)} e recebeu ${damage} de dano (Força do inimigo, sem descontar Defesa). Mana gasta: ${cost}.`;
-      addLog(failMsg);
+      
     } else {
       failMsg = `${esc(actor.name)} teve falha normal ao usar ${esc(data.name)} contra ${esc(target.name)}. Não causou dano. Mana gasta: ${cost}.`;
-      addLog(failMsg);
+      
     }
 
     if (skill && Number(data.cooldown) > 0) skill.cooldownLeft = Number(data.cooldown) || 0;
@@ -3960,13 +3927,13 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
       if (skill && Number(data.cooldown) > 0) skill.cooldownLeft = Number(data.cooldown) || 0;
 
       const msg = `${esc(actor.name)} usou ${esc(data.name)} contra ${esc(target.name)}: ${result === 'critical' ? 'acerto crítico' : 'acerto normal'}. Dano final ${amount}. ${detail} Mana gasta: ${cost}. HP do alvo: ${target.hp}/${target.maxHp}.`;
-      addLog(msg);
+      
       try { playSfx(result === 'critical' ? 'critical' : result === 'fail' || result === 'criticalFail' ? 'fail' : 'damage'); } catch(e){}
       try {
         const fxMsg = applySkillEffect(actor, target, data);
-        if (fxMsg) addLog(fxMsg);
+        
         const modMsg = applyAttrModFromSkill(actor, target, data);
-        if (modMsg) addLog(modMsg);
+        
       } catch (fxErr) {
         console.warn('Efeito da habilidade:', fxErr);
       }
@@ -4083,7 +4050,7 @@ function resource(which) {
   }
   pushUndoSnapshot(`Recuperar ${which.toUpperCase()} (${u.name})`);
   u[key] = Math.min(u[max], u[key] + amount);
-  addLog(`${esc(u.name)} recuperou ${u[key] - before} ${which === 'hp' ? 'HP' : 'Mana'}.`);
+  
   save();
 }
 
@@ -4158,7 +4125,7 @@ function openEffectsManager(unitIndex = state.active) {
       }
       pushUndoSnapshot(`Adicionar efeito (${u.name})`);
       u.effects.push({ name: n, turns: t, desc: ($('#effectDesc').value || '').trim() });
-      addLog(`${esc(u.name)} recebeu o efeito ${esc(n)} por ${t} turno(s).`);
+      
       save();
       renderEffectsModal();
     };
@@ -4170,7 +4137,7 @@ function openEffectsManager(unitIndex = state.active) {
         if (!removed) return;
         pushUndoSnapshot(`Remover efeito (${u.name})`);
         u.effects.splice(idx, 1);
-        addLog(`Efeito "${esc(removed.name)}" removido de ${esc(u.name)}.`);
+        
         save();
         renderEffectsModal();
       };
@@ -4201,7 +4168,7 @@ function openEffectsManager(unitIndex = state.active) {
             u.effects.splice(idx, 1);
           }
         });
-        addLog(`Efeitos removidos de ${esc(u.name)}: ${removedNames.map(esc).join(', ')}.`);
+        
         save();
         renderEffectsModal();
       };
@@ -4214,7 +4181,7 @@ function openEffectsManager(unitIndex = state.active) {
         pushUndoSnapshot(`Remover todos os efeitos (${u.name})`);
         const count = u.effects.length;
         u.effects = [];
-        addLog(`Todos os ${count} efeito(s) de ${esc(u.name)} foram removidos.`);
+        
         save();
         renderEffectsModal();
       };
@@ -4270,7 +4237,7 @@ function applyTurnRegen(u) {
     if (applied === 0) return;
     const detail = r.parts.map(p => `${p.label} ${signed(p.v)}`).join(', ');
     const limited = applied !== r.net ? `; saldo ${signed(r.net)} limitado ao ${r.net > 0 ? 'máximo' : 'mínimo'}` : '';
-    addLog(`${applied > 0 ? 'Regeneração' : 'Redução'} automática de ${u.name}: ${signed(applied)} ${label} (${detail}${limited}) — ${label} ${u[field]}/${u[maxField]}.${u[field] === 0 && k === 'hp' ? ` ${u.name} está com 0 HP.` : ''}`);
+    
   });
 }
 
@@ -4363,7 +4330,6 @@ function tickEffects(u) {
     if (e.permanent) { keep.push(e); return; }
     e.turns = (Number(e.turns) || 0) - 1;
     if (e.turns > 0) keep.push(e);
-    else addLog(`Efeito "${e.name}" terminou em ${u.name} (duração esgotada) e foi removido.`);
   });
   u.effects = keep;
 }
@@ -4386,7 +4352,7 @@ function advance(dir) {
       if (cur.turnsLeft > 0) {
         // Ainda tem turnos extras — permanece ativo
         applyTurnRegen(cur);
-        addLog(`Turno extra de ${esc(cur.name)} (${cur.turnsLeft} restante(s) neste ciclo) — rodada ${state.round}.`);
+        
         try { save(); } catch (e) { console.error(e); try { render(); } catch (e2) {} }
         return;
       }
@@ -4404,15 +4370,15 @@ function advance(dir) {
       if (u.turnsLeft <= 0) u.turnsLeft = u.turnSlots;
       applyTurnRegen(u);
       if (state.active === 0 && state.round > 1) {
-        addLog(`Turno de ${esc(u.name)} — rodada ${state.round}.${u.turnSlots > 1 ? ` (${u.turnSlots} turnos neste ciclo)` : ''}`);
+        
       } else {
-        addLog(`Turno avançado para ${esc(u.name)} — rodada ${state.round}.${u.turnSlots > 1 ? ` (${u.turnsLeft}/${u.turnSlots} turnos)` : ''}`);
+        
       }
     }
   } else {
     state.active = (state.active - 1 + state.units.length) % state.units.length;
     const u = active();
-    if (u) addLog(`Turno retornado para ${esc(u.name)} — rodada ${state.round}.`);
+    
   }
   try { save(); } catch (e) { console.error(e); try { render(); } catch (e2) {} }
 }
@@ -4423,13 +4389,12 @@ wireTurnControls();
 // 9. NOVA BATALHA — RESTAURAR ATRIBUTOS ORIGINAIS
 // ==========================================
 $('#resetBtn').onclick = () => {
-  if (!confirm('Iniciar nova batalha? Atributos originais, HP máximo, Mana máxima e recargas serão restaurados, efeitos temporários removidos, contadores das habilidades passivas zerados e o histórico limpo.')) {
+  if (!confirm('Iniciar nova batalha? Atributos originais, HP máximo, Mana máxima e recargas serão restaurados, efeitos temporários removidos, contadores das habilidades passivas zerados.')) {
     return;
   }
 
   state.active = 0;
   state.round = 1;
-  state.log = [];
   undoStack = [];
   try { localStorage.removeItem('m7undo'); } catch (e) {}
 
@@ -4450,28 +4415,11 @@ $('#resetBtn').onclick = () => {
     (u.passives || []).forEach(p => { p.used = 0; });
   });
 
-  addLog('Nova batalha iniciada. Atributos originais, HP, Mana e habilidades restaurados.');
-  if (state.units.some(u => (u.passives || []).length)) addLog('Contadores de utilizações das habilidades passivas restaurados (todas disponíveis novamente).');
+  
+  
   save();
 };
 
-$('#clearLog').onclick = () => {
-  if (confirm('Limpar todo o histórico?')) {
-    state.log = [];
-    save();
-  }
-};
-
-$('#exportBtn').onclick = () => {
-  const content = ['MUNDO DOS 7 — HISTÓRICO DA BATALHA', '', ...state.log.slice().reverse()].join('\n');
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'historico-mundo-dos-7.txt';
-  a.click();
-  URL.revokeObjectURL(url);
-};
 
 ['healAmount', 'manaAmount'].forEach(id => $('#' + id).onchange = save);
 $('#basicBtn').onclick = () => startAttack(false);
@@ -4676,7 +4624,7 @@ function openPassivesManager(unitIndex = state.active) {
     if (!p || p.used <= 0) return;
     pushUndoSnapshot(`Corrigir passiva (${u.name})`);
     p.used--;
-    addLog(`Contador de "${p.name}" de ${u.name} corrigido manualmente: ${p.used + 1} → ${p.used} (de ${p.max}).`);
+    
     save(); reopen();
   });
   document.querySelectorAll('[data-pas-set]').forEach(b => b.onclick = () => {
@@ -4692,7 +4640,7 @@ function openPassivesManager(unitIndex = state.active) {
     pushUndoSnapshot(`Corrigir passiva (${u.name})`);
     const old = p.used;
     p.used = v;
-    addLog(`Contador de "${p.name}" de ${u.name} corrigido manualmente: ${old} → ${v} (de ${p.max}).`);
+    
     save(); reopen();
   });
   document.querySelectorAll('[data-pas-edit]').forEach(b => b.onclick = () => passiveForm(unitIndex, +b.dataset.pasEdit));
@@ -4701,7 +4649,7 @@ function openPassivesManager(unitIndex = state.active) {
     if (!p || !confirm(`Excluir a habilidade passiva "${p.name}" de ${u.name}?`)) return;
     pushUndoSnapshot(`Excluir passiva (${u.name})`);
     u.passives.splice(i, 1);
-    addLog(`Habilidade passiva "${p.name}" removida de ${u.name}.`);
+    
     save(); reopen();
   });
 }
@@ -4847,7 +4795,7 @@ function passiveTargetForm(unitIndex, passiveIndex) {
     }
     p.used = Math.min(p.max, p.used + 1);
     try { playSfx('effect'); } catch (e) {}
-    addLog(`${actor.name} ativou a passiva "${p.name}"${logs.length ? ': ' + logs.join(' | ') : ' (sem efeitos numéricos)'}. Usos ${p.used}/${p.max}.`);
+    
     close();
     save();
     openPassivesManager(unitIndex);
@@ -4936,10 +4884,10 @@ function passiveForm(unitIndex, idx) {
     pushUndoSnapshot(idx === null ? `Nova passiva (${u.name})` : `Editar passiva (${u.name})`);
     if (idx === null) {
       u.passives.push(obj);
-      addLog(`Habilidade passiva "${name}" cadastrada para ${u.name} (máximo ${max} utilizações).`);
+      
     } else {
       u.passives[idx] = obj;
-      addLog(`Habilidade passiva "${name}" de ${u.name} atualizada (máximo ${max}).`);
+      
     }
     save();
     openPassivesManager(unitIndex);
@@ -5725,7 +5673,7 @@ function openCharLibEditor(id = null) {
     saveCharLib();
     close();
     renderCharLib();
-    addLog(`Personagem "${obj.name}" ${isNew ? 'cadastrado' : 'atualizado'} na Biblioteca.`);
+    
   };
 }
 
@@ -5752,7 +5700,7 @@ function addCharFromLib(id) {
     pushUndoSnapshot('Adicionar personagem da Biblioteca');
     state.units.push(copy);
     if (state.units.length === 1) state.active = 0;
-    addLog(`${esc(copy.name)} entrou na batalha a partir da Biblioteca (${restoreAll ? 'tudo restaurado' : 'estado atual preservado'}).`);
+    
     close();
     save();
     render();
@@ -6113,7 +6061,7 @@ function openCreatureEditor(id = null) {
     saveBestiary();
     close();
     renderBestiary();
-    addLog(`Criatura "${obj.name}" ${isNew ? 'cadastrada' : 'atualizada'} no Biblioteca de Inimigos.`);
+    
   };
 }
 
@@ -6141,7 +6089,7 @@ function addCreatureToBattle(id) {
     pushUndoSnapshot('Adicionar criatura do Biblioteca de Inimigos');
     state.units.push(copy);
     if (state.units.length === 1) state.active = 0;
-    addLog(`${esc(copy.name)} foi adicionado à batalha a partir do Biblioteca de Inimigos (${restoreAll ? 'tudo restaurado' : 'estado atual preservado'}).`);
+    
     close();
     save();
     render();
@@ -6743,9 +6691,7 @@ function shopProductToInventoryItem(p) {
   }
   // Mapear efeitos heal da loja para turnFx quando fizer sentido em equipamentos
   (np.effects || []).forEach(e => {
-    if (e.type === 'healHp' && e.value > 0 && np.kind !== 'consumable') {
-      // efeito descritivo já em special; regeneração só se produto tiver turnFx
-    }
+    
   });
   return {
     id: newId('item'),
@@ -6798,7 +6744,7 @@ function shopBuy(productId) {
     const stack = buyer.inventory.find(x => x.name === invItem.name && x.category === invItem.category && x.kind === invItem.kind && x.kind === 'consumable');
     if (stack) stack.qty = (Number(stack.qty)||0) + 1;
     else buyer.inventory.push(invItem);
-    addLog(`${buyer.name} comprou "${p.name}" na loja por ${price} moedas. Saldo: ${buyer.coins}.`);
+    
     try { playSfx('confirm'); } catch (e) {}
     save();
     renderShopAvailable();
@@ -7055,6 +7001,13 @@ function loadMapsState() {
     const d = JSON.parse(localStorage.getItem(MAPS_KEY) || 'null');
     if (d && Array.isArray(d.maps)) {
       if (!Array.isArray(d.pinLibrary)) d.pinLibrary = [];
+      // Atualização 28: todo pin pertence a um mapa; posição nula = ainda não colocado no mapa
+      d.maps.forEach(m => {
+        if (!Array.isArray(m.pins)) m.pins = [];
+        m.pins.forEach(pn => {
+          if (pn.x === null || pn.y === null || pn.x === undefined || pn.y === undefined || !isFinite(Number(pn.x)) || !isFinite(Number(pn.y))) { pn.x = null; pn.y = null; }
+        });
+      });
       return d;
     }
   } catch (e) {}
@@ -7201,7 +7154,7 @@ function showMapsList() {
     <div class="map-card" role="listitem">
       ${m.image ? `<img src="${esc(m.image)}" alt="Prévia do mapa ${esc(m.name)}">` : '<div class="tiny muted" style="height:80px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px">Sem imagem</div>'}
       <h3 style="margin:8px 0 4px">${esc(m.name)}</h3>
-      <div class="tiny muted">${(m.pins||[]).length} marcador(es)</div>
+      <div class="tiny muted">${(m.pins||[]).length} pin(s) · ${(m.pins||[]).filter(isPinPlaced).length} no mapa</div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
         <button type="button" class="small-btn" data-map-open="${esc(m.id)}">Abrir</button>
         <button type="button" class="secondary small-btn" data-map-edit="${esc(m.id)}">Editar</button>
@@ -7269,7 +7222,9 @@ function editMapMeta(id) {
     showMapsList();
   };
 }
-let selectedLibraryPinId = null;
+let selectedPinId = null; // pin escolhido na lista, aguardando o toque no mapa
+function isPinPlaced(p) { return !!p && p.x !== null && p.x !== undefined && p.y !== null && p.y !== undefined && isFinite(Number(p.x)) && isFinite(Number(p.y)); }
+function currentMap() { return mapsState.maps.find(x => x.id === currentMapId) || null; }
 function fitMapToView() {
   const wrap = document.getElementById('mapStageWrap');
   const img = document.getElementById('mapBgImg');
@@ -7289,7 +7244,14 @@ function openMapEditor(id) {
   const m = mapsState.maps.find(x => x.id === id);
   if (!m) return;
   currentMapId = id;
-  selectedLibraryPinId = null;
+  selectedPinId = null;
+  // Pins da antiga lista global (versões anteriores) passam para o primeiro mapa aberto, sem perder nenhum
+  if (Array.isArray(mapsState.pinLibrary) && mapsState.pinLibrary.length) {
+    m.pins = m.pins || [];
+    mapsState.pinLibrary.forEach(lp => m.pins.push({ id: lp.id || newId('pin'), name: lp.name || 'Pin', model: lp.model, color: lp.color, desc: lp.desc || '', image: lp.image || '', x: null, y: null }));
+    mapsState.pinLibrary = [];
+    saveMapsState();
+  }
   document.getElementById('mapsListView').style.display = 'none';
   document.getElementById('mapsEditorView').style.display = '';
   document.getElementById('mapsEditorTitle').textContent = m.name;
@@ -7307,46 +7269,68 @@ function applyMapTransform() {
   if (!stage) return;
   stage.style.transform = `translate(${mapView.x}px, ${mapView.y}px) scale(${mapView.scale})`;
 }
+function pinStyleVars(p) {
+  const sz = { s: .75, m: 1, l: 1.4 }[p.size] || 1;
+  return `--ps:${sz};--pc:${esc(p.color || '#eab308')}`;
+}
+function updatePinHint() {
+  const hint = document.getElementById('mapsPinPlaceHint');
+  const cancel = document.getElementById('mapsCancelSelectBtn');
+  const wrap = document.getElementById('mapStageWrap');
+  const m = currentMap();
+  const sel = m && m.pins.find(x => x.id === selectedPinId);
+  if (selectedPinId && !sel) selectedPinId = null;
+  if (hint) hint.textContent = sel
+    ? `Pin selecionado: ${sel.name}. Toque no local do mapa onde ele deve ficar.`
+    : 'Crie um pin, selecione-o na lista e toque no mapa para colocá-lo.';
+  if (cancel) cancel.style.display = sel ? '' : 'none';
+  if (wrap) wrap.classList.toggle('placing', !!sel);
+}
 function renderSidePinList() {
   const list = document.getElementById('mapSidePinList');
-  if (!list) return;
-  if (!Array.isArray(mapsState.pinLibrary)) mapsState.pinLibrary = [];
-  if (!mapsState.pinLibrary.length) {
-    list.innerHTML = '<p class="small muted">Nenhum pin criado. Use “+ Criar pin”.</p>';
+  const m = currentMap();
+  if (!list || !m) return;
+  if (!m.pins.length) {
+    list.innerHTML = '<p class="small muted">Nenhum pin criado neste mapa. Use “+ Criar pin”.</p>';
+    updatePinHint();
     return;
   }
-  list.innerHTML = mapsState.pinLibrary.map(p => {
+  list.innerHTML = m.pins.map(p => {
     const model = pinModel(p.model);
-    const sel = selectedLibraryPinId === p.id ? 'selected' : '';
-    return `<button type="button" class="map-pin-chip ${sel}" data-lib-pin="${esc(p.id)}" style="color:${esc(p.color||'#eab308')}"
-      aria-label="Pin ${esc(p.name)} — toque para selecionar e depois toque no mapa">
-      <span aria-hidden="true">${model.icon}</span> ${esc(p.name)}
-    </button>`;
+    const placed = isPinPlaced(p);
+    return `<div class="map-pin-row ${selectedPinId === p.id ? 'selected' : ''}" data-pin-row="${esc(p.id)}">
+      <button type="button" class="map-pin-chip" data-lib-pin="${esc(p.id)}" style="${pinStyleVars(p)}" aria-label="Ver informações do pin ${esc(p.name)}">
+        <span class="pin-badge" aria-hidden="true">${model.icon}</span>
+        <span class="map-pin-chip-name">${esc(p.name)}</span>
+        <span class="tiny muted">${placed ? '· no mapa' : '· na lista'}</span>
+      </button>
+      <button type="button" class="small-btn map-pin-select-btn" data-pin-select="${esc(p.id)}" aria-label="Selecionar ${esc(p.name)} para colocar no mapa">${placed ? 'Mover' : 'Colocar'}</button>
+    </div>`;
   }).join('');
-  list.querySelectorAll('[data-lib-pin]').forEach(b => {
-    b.onclick = () => {
-      selectedLibraryPinId = b.dataset.libPin;
-      const hint = document.getElementById('mapsPinPlaceHint');
-      if (hint) hint.textContent = 'Pin selecionado. Toque no mapa para colocá-lo.';
-      renderSidePinList();
-    };
-  });
+  list.querySelectorAll('[data-lib-pin]').forEach(b => b.onclick = () => openPinInfo(b.dataset.libPin));
+  list.querySelectorAll('[data-pin-select]').forEach(b => b.onclick = () => selectPinForPlacing(b.dataset.pinSelect));
+  updatePinHint();
+}
+function selectPinForPlacing(pinId) {
+  const m = currentMap();
+  if (!m || !m.pins.some(x => x.id === pinId)) return;
+  selectedPinId = pinId;
+  renderSidePinList();
 }
 function renderMapPins() {
-  const m = mapsState.maps.find(x => x.id === currentMapId);
+  const m = currentMap();
   const layer = document.getElementById('mapPinsLayer');
   const img = document.getElementById('mapBgImg');
   if (!m || !layer || !img) return;
   const w = img.naturalWidth || img.width || 1;
   const h = img.naturalHeight || img.height || 1;
-  layer.innerHTML = (m.pins || []).map(p => {
+  layer.innerHTML = m.pins.filter(isPinPlaced).map(p => {
     const model = pinModel(p.model);
     const left = (Number(p.x) || 0) * w;
     const top = (Number(p.y) || 0) * h;
-    const color = p.color || '#eab308';
     return `<button type="button" class="map-pin" data-pin="${esc(p.id)}"
-      style="left:${left}px;top:${top}px;color:${esc(color)}"
-      aria-label="Marcador ${esc(p.name || model.label)}">${model.icon}</button>`;
+      style="left:${left}px;top:${top}px;${pinStyleVars(p)}"
+      aria-label="Pin ${esc(p.name || model.label)}"><span class="map-pin-icon pin-badge">${model.icon}</span>${p.showLabel ? `<span class="map-pin-label">${esc(p.name)}</span>` : ''}</button>`;
   }).join('');
   layer.querySelectorAll('[data-pin]').forEach(b => {
     b.onclick = (ev) => { ev.stopPropagation(); openPinInfo(b.dataset.pin); };
@@ -7361,95 +7345,99 @@ function renderMapLegend() {
   ).join('') || '<span class="tiny muted">Sem legenda. Use o botão Legenda para configurar.</span>';
 }
 function openPinInfo(pinId) {
-  const m = mapsState.maps.find(x => x.id === currentMapId);
+  const m = currentMap();
   const p = m?.pins?.find(x => x.id === pinId);
   if (!p) return;
   const model = pinModel(p.model);
-  modal(p.name || model.label, `<div class="formstack">
-    ${p.image ? `<img src="${esc(p.image)}" alt="Imagem de ${esc(p.name)}" style="max-width:100%;max-height:180px;border-radius:10px;object-fit:contain">` : ''}
-    <div class="notice">${model.icon} ${esc(model.label)} · <span style="color:${esc(p.color||'#eab308')}">●</span> ${esc(p.color||'')}</div>
-    <p>${esc(p.desc || 'Sem descrição.')}</p>
+  const placed = isPinPlaced(p);
+  modal(p.name || model.label, `<div class="formstack pin-info">
+    ${p.image ? `<img src="${esc(p.image)}" alt="Imagem de ${esc(p.name)}" style="max-width:100%;max-height:180px;border-radius:10px;object-fit:contain;align-self:center">` : ''}
+    <div class="notice"><span class="pin-badge pin-info-icon" style="--pc:${esc(p.color||'#eab308')}">${model.icon}</span> ${esc(model.label)} · <span style="color:${esc(p.color||'#eab308')}">●</span> ${esc(p.color||'')}<br><span class="tiny">${placed ? 'Colocado no mapa' : 'Ainda não colocado no mapa'}</span></div>
+    <p style="white-space:pre-wrap;margin:0">${esc(p.desc || 'Sem descrição.')}</p>
     <div class="row" style="flex-wrap:wrap;gap:6px">
-      <button type="button" id="pinEditBtn">Editar</button>
+      <button type="button" id="pinPlaceBtn">${placed ? '📍 Selecionar para mover no mapa' : '📍 Selecionar e colocar no mapa'}</button>
+      <button type="button" class="secondary" id="pinEditBtn">Editar</button>
+      ${placed ? '<button type="button" class="secondary" id="pinUnplaceBtn">Tirar do mapa</button>' : ''}
       <button type="button" class="danger" id="pinDelBtn">Excluir</button>
       <button type="button" class="secondary" id="pinCloseBtn">Fechar</button>
     </div>
   </div>`);
   document.getElementById('pinCloseBtn').onclick = close;
+  document.getElementById('pinPlaceBtn').onclick = () => { close(); selectPinForPlacing(pinId); };
+  document.getElementById('pinEditBtn').onclick = () => { close(); openPinForm(pinId); };
+  const un = document.getElementById('pinUnplaceBtn');
+  if (un) un.onclick = () => { p.x = null; p.y = null; saveMapsState(); close(); renderMapPins(); renderSidePinList(); };
   document.getElementById('pinDelBtn').onclick = () => {
-    if (!confirm('Excluir este marcador?')) return;
+    if (!confirm(`Excluir o pin "${p.name}"? Ele também sai do mapa.`)) return;
     m.pins = m.pins.filter(x => x.id !== pinId);
+    if (selectedPinId === pinId) selectedPinId = null;
     saveMapsState();
     close();
     renderMapPins();
+    renderSidePinList();
   };
-  document.getElementById('pinEditBtn').onclick = () => { close(); openPinForm(pinId); };
 }
-function openPinForm(pinId, presetXY, opts) {
-  opts = opts || {};
-  const asLibrary = !!opts.asLibrary || (!pinId && !presetXY);
-  const m = mapsState.maps.find(x => x.id === currentMapId);
-  // Biblioteca global de pins
-  if (!Array.isArray(mapsState.pinLibrary)) mapsState.pinLibrary = [];
-  let p = null;
-  let mode = 'place'; // place edit on map
-  if (asLibrary && !pinId) {
-    mode = 'library-new';
-  } else if (opts.libraryId) {
-    mode = 'library-edit';
-    p = mapsState.pinLibrary.find(x => x.id === opts.libraryId) || null;
-  } else if (pinId && m) {
-    p = m.pins.find(x => x.id === pinId) || null;
-    mode = 'place-edit';
-  }
-  const models = PIN_MODELS.map(pm => `<option value="${pm.id}" ${p?.model===pm.id?'selected':''}>${pm.icon} ${pm.label}</option>`).join('');
-  const title = mode === 'library-new' ? 'Criar pin (lista)' : (mode === 'library-edit' ? 'Editar pin da lista' : (p ? 'Editar marcador no mapa' : 'Novo marcador'));
-  modal(title, `<div class="formstack">
-    <label>Nome do local<input id="pinName" value="${esc(p?.name || '')}"></label>
-    <label>Modelo<select id="pinModel">${models}</select></label>
-    <label>Cor<input id="pinColor" type="color" value="${esc(p?.color || '#eab308')}"></label>
-    <label>Descrição<textarea id="pinDesc" rows="3">${esc(p?.desc || '')}</textarea></label>
-    <label>Imagem do local<input type="file" id="pinImgFile" accept="image/*"></label>
-    <div class="tiny muted">${mode.startsWith('library') ? 'O pin será salvo na lista lateral. Depois selecione-o e toque no mapa para posicionar.' : 'Alterações deste marcador no mapa atual.'}</div>
+function openPinForm(pinId) {
+  const m = currentMap();
+  if (!m) return;
+  const p = pinId ? m.pins.find(x => x.id === pinId) : null;
+  if (pinId && !p) return;
+  let model = p ? pinModel(p.model).id : PIN_MODELS[0].id;
+  let imageData = p?.image || '';
+  const icons = PIN_MODELS.map(pm => `<button type="button" class="pin-icon-opt ${pm.id === model ? 'on' : ''}" data-pin-icon="${pm.id}" title="${pm.label}" aria-label="${pm.label}" aria-pressed="${pm.id === model}"><span aria-hidden="true">${pm.icon}</span><span class="tiny">${pm.label}</span></button>`).join('');
+  const swatches = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#f1f5f9', '#64748b'].map(c => `<button type="button" class="pin-swatch" data-pin-swatch="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('');
+  const size = p?.size || 'm';
+  modal(p ? 'Editar pin' : 'Criar pin', `<div class="formstack">
+    <label>Nome do pin<input id="pinName" value="${esc(p?.name || '')}" maxlength="80"></label>
+    <label>Descrição<textarea id="pinDesc" rows="4">${esc(p?.desc || '')}</textarea></label>
+    <div><div class="small" style="margin-bottom:4px">Ícone</div><div class="pin-icon-grid" id="pinIconGrid">${icons}</div></div>
+    <div><div class="small" style="margin-bottom:4px">Cor</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">${swatches}<input id="pinColor" type="color" value="${esc(p?.color || '#eab308')}" aria-label="Escolher outra cor"></div></div>
+    <div class="grid2">
+      <label>Tamanho no mapa<select id="pinSize"><option value="s" ${size==='s'?'selected':''}>Pequeno</option><option value="m" ${size==='m'?'selected':''}>Médio</option><option value="l" ${size==='l'?'selected':''}>Grande</option></select></label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:20px"><input type="checkbox" id="pinShowLabel" ${p?.showLabel ? 'checked' : ''} style="width:auto"> Mostrar o nome ao lado do pin</label>
+    </div>
+    <div><label>Imagem do local (opcional)<input type="file" id="pinImgFile" accept="image/*"></label>
+      <div id="pinImgPrev" style="margin-top:6px"></div></div>
+    <div class="tiny muted">${p ? (isPinPlaced(p) ? 'As alterações aparecem também no pin que já está no mapa.' : 'Este pin ainda não está no mapa.') : 'Salvar cria o pin na lista. Ele só entra no mapa depois que você o selecionar e tocar no local desejado.'}</div>
     <div class="row"><button type="button" id="pinSave">Salvar</button><button type="button" class="secondary" id="pinCancel">Cancelar</button></div>
   </div>`);
+  const prev = () => {
+    const el = document.getElementById('pinImgPrev');
+    el.innerHTML = imageData ? `<img src="${esc(imageData)}" alt="Prévia" style="max-width:100%;max-height:120px;object-fit:contain;border-radius:8px"> <button type="button" class="secondary small-btn" id="pinImgRemove">Remover imagem</button>` : '';
+    const r = document.getElementById('pinImgRemove'); if (r) r.onclick = () => { imageData = ''; document.getElementById('pinImgFile').value = ''; prev(); };
+  };
+  prev();
+  document.getElementById('pinImgFile').onchange = async (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    try {
+      imageData = typeof compressImageFile === 'function' ? await compressImageFile(file, 600, 0.7) : await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      prev();
+    } catch (err) { alert('Falha ao ler a imagem.'); }
+  };
+  document.querySelectorAll('[data-pin-icon]').forEach(b => b.onclick = () => {
+    model = b.dataset.pinIcon;
+    document.querySelectorAll('[data-pin-icon]').forEach(x => { const on = x.dataset.pinIcon === model; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  });
+  document.querySelectorAll('[data-pin-swatch]').forEach(b => b.onclick = () => { document.getElementById('pinColor').value = b.dataset.pinSwatch; });
   document.getElementById('pinCancel').onclick = close;
-  document.getElementById('pinSave').onclick = async () => {
-    let image = p?.image || '';
-    const file = document.getElementById('pinImgFile').files?.[0];
-    if (file) {
-      try {
-        image = typeof compressImageFile === 'function' ? await compressImageFile(file, 600, 0.7) : await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});
-      } catch (e) {}
-    }
+  document.getElementById('pinSave').onclick = () => {
+    const name = document.getElementById('pinName').value.trim();
+    if (!name) { alert('Informe o nome do pin.'); return; }
     const data = {
-      id: p?.id || newId('pin'),
-      name: document.getElementById('pinName').value.trim() || 'Local',
-      model: document.getElementById('pinModel').value,
+      name, model,
       color: document.getElementById('pinColor').value,
       desc: document.getElementById('pinDesc').value.trim(),
-      image
+      image: imageData,
+      size: document.getElementById('pinSize').value,
+      showLabel: document.getElementById('pinShowLabel').checked
     };
-    if (mode === 'library-new' || mode === 'library-edit') {
-      if (mode === 'library-edit' && p) Object.assign(p, data);
-      else mapsState.pinLibrary.push(data);
-      saveMapsState();
-      close();
-      renderSidePinList();
-      return;
-    }
-    if (!m) { close(); return; }
-    const placed = {
-      ...data,
-      x: p ? p.x : (presetXY?.x ?? 0.5),
-      y: p ? p.y : (presetXY?.y ?? 0.5),
-      libId: p?.libId || null
-    };
-    if (p) Object.assign(p, placed);
-    else m.pins.push(placed);
+    if (p) Object.assign(p, data); // mantém id e posição: o pin já colocado no mapa é atualizado automaticamente
+    else m.pins.push({ id: newId('pin'), ...data, x: null, y: null }); // criar NÃO coloca no mapa
     saveMapsState();
     close();
     renderMapPins();
+    renderSidePinList();
   };
 }
 
@@ -7494,7 +7482,10 @@ function openLegendEditor() {
   const wrap = () => document.getElementById('mapStageWrap');
   const onDown = (e) => {
     if (!document.getElementById('mapsEditorView') || document.getElementById('mapsEditorView').style.display === 'none') return;
-    if (e.target.closest('.map-pin')) return;
+    if (e.target.closest('.map-pin') || !e.target.closest('#mapStageWrap')) return;
+    mapView.moved = false;
+    mapView.startX = e.clientX ?? e.touches?.[0]?.clientX;
+    mapView.startY = e.clientY ?? e.touches?.[0]?.clientY;
     mapView.dragging = true;
     mapView.lastX = e.clientX ?? e.touches?.[0]?.clientX;
     mapView.lastY = e.clientY ?? e.touches?.[0]?.clientY;
@@ -7504,6 +7495,7 @@ function openLegendEditor() {
     const cx = e.clientX ?? e.touches?.[0]?.clientX;
     const cy = e.clientY ?? e.touches?.[0]?.clientY;
     if (cx == null) return;
+    if (Math.hypot(cx - mapView.startX, cy - mapView.startY) > 5) mapView.moved = true;
     mapView.x += cx - mapView.lastX;
     mapView.y += cy - mapView.lastY;
     mapView.lastX = cx; mapView.lastY = cy;
@@ -7520,40 +7512,29 @@ function openLegendEditor() {
   document.getElementById('mapsZoomIn')?.addEventListener('click', () => { mapView.scale = Math.min(4, mapView.scale * 1.2); applyMapTransform(); });
   document.getElementById('mapsZoomOut')?.addEventListener('click', () => { mapView.scale = Math.max(0.3, mapView.scale / 1.2); applyMapTransform(); });
   document.getElementById('mapsZoomReset')?.addEventListener('click', () => { fitMapToView(); });
-  document.getElementById('mapsAddPinBtn')?.addEventListener('click', () => {
-    openPinForm(null, null, { asLibrary: true });
-  });
-  document.getElementById('mapsCreatePinBtn')?.addEventListener('click', () => {
-    openPinForm(null, null, { asLibrary: true });
-  });
-  // Toque no mapa para posicionar pin selecionado da lista
+  document.getElementById('mapsAddPinBtn')?.addEventListener('click', () => openPinForm(null));
+  document.getElementById('mapsCreatePinBtn')?.addEventListener('click', () => openPinForm(null));
+  document.getElementById('mapsCancelSelectBtn')?.addEventListener('click', () => { selectedPinId = null; renderSidePinList(); });
+  // Toque no mapa: coloca (ou move) o pin selecionado na lista exatamente naquele ponto
   document.getElementById('mapStageWrap')?.addEventListener('click', (e) => {
-    if (!selectedLibraryPinId) return;
+    if (!selectedPinId) return;
     if (e.target.closest('.map-pin')) return;
-    const m = mapsState.maps.find(x => x.id === currentMapId);
-    const lib = (mapsState.pinLibrary || []).find(x => x.id === selectedLibraryPinId);
-    if (!m || !lib) return;
+    if (mapView.moved) { mapView.moved = false; return; } // foi um arrastar, não um toque
+    const m = currentMap();
+    const pin = m && m.pins.find(x => x.id === selectedPinId);
     const img = document.getElementById('mapBgImg');
     const wrapEl = document.getElementById('mapStageWrap');
-    if (!img || !wrapEl || !img.naturalWidth) return;
+    if (!pin || !img || !wrapEl || !img.naturalWidth) return;
     const rect = wrapEl.getBoundingClientRect();
     const cx = (e.clientX - rect.left - mapView.x) / mapView.scale;
     const cy = (e.clientY - rect.top - mapView.y) / mapView.scale;
-    const x = Math.max(0, Math.min(1, cx / img.naturalWidth));
-    const y = Math.max(0, Math.min(1, cy / img.naturalHeight));
-    m.pins = m.pins || [];
-    m.pins.push({
-      id: newId('pin'),
-      libId: lib.id,
-      name: lib.name,
-      model: lib.model,
-      color: lib.color,
-      desc: lib.desc,
-      image: lib.image,
-      x, y
-    });
+    if (cx < 0 || cy < 0 || cx > img.naturalWidth || cy > img.naturalHeight) return; // fora da imagem
+    pin.x = cx / img.naturalWidth;
+    pin.y = cy / img.naturalHeight;
+    selectedPinId = null;
     saveMapsState();
     renderMapPins();
+    renderSidePinList();
     try { playSfx('confirm'); } catch (err) {}
   });
   document.getElementById('mapsLegendBtn')?.addEventListener('click', openLegendEditor);
@@ -7730,7 +7711,7 @@ function completeQuest(id) {
   saveQuestsState();
   if (typeof saveCharLib === 'function') saveCharLib();
   if (typeof save === 'function') save();
-  if (typeof addLog === 'function') addLog(`Missão concluída: ${q.title}. Recompensas distribuídas (${xp} XP e ${coins} moedas cada).`);
+  
   renderQuests();
   alert('Missão concluída e recompensas distribuídas.');
   try { playSfx('confirm'); } catch (e) {}

@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v27-maps-pins-rewards';
+const CACHE = 'm7-combat-v28-pins-sem-registro';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
