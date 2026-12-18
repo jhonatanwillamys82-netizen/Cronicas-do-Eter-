@@ -1883,6 +1883,9 @@ function ensureBaseStats(u) {
       def: Number(u.def) || 0
     };
   }
+  if (u.subRace === undefined || u.subRace === null) u.subRace = '';
+  if (u.subClass === undefined || u.subClass === null) u.subClass = '';
+  u.identityMods = normalizeIdentityMods(u.identityMods);
   u.skills = (u.skills || []).map(s => {
     const hasHybrid = typeof s.useStr === 'boolean' || typeof s.useMagic === 'boolean';
     const useStr = hasHybrid ? !!s.useStr : (s.bonus !== false && s.type !== 'magic');
@@ -2006,7 +2009,10 @@ function snapshotUnitForStorage(u) {
     name: u.name,
     kind: u.kind,
     race: u.race || '',
+    subRace: u.subRace || '',
     className: u.className || '',
+    subClass: u.subClass || '',
+    identityMods: normalizeIdentityMods(u.identityMods),
     level: u.level || 1,
     xp: Math.max(0, Number(u.xp)||0), xpNext: Math.max(1, Number(u.xpNext)||100), coins: Math.max(0, Number(u.coins)||0),
     points: Math.max(0, Number(u.points)||0),
@@ -2053,7 +2059,10 @@ function unitFromStoredRecord(rec, opts) {
     name: snap.name,
     kind: snap.kind || (opts && opts.linkField === 'fromBestiary' ? 'Monstro' : 'Personagem'),
     race: snap.race || snap.category || '',
+    subRace: snap.subRace || '',
     className: snap.className || (snap.isBoss ? 'Chefe' : ''),
+    subClass: snap.subClass || '',
+    identityMods: normalizeIdentityMods(snap.identityMods),
     level: snap.level || 1,
     xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
     points: Math.max(0, Number(snap.points)||0),
@@ -2287,7 +2296,7 @@ function render() {
   const a = active();
   $('#turnName').textContent = a ? a.name : 'Nenhum participante';
   $('#turnInfo').textContent = a
-    ? `${a.kind} • ${a.race || 'Sem raça'} • ${a.className || 'Sem classe'} • Nível ${a.level || 1}`
+    ? `${a.kind} • ${a.race || 'Sem raça'}${a.subRace ? ' ('+a.subRace+')' : ''} • ${a.className || 'Sem classe'}${a.subClass ? ' ('+a.subClass+')' : ''} • Nível ${a.level || 1}`
     : 'Adicione personagens ou monstros para começar.';
 
   $('#units').innerHTML = state.units.map((u, i) => {
@@ -2439,20 +2448,38 @@ function attrOpLabel(op) {
 
 function effectiveStats(u) {
   if (!u) return { str: 0, magic: 0, def: 0 };
-  const out = { str: Number(u.str)||0, magic: Number(u.magic)||0, def: Number(u.def)||0 };
+  // Base: prefer baseStats quando existir (evita acumular modificadores de identidade)
+  const base = (u.baseStats && typeof u.baseStats === 'object') ? u.baseStats : null;
+  const out = {
+    str: Number(base ? base.str : u.str) || 0,
+    magic: Number(base ? base.magic : u.magic) || 0,
+    def: Number(base ? base.def : u.def) || 0
+  };
   try {
+    // 1) Modificadores de Raça → Sub-raça → Classe → Sub-classe (ordem fixa)
+    const idm = normalizeIdentityMods(u.identityMods);
+    ['race','subRace','class','subClass'].forEach(k => {
+      const m = idm[k];
+      if (!m || !m.stat) return;
+      out[m.stat] = applyAttrOperation(out[m.stat], m.op, m.value);
+      if (!Number.isFinite(out[m.stat])) out[m.stat] = 0;
+      // atributos de combate usam inteiros
+      out[m.stat] = Math.trunc(out[m.stat]);
+    });
+    // 2) Equipamentos (bônus aditivos)
     (u.equipment ? Object.values(u.equipment) : []).forEach(id => {
       if (!id) return;
       const item = (u.inventory || []).find(x => x.id === id);
       if (item && item.bonus) ['str','magic','def'].forEach(k => out[k] += Number(item.bonus[k])||0);
     });
-    // Operações em sequência sobre o valor atual (ordem dos efeitos)
+    // 3) Efeitos temporários/permanentes em sequência
     (u.effects || []).forEach(e => {
       if (!e || !e.attrMod) return;
       const mod = normalizeAttrMod(e.attrMod);
       if (!mod) return;
       out[mod.stat] = applyAttrOperation(out[mod.stat], mod.op, mod.value);
       if (!Number.isFinite(out[mod.stat])) out[mod.stat] = 0;
+      out[mod.stat] = Math.trunc(out[mod.stat]);
     });
   } catch (e) {}
   return out;
@@ -2903,48 +2930,131 @@ $('#modal').onclick = e => {
 // ==========================================
 // 5. EDIÇÃO DE PERSONAGENS E PRESERVAÇÃO DE RECARGAS/ESTADOS
 // ==========================================
-function openUnit(index = null) {
+function identityModRow(key, label, mod) {
+  mod = mod && typeof mod === 'object' ? mod : {};
+  const stat = mod.stat || '';
+  const op = mod.op || 'add';
+  const val = mod.value != null ? mod.value : 0;
+  const enabled = !!(stat && (mod.enabled !== false) && (Number(mod.value) !== 0 || mod.enabled === true || stat));
+  return `<div class="identity-mod" data-idmod="${key}" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:6px">
+    <div class="tiny" style="margin-bottom:4px"><b>Modificador — ${label}</b></div>
+    <div class="grid3">
+      <label>Atributo
+        <select name="${key}ModStat">
+          <option value="" ${!stat?'selected':''}>Nenhum</option>
+          <option value="str" ${stat==='str'?'selected':''}>Força</option>
+          <option value="magic" ${stat==='magic'?'selected':''}>Magia</option>
+          <option value="def" ${stat==='def'?'selected':''}>Defesa</option>
+        </select>
+      </label>
+      <label>Operação
+        <select name="${key}ModOp">
+          <option value="add" ${op==='add'?'selected':''}>Adicionar (+)</option>
+          <option value="sub" ${op==='sub'?'selected':''}>Subtrair (−)</option>
+          <option value="mul" ${op==='mul'?'selected':''}>Multiplicar (×)</option>
+          <option value="div" ${op==='div'?'selected':''}>Dividir (÷)</option>
+        </select>
+      </label>
+      <label>Valor<input name="${key}ModVal" type="number" step="any" value="${val}"></label>
+    </div>
+  </div>`;
+}
+function readIdentityMod(d, key) {
+  const stat = String(d[key + 'ModStat'] || '').trim();
+  if (!stat || !['str','magic','def'].includes(stat)) return null;
+  let op = String(d[key + 'ModOp'] || 'add');
+  if (!['add','sub','mul','div'].includes(op)) op = 'add';
+  let value = Number(d[key + 'ModVal']);
+  if (!Number.isFinite(value)) value = 0;
+  if (op === 'div' && value === 0) value = 1; // evita divisão por zero
+  return { stat, op, value, enabled: true };
+}
+function normalizeIdentityMods(src) {
+  const empty = { race: null, subRace: null, class: null, subClass: null };
+  if (!src || typeof src !== 'object') return empty;
+  const out = { ...empty };
+  ['race','subRace','class','subClass'].forEach(k => {
+    const m = src[k];
+    if (!m || typeof m !== 'object') return;
+    const stat = ['str','magic','def'].includes(m.stat) ? m.stat : null;
+    if (!stat) return;
+    let op = ['add','sub','mul','div'].includes(m.op) ? m.op : 'add';
+    let value = Number(m.value);
+    if (!Number.isFinite(value)) value = 0;
+    if (op === 'div' && value === 0) value = 1;
+    out[k] = { stat, op, value, enabled: true };
+  });
+  return out;
+}
+
+function openUnit(index = null, opts = {}) {
   const isNew = index === null;
+  const forceKind = opts && opts.forceKind;
   const u = isNew
     ? {
         name: '',
-        kind: 'Personagem',
+        kind: forceKind === 'Monstro' ? 'Monstro' : 'Personagem',
         race: '',
+        subRace: '',
         className: '',
+        subClass: '',
         level: 1, xp: 0, xpNext: 100, coins: 0, rewardXp: 0, rewardCoins: 0,
+        points: 0,
         hp: 60,
         maxHp: 60,
-        mana: 100,
-        maxMana: 100,
+        mana: forceKind === 'Monstro' ? 50 : 100,
+        maxMana: forceKind === 'Monstro' ? 50 : 100,
         str: 0,
         magic: 0,
         def: 0,
         effects: [],
         skills: [],
-        baseStats: { maxHp: 60, maxMana: 100, str: 0, magic: 0, def: 0 }
+        identityMods: { race: null, subRace: null, class: null, subClass: null },
+        baseStats: { maxHp: 60, maxMana: forceKind === 'Monstro' ? 50 : 100, str: 0, magic: 0, def: 0 }
       }
     : state.units[index];
 
   ensureBaseStats(u);
+  if (!u.identityMods) u.identityMods = normalizeIdentityMods(u.identityMods);
+  else u.identityMods = normalizeIdentityMods(u.identityMods);
+  if (u.subRace === undefined) u.subRace = '';
+  if (u.subClass === undefined) u.subClass = '';
   const skills = u.skills || [];
+  const isMon = u.kind === 'Monstro';
+  const idMods = u.identityMods || {};
 
-  modal(isNew ? 'Adicionar participante' : 'Editar participante', `
+  modal(isNew ? (isMon ? 'Adicionar inimigo' : 'Adicionar personagem') : 'Editar participante', `
     <form id="unitForm" class="formstack">
       <label>Nome<input name="name" required value="${esc(u.name)}" placeholder="Ex.: Frosten"></label>
       <div class="grid2">
         <label>Tipo
-          <select name="kind">
-            <option ${u.kind === 'Personagem' ? 'selected' : ''}>Personagem</option>
-            <option ${u.kind === 'Monstro' ? 'selected' : ''}>Monstro</option>
+          <select name="kind" id="unitKindSelect">
+            <option value="Personagem" ${u.kind === 'Personagem' ? 'selected' : ''}>Personagem</option>
+            <option value="Monstro" ${u.kind === 'Monstro' ? 'selected' : ''}>Monstro</option>
           </select>
         </label>
         <label>Nível<input name="level" type="number" min="1" value="${u.level || 1}"></label>
       </div>
-      ${u.kind === 'Personagem' ? `<div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div><label>Pontos (contador manual)<input name="points" type="number" min="0" step="1" value="${Math.max(0, Number(u.points)||0)}"></label>` : `<div class="grid2"><label>XP ao derrotar<input name="rewardXp" type="number" min="0" value="${u.rewardXp||0}"></label><label>Moedas ao derrotar<input name="rewardCoins" type="number" min="0" value="${u.rewardCoins||0}"></label></div>`}
-      <div class="grid2">
-        <label>Raça<input name="race" value="${esc(u.race)}"></label>
-        <label>Classe<input name="className" value="${esc(u.className)}"></label>
+      <div id="unitHeroFields" style="${isMon ? 'display:none' : ''}">
+        <div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div>
+        <label>Pontos (contador manual)<input name="points" type="number" min="0" step="1" value="${Math.max(0, Number(u.points)||0)}"></label>
       </div>
+      <div id="unitMonsterFields" style="${isMon ? '' : 'display:none'}">
+        <div class="grid2">
+          <label>XP ao derrotar<input name="rewardXp" type="number" min="0" step="1" value="${Math.max(0, Number(u.rewardXp)||0)}"></label>
+          <label>Moedas ao derrotar<input name="rewardCoins" type="number" min="0" step="1" value="${Math.max(0, Number(u.rewardCoins)||0)}"></label>
+        </div>
+        <p class="tiny muted">Recompensas usadas ao derrotar este inimigo. Podem ser alteradas depois durante a batalha.</p>
+      </div>
+      <label>Raça<input name="race" value="${esc(u.race || '')}"></label>
+      <label>Sub-raça<input name="subRace" value="${esc(u.subRace || '')}" placeholder="Opcional"></label>
+      ${identityModRow('race', 'Raça', idMods.race)}
+      ${identityModRow('subRace', 'Sub-raça', idMods.subRace)}
+      <label>Classe<input name="className" value="${esc(u.className || '')}"></label>
+      <label>Sub-classe<input name="subClass" value="${esc(u.subClass || '')}" placeholder="Opcional"></label>
+      ${identityModRow('class', 'Classe', idMods.class)}
+      ${identityModRow('subClass', 'Sub-classe', idMods.subClass)}
+      <p class="tiny muted">Os atributos abaixo são a <b>base</b>. Os modificadores de raça/classe são aplicados em cima dela (sem duplicar ao salvar).</p>
       ${imagePickerHtml('unit', u.image || '')}
       <div class="grid2">
         <label>HP atual<input name="hp" type="number" min="0" value="${u.hp}"></label>
@@ -3018,6 +3128,18 @@ function openUnit(index = null) {
     );
   };
 
+  const kindSel = document.getElementById('unitKindSelect');
+  if (kindSel) {
+    const syncKindFields = () => {
+      const mon = kindSel.value === 'Monstro';
+      const hf = document.getElementById('unitHeroFields');
+      const mf = document.getElementById('unitMonsterFields');
+      if (hf) hf.style.display = mon ? 'none' : '';
+      if (mf) mf.style.display = mon ? '' : 'none';
+    };
+    kindSel.addEventListener('change', syncKindFields);
+    syncKindFields();
+  }
   const getUnitImage = wireImagePicker('unit', u.image || '');
   $('#unitForm').onsubmit = e => {
     e.preventDefault();
@@ -3084,7 +3206,15 @@ function openUnit(index = null) {
       points: Math.max(0, Math.floor(Number(d.points !== undefined && d.points !== '' ? d.points : (u.points || 0)) || 0)),
       rewardXp: Math.max(0, Number(d.rewardXp ?? u.rewardXp)||0), rewardCoins: Math.max(0, Number(d.rewardCoins ?? u.rewardCoins)||0),
       race: d.race.trim(),
+      subRace: (d.subRace || '').trim(),
       className: d.className.trim(),
+      subClass: (d.subClass || '').trim(),
+      identityMods: {
+        race: readIdentityMod(d, 'race'),
+        subRace: readIdentityMod(d, 'subRace'),
+        class: readIdentityMod(d, 'class'),
+        subClass: readIdentityMod(d, 'subClass')
+      },
       hp: +d.hp || 0,
       maxHp: newMaxHp,
       mana: +d.mana || 0,
@@ -3211,11 +3341,8 @@ function skillEditor(s, i) {
   `;
 }
 
-$('#addHero').onclick = () => openUnit();
-$('#addMonster').onclick = () => {
-  openUnit();
-  $('#unitForm [name=kind]').value = 'Monstro';
-};
+$('#addHero').onclick = () => openUnit(null, { forceKind: 'Personagem' });
+$('#addMonster').onclick = () => openUnit(null, { forceKind: 'Monstro' });
 
 // ==========================================
 // 3 & 10. ATAQUE BÁSICO, HABILIDADES HÍBRIDAS E REGRAS DE COMBATE
@@ -5382,8 +5509,8 @@ function buildCharSheetHtml(c, opts) {
       <div class="char-sheet-hero">
         ${c.image ? `<div class="char-sheet-imgframe"><img src="${esc(c.image)}" alt="${esc(c.name)}"></div>` : '<div class="tiny muted" style="width:120px;height:120px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:14px">Sem imagem</div>'}
         <div style="flex:1;min-width:180px">
-          <div class="small"><b>Raça:</b> ${esc(c.race || '—')}</div>
-          <div class="small"><b>Classe:</b> ${esc(c.className || '—')}</div>
+          <div class="small"><b>Raça:</b> ${esc(c.race || '—')}${c.subRace ? ' · <b>Sub-raça:</b> ' + esc(c.subRace) : ''}</div>
+          <div class="small"><b>Classe:</b> ${esc(c.className || '—')}${c.subClass ? ' · <b>Sub-classe:</b> ' + esc(c.subClass) : ''}</div>
           <div class="small"><b>Nível:</b> ${c.level || 1}</div>
           ${c.description ? `<p class="small muted" style="margin-top:8px">${esc(c.description)}</p>` : ''}
         </div>
@@ -5501,7 +5628,10 @@ function sanitizeImportedCharacter(raw) {
   c.name = String(c.name || 'Personagem importado').slice(0, 80);
   c.kind = 'Personagem';
   c.race = String(c.race || '').slice(0, 60);
+  c.subRace = String(c.subRace || '').slice(0, 60);
   c.className = String(c.className || '').slice(0, 60);
+  c.subClass = String(c.subClass || '').slice(0, 60);
+  c.identityMods = normalizeIdentityMods(c.identityMods);
   c.level = Math.max(1, Math.floor(Number(c.level) || 1));
   c.xp = Math.max(0, Math.floor(Number(c.xp) || 0));
   c.xpNext = Math.max(1, Math.floor(Number(c.xpNext) || 100));
@@ -5668,8 +5798,9 @@ function openCharLibEditor(id = null) {
   const isNew = !id;
   const c = isNew ? {
     id: 'char-' + Date.now(),
-    name: '', race: '', className: '', level: 1,
+    name: '', race: '', subRace: '', className: '', subClass: '', level: 1,
     maxHp: 60, maxMana: 100, str: 0, magic: 0, def: 0,
+    identityMods: { race: null, subRace: null, class: null, subClass: null },
     lastHp: 60, lastMana: 100,
     skills: [], description: ''
   } : JSON.parse(JSON.stringify(charLib.find(x => x.id === id) || {}));
@@ -5679,10 +5810,15 @@ function openCharLibEditor(id = null) {
   modal(isNew ? 'Novo personagem (Biblioteca)' : 'Editar personagem (Biblioteca)', `
     <form id="charLibForm" class="formstack">
       <label>Nome<input name="name" required value="${esc(c.name)}" placeholder="Ex.: Frosten"></label>
-      <div class="grid2">
-        <label>Raça<input name="race" value="${esc(c.race || '')}"></label>
-        <label>Classe<input name="className" value="${esc(c.className || '')}"></label>
-      </div>
+      <label>Raça<input name="race" value="${esc(c.race || '')}"></label>
+      <label>Sub-raça<input name="subRace" value="${esc(c.subRace || '')}" placeholder="Opcional"></label>
+      ${identityModRow('race', 'Raça', (c.identityMods||{}).race)}
+      ${identityModRow('subRace', 'Sub-raça', (c.identityMods||{}).subRace)}
+      <label>Classe<input name="className" value="${esc(c.className || '')}"></label>
+      <label>Sub-classe<input name="subClass" value="${esc(c.subClass || '')}" placeholder="Opcional"></label>
+      ${identityModRow('class', 'Classe', (c.identityMods||{}).class)}
+      ${identityModRow('subClass', 'Sub-classe', (c.identityMods||{}).subClass)}
+      <p class="tiny muted">Atributos abaixo são a base. Modificadores de raça/classe aplicam-se em cima sem duplicar ao salvar.</p>
       <label>Nível<input name="level" type="number" min="1" value="${c.level || 1}"></label>
       <div class="grid3">
         <label>XP<input name="xp" type="number" min="0" value="${c.xp || 0}"></label>
@@ -5740,7 +5876,15 @@ function openCharLibEditor(id = null) {
       id: c.id,
       name: (fd.get('name') || '').trim(),
       race: (fd.get('race') || '').trim(),
+      subRace: (fd.get('subRace') || '').trim(),
       className: (fd.get('className') || '').trim(),
+      subClass: (fd.get('subClass') || '').trim(),
+      identityMods: {
+        race: readIdentityMod(Object.fromEntries(fd.entries()), 'race'),
+        subRace: readIdentityMod(Object.fromEntries(fd.entries()), 'subRace'),
+        class: readIdentityMod(Object.fromEntries(fd.entries()), 'class'),
+        subClass: readIdentityMod(Object.fromEntries(fd.entries()), 'subClass')
+      },
       level: Number(fd.get('level')) || 1,
       xp: Math.max(0, Number(fd.get('xp')) || 0),
       coins: Math.max(0, Number(fd.get('coins')) || 0),
