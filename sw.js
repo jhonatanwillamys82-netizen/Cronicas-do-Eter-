@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v37-maps-mp-rewards';
+const CACHE = 'm7-combat-v35-sem-multiplayer';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
