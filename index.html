@@ -1060,9 +1060,10 @@ footer {
   pointer-events: none; user-select: none;
 }
 .map-side-pins {
-  margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px;
+  margin-top: 0; margin-bottom: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--panel);
 }
+#mapPinsTopBar { position: relative; z-index: 2; }
 .map-side-pins h4 { margin: 0 0 8px; color: var(--gold); font-size: 13px; }
 .map-pin-chip {
   display: inline-flex; align-items: center; gap: 6px; margin: 4px;
@@ -1124,6 +1125,35 @@ body.a11y-large button { min-height: 44px; }
   overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
 #charSheetOverlay[aria-hidden="false"] { display: block; }
+
+
+/* ===== ATUALIZAÇÃO 37 — Multiplayer ===== */
+#mpOverlay {
+  display: none; position: fixed; inset: 0; z-index: 12600;
+  background: var(--bg-grad); background-color: var(--bg);
+  overflow: auto; color: var(--text); padding: 12px 12px 40px;
+}
+#mpOverlay.open { display: block; }
+.mp-wrap { max-width: 960px; margin: 0 auto; }
+.mp-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 800px) { .mp-grid { grid-template-columns: 1.2fr 0.8fr; } }
+.mp-card { background: var(--panel-grad); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
+.mp-chat {
+  height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px; background: var(--unit-bg); font-size: 13px;
+}
+.mp-chat .msg { margin: 4px 0; }
+.mp-chat .msg b { color: var(--gold); }
+.mp-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; }
+.mp-badge.master { background: #3f2a0a; color: #ffd37a; }
+.mp-badge.player { background: #0a2a3f; color: #9ad4ff; }
+.mp-req { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 6px 0; background: var(--panel2); }
+#mpStatusBar {
+  display: none; position: sticky; top: 0; z-index: 50;
+  background: var(--header-bg); border-bottom: 1px solid var(--line);
+  padding: 6px 10px; font-size: 12px;
+}
+#mpStatusBar.on { display: block; }
 
 </style>
 </head>
@@ -1191,6 +1221,7 @@ body.a11y-large button { min-height: 44px; }
       <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens" aria-label="Biblioteca de Personagens">👤 Biblioteca</button>
       <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos" aria-label="Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
       <button type="button" class="secondary small-btn" id="openMapsBtn" title="Mapas" aria-label="Abrir Mapas">🗺️ Mapas</button>
+      <button type="button" class="secondary small-btn" id="openMpBtn" title="Multiplayer" aria-label="Abrir Multiplayer">👥 Multiplayer</button>
       <button type="button" class="secondary small-btn" id="openQuestsBtn" title="Diário de Missões" aria-label="Abrir Diário de Missões">📜 Missões</button>
       <button type="button" class="secondary small-btn" id="a11yTextBtn" title="Aumentar ou reduzir texto" aria-label="Alternar tamanho do texto" aria-pressed="false">🔤 Texto</button>
       <button type="button" class="secondary small-btn" id="openShopBtn" title="Abrir Loja">🏪 Loja</button>
@@ -1269,24 +1300,26 @@ body.a11y-large button { min-height: 44px; }
           <button type="button" class="secondary small-btn" id="mapsEditMetaBtn">Editar mapa</button>
         </div>
       </div>
-      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Crie pins, selecione um na lista e toque no mapa para colocá-lo.</p>
-      <div class="row" style="align-items:stretch;gap:10px;flex-wrap:wrap">
-        <div style="flex:1;min-width:220px">
-          <div class="map-stage-wrap" id="mapStageWrap" aria-label="Área do mapa">
-            <div class="map-stage" id="mapStage">
-              <img class="map-bg" id="mapBgImg" alt="Imagem de fundo do mapa" draggable="false">
-              <div id="mapPinsLayer"></div>
-            </div>
+      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Crie pins na lista superior, selecione um e toque no mapa para colocá-lo.</p>
+      <div class="map-side-pins" id="mapPinsTopBar" style="width:100%;margin-bottom:10px" aria-label="Pins disponíveis">
+        <div class="row between" style="flex-wrap:wrap;gap:6px;align-items:center">
+          <h4 style="margin:0">Pins deste mapa</h4>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="secondary small-btn" id="mapsCancelSelectBtn" style="display:none">Cancelar seleção</button>
+            <button type="button" class="secondary small-btn" id="mapsCreatePinBtn">+ Criar pin</button>
           </div>
-          <div class="map-legend" id="mapLegendBar" aria-label="Legenda do mapa"></div>
         </div>
-        <div class="map-side-pins" style="width:min(280px,100%)" aria-label="Pins disponíveis">
-          <h4>Pins deste mapa</h4>
-          <p class="tiny muted" id="mapsPinPlaceHint">Crie um pin, selecione-o na lista e toque no mapa para colocá-lo.</p>
-          <button type="button" class="secondary small-btn" id="mapsCancelSelectBtn" style="display:none;margin-bottom:6px">Cancelar seleção</button>
-          <div id="mapSidePinList"></div>
-          <button type="button" class="secondary small-btn" id="mapsCreatePinBtn" style="margin-top:8px;width:100%">+ Criar pin</button>
+        <p class="tiny muted" id="mapsPinPlaceHint">Crie um pin, selecione-o na lista e toque no mapa para colocá-lo.</p>
+        <div id="mapSidePinList" style="display:flex;flex-wrap:wrap;gap:4px;max-height:140px;overflow:auto"></div>
+      </div>
+      <div style="flex:1;min-width:220px">
+        <div class="map-stage-wrap" id="mapStageWrap" aria-label="Área do mapa">
+          <div class="map-stage" id="mapStage">
+            <img class="map-bg" id="mapBgImg" alt="Imagem de fundo do mapa" draggable="false">
+            <div id="mapPinsLayer"></div>
+          </div>
         </div>
+        <div class="map-legend" id="mapLegendBar" aria-label="Legenda do mapa"></div>
       </div>
     </div>
   </div>
@@ -1309,6 +1342,106 @@ body.a11y-large button { min-height: 44px; }
     <div id="questsPending" role="list"></div>
     <h3 style="margin-top:16px">Concluídas</h3>
     <div id="questsDone" role="list"></div>
+  </div>
+</div>
+
+
+<div id="mpStatusBar" role="status" aria-live="polite"></div>
+<div id="mpOverlay" role="dialog" aria-modal="true" aria-labelledby="mpTitle" aria-hidden="true">
+  <div class="mp-wrap">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div>
+        <div class="kicker">ONLINE</div>
+        <h2 id="mpTitle" style="margin:2px 0" tabindex="-1">Multiplayer — Salas de RPG</h2>
+        <div class="tiny muted">O modo Solo continua intacto. Configure o Firebase uma vez para jogar entre dispositivos.</div>
+      </div>
+      <button type="button" id="mpBackBtn">Voltar ao modo Solo</button>
+    </div>
+
+    <div id="mpSetupView" class="mp-card" style="margin-bottom:12px">
+      <h3 style="margin-top:0">Configuração do Firebase (obrigatória para multiplayer real)</h3>
+      <p class="small muted">Crie um projeto gratuito em <b>console.firebase.google.com</b>, ative o <b>Realtime Database</b> (modo de teste no início) e cole as credenciais abaixo. Sem isso, o multiplayer entre celulares diferentes não funciona — não usamos localStorage como “rede falsa”.</p>
+      <div class="formstack">
+        <label>apiKey<input id="mpCfgApiKey" autocomplete="off"></label>
+        <label>authDomain<input id="mpCfgAuthDomain" autocomplete="off"></label>
+        <label>databaseURL<input id="mpCfgDbUrl" placeholder="https://SEU-PROJETO.firebaseio.com" autocomplete="off"></label>
+        <label>projectId<input id="mpCfgProjectId" autocomplete="off"></label>
+        <label>appId<input id="mpCfgAppId" autocomplete="off"></label>
+        <div class="row" style="flex-wrap:wrap;gap:6px">
+          <button type="button" id="mpCfgSave">Salvar configuração</button>
+          <button type="button" class="secondary" id="mpCfgClear">Limpar</button>
+          <span class="tiny muted" id="mpCfgStatus">Não configurado</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="mpLobbyView" class="mp-grid">
+      <div class="mp-card">
+        <h3 style="margin-top:0">Criar sala (você será o Mestre)</h3>
+        <label>Seu nome de jogador<input id="mpHostName" placeholder="Ex.: Mestre Ana"></label>
+        <button type="button" id="mpCreateRoomBtn" style="margin-top:8px">Criar sala</button>
+        <div class="tiny muted" style="margin-top:8px">Um código será gerado para os jogadores entrarem.</div>
+      </div>
+      <div class="mp-card">
+        <h3 style="margin-top:0">Entrar em uma sala</h3>
+        <label>Seu nome<input id="mpJoinName" placeholder="Ex.: Frosten"></label>
+        <label>Código da sala<input id="mpJoinCode" placeholder="ABC123" style="text-transform:uppercase"></label>
+        <button type="button" id="mpJoinRoomBtn" style="margin-top:8px">Entrar</button>
+      </div>
+    </div>
+
+    <div id="mpRoomView" style="display:none">
+      <div class="mp-card" style="margin-bottom:12px">
+        <div class="row between" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <div class="tiny muted">Código da sala</div>
+            <div style="font-size:22px;letter-spacing:.12em" id="mpRoomCode">—</div>
+            <div class="tiny" id="mpRoomRole"></div>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            <button type="button" class="secondary small-btn" id="mpCopyCode">Copiar código</button>
+            <button type="button" class="secondary small-btn" id="mpOpenBattle">Ir para a batalha</button>
+            <button type="button" class="danger small-btn" id="mpLeaveRoom">Sair da sala</button>
+          </div>
+        </div>
+        <div class="tiny muted" id="mpRoomNote" style="margin-top:6px"></div>
+      </div>
+      <div class="mp-grid">
+        <div class="mp-card">
+          <h3 style="margin-top:0">Participantes</h3>
+          <div id="mpPlayersList"></div>
+          <div id="mpMasterTools" style="display:none;margin-top:12px">
+            <h4>Ferramentas do Mestre</h4>
+            <label>Atribuir personagem da Biblioteca
+              <select id="mpAssignChar"></select>
+            </label>
+            <label>Para o jogador
+              <select id="mpAssignPlayer"></select>
+            </label>
+            <button type="button" class="small-btn" id="mpAssignBtn" style="margin-top:6px">Atribuir</button>
+            <label style="margin-top:10px">Adicionar monstro do Bestiário
+              <select id="mpAddMonster"></select>
+            </label>
+            <button type="button" class="small-btn" id="mpAddMonsterBtn" style="margin-top:6px">Adicionar monstro à sala</button>
+          </div>
+        </div>
+        <div class="mp-card">
+          <h3 style="margin-top:0">Chat</h3>
+          <div class="mp-chat" id="mpChatLog" aria-live="polite"></div>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <input id="mpChatInput" placeholder="Mensagem de texto..." style="flex:1" maxlength="400">
+            <button type="button" id="mpChatSend">Enviar</button>
+          </div>
+          <h4 style="margin-top:14px">Rolagem de dados</h4>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            <select id="mpDiceSides"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>20</option><option>100</option></select>
+            <button type="button" class="secondary small-btn" id="mpDiceRoll">Rolar</button>
+          </div>
+          <div id="mpDiceResult" class="tiny" style="margin-top:6px"></div>
+          <div id="mpPendingReqs" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -3656,24 +3789,25 @@ function chooseOutcomeAoE(actor, data, skill) {
 }
 
 function grantEnemyRewardsIfDefeated(enemy) {
-  // Usa o estado ATUAL do inimigo e o HP atual dos participantes no instante da derrota
+  // Recompensas no momento da derrota: valores ATUAIS do inimigo + HP atual dos personagens
   if (!enemy || enemy.kind !== 'Monstro') return;
   if (Number(enemy.hp) > 0) return;
-  if (enemy.rewardsGranted) return; // evita duplicar
+  if (enemy.rewardsGranted) return;
   enemy.rewardsGranted = true;
-  // Valores mais recentes configurados no inimigo (podem ter sido editados durante a batalha)
   const xp = Math.max(0, Math.floor(Number(enemy.rewardXp) || 0));
   const coins = Math.max(0, Math.floor(Number(enemy.rewardCoins) || 0));
-  // Elegíveis: Personagem com HP estritamente acima de 0 AGORA (recuperados após 0 HP ainda recebem)
   const recipients = (state.units || []).filter(u =>
     u && u.kind === 'Personagem' && Number(u.hp) > 0
   );
+  const skipped = (state.units || []).filter(u =>
+    u && u.kind === 'Personagem' && !(Number(u.hp) > 0)
+  );
   if (!recipients.length) {
-    
+    try { addLog(esc(enemy.name) + ' derrotado — ninguém com HP > 0 para receber recompensas.'); } catch (e) {}
     return;
   }
   if (!xp && !coins) {
-    
+    try { addLog(esc(enemy.name) + ' derrotado sem XP/moedas configurados.'); } catch (e) {}
     return;
   }
   recipients.forEach(u => {
@@ -3683,10 +3817,21 @@ function grantEnemyRewardsIfDefeated(enemy) {
       try { processXpLevelUps(u); } catch (e) {}
     }
   });
-  const skipped = (state.units || []).filter(u => u && u.kind === 'Personagem' && !(Number(u.hp) > 0));
-  let msg = `Recompensas de ${esc(enemy.name)}: ${recipients.map(u => esc(u.name)).join(', ')} receberam ${xp} XP e ${coins} moedas cada.`;
-  if (skipped.length) msg += ` Sem recompensa (HP 0): ${skipped.map(u => esc(u.name)).join(', ')}.`;
-  
+  // Sincroniza recompensas na Biblioteca de Personagens quando houver vínculo
+  recipients.forEach(u => {
+    if (u.fromCharLib && typeof charLib !== 'undefined') {
+      const c = charLib.find(x => x.id === u.fromCharLib);
+      if (c) {
+        c.xp = Math.max(0, Number(c.xp) || 0) + xp;
+        c.coins = Math.max(0, Number(c.coins) || 0) + coins;
+      }
+    }
+  });
+  try { if (typeof saveCharLib === 'function') saveCharLib(); } catch (e) {}
+  let msg = 'Recompensas de ' + esc(enemy.name) + ': ' + recipients.map(u => esc(u.name)).join(', ') +
+    ' receberam ' + xp + ' XP e ' + coins + ' moedas cada.';
+  if (skipped.length) msg += ' Sem recompensa (HP 0): ' + skipped.map(u => esc(u.name)).join(', ') + '.';
+  try { addLog(msg); } catch (e) {}
 }
 
 function skillEffectiveDefense(target, data) {
@@ -7729,6 +7874,463 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
   try { localStorage.setItem(A11Y_KEY, a11yLarge ? '1' : '0'); } catch (e) {}
   applyA11yText();
 });
+
+
+
+// ========== ATUALIZAÇÃO 37 — MULTIPLAYER (Firebase Realtime Database) ==========
+const MP_CFG_KEY = 'm7firebase';
+const MP_PROFILE_KEY = 'm7mpProfile';
+let mpDb = null;
+let mpApp = null;
+let mpRoomRef = null;
+let mpRoomUnsub = null;
+let mpRoom = null; // local mirror
+let mpSelf = { id: null, name: '', role: 'player' }; // role: master | player
+let mpFirebaseReady = false;
+
+function loadMpConfig() {
+  try { return JSON.parse(localStorage.getItem(MP_CFG_KEY) || 'null'); } catch (e) { return null; }
+}
+function saveMpConfig(cfg) {
+  try { localStorage.setItem(MP_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+}
+function mpRandomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+function mpUid() {
+  let id = localStorage.getItem('m7mpUid');
+  if (!id) {
+    id = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem('m7mpUid', id); } catch (e) {}
+  }
+  return id;
+}
+
+async function ensureFirebase() {
+  const cfg = loadMpConfig();
+  if (!cfg || !cfg.apiKey || !cfg.databaseURL) {
+    mpFirebaseReady = false;
+    return false;
+  }
+  if (mpFirebaseReady && mpDb) return true;
+  // Carrega SDKs oficiais do Firebase via CDN (compat)
+  if (!window.firebase) {
+    await new Promise((resolve, reject) => {
+      const s1 = document.createElement('script');
+      s1.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+      s1.onload = () => {
+        const s2 = document.createElement('script');
+        s2.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+        s2.onload = resolve;
+        s2.onerror = reject;
+        document.head.appendChild(s2);
+      };
+      s1.onerror = reject;
+      document.head.appendChild(s1);
+    });
+  }
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp({
+        apiKey: cfg.apiKey,
+        authDomain: cfg.authDomain || undefined,
+        databaseURL: cfg.databaseURL,
+        projectId: cfg.projectId || undefined,
+        appId: cfg.appId || undefined
+      });
+    }
+    mpDb = firebase.database();
+    mpFirebaseReady = true;
+    return true;
+  } catch (e) {
+    console.error(e);
+    mpFirebaseReady = false;
+    alert('Falha ao iniciar Firebase: ' + (e.message || e));
+    return false;
+  }
+}
+
+function openMultiplayer() {
+  const ov = document.getElementById('mpOverlay');
+  if (typeof setOverlayOpen === 'function') setOverlayOpen(ov, true, '#mpTitle');
+  else { ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false'); }
+  const cfg = loadMpConfig() || {};
+  document.getElementById('mpCfgApiKey').value = cfg.apiKey || '';
+  document.getElementById('mpCfgAuthDomain').value = cfg.authDomain || '';
+  document.getElementById('mpCfgDbUrl').value = cfg.databaseURL || '';
+  document.getElementById('mpCfgProjectId').value = cfg.projectId || '';
+  document.getElementById('mpCfgAppId').value = cfg.appId || '';
+  document.getElementById('mpCfgStatus').textContent = (cfg.apiKey && cfg.databaseURL) ? 'Configurado' : 'Não configurado';
+  if (mpRoom) showMpRoom();
+  else showMpLobby();
+}
+function closeMultiplayer() {
+  const ov = document.getElementById('mpOverlay');
+  if (typeof setOverlayOpen === 'function') setOverlayOpen(ov, false);
+  else { ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true'); }
+}
+function showMpLobby() {
+  document.getElementById('mpLobbyView').style.display = '';
+  document.getElementById('mpRoomView').style.display = 'none';
+}
+function showMpRoom() {
+  document.getElementById('mpLobbyView').style.display = 'none';
+  document.getElementById('mpRoomView').style.display = '';
+  renderMpRoom();
+}
+
+function mpIsMaster() {
+  return mpSelf.role === 'master' || (mpRoom && mpRoom.masterId === mpSelf.id);
+}
+
+function renderMpRoom() {
+  if (!mpRoom) return;
+  document.getElementById('mpRoomCode').textContent = mpRoom.code || '—';
+  document.getElementById('mpRoomRole').innerHTML = mpIsMaster()
+    ? '<span class="mp-badge master">Você é o Mestre</span>'
+    : '<span class="mp-badge player">Você é jogador</span>';
+  document.getElementById('mpRoomNote').textContent = mpRoom.masterOnline
+    ? 'Sala aberta — Mestre online.'
+    : 'Mestre offline — a sala está indisponível para ações dos jogadores.';
+  document.getElementById('mpMasterTools').style.display = mpIsMaster() ? '' : 'none';
+
+  const players = mpRoom.players || {};
+  const list = Object.values(players);
+  document.getElementById('mpPlayersList').innerHTML = list.map(p => {
+    const charName = p.charName ? (' · personagem: ' + esc(p.charName)) : ' · sem personagem';
+    const role = p.role === 'master' ? 'Mestre' : 'Jogador';
+    return `<div class="tiny" style="margin:4px 0"><b>${esc(p.name)}</b> (${role})${charName}</div>`;
+  }).join('') || '<p class="small muted">Nenhum participante.</p>';
+
+  // Assign selects
+  if (mpIsMaster()) {
+    const charSel = document.getElementById('mpAssignChar');
+    const plSel = document.getElementById('mpAssignPlayer');
+    const monSel = document.getElementById('mpAddMonster');
+    if (charSel) {
+      charSel.innerHTML = (typeof charLib !== 'undefined' ? charLib : []).map(c =>
+        `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') || '<option value="">(Biblioteca vazia)</option>';
+    }
+    if (plSel) {
+      plSel.innerHTML = list.filter(p => p.role !== 'master').map(p =>
+        `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') || '<option value="">(sem jogadores)</option>';
+    }
+    if (monSel) {
+      monSel.innerHTML = (typeof bestiary !== 'undefined' ? bestiary : []).map(c =>
+        `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') || '<option value="">(Bestiário vazio)</option>';
+    }
+  }
+
+  // Chat
+  const chat = document.getElementById('mpChatLog');
+  const msgs = Array.isArray(mpRoom.chat) ? mpRoom.chat.slice(-100) : [];
+  chat.innerHTML = msgs.map(m =>
+    `<div class="msg"><b>${esc(m.name || '?')}:</b> ${esc(m.text || '')}</div>`
+  ).join('') || '<div class="tiny muted">Sem mensagens.</div>';
+  chat.scrollTop = chat.scrollHeight;
+
+  // Pending action requests (for master)
+  const box = document.getElementById('mpPendingReqs');
+  const reqs = Object.entries(mpRoom.requests || {}).filter(([, r]) => r && r.status === 'pending');
+  if (!mpIsMaster()) {
+    box.innerHTML = reqs.filter(([, r]) => r.playerId === mpSelf.id).map(([, r]) =>
+      `<div class="mp-req tiny">Sua solicitação: ${esc(r.summary || 'ação')} — aguardando Mestre</div>`
+    ).join('') || '';
+  } else {
+    box.innerHTML = reqs.map(([id, r]) =>
+      `<div class="mp-req">
+        <div class="tiny"><b>${esc(r.playerName)}</b>: ${esc(r.summary || 'ação')}</div>
+        <div class="tiny muted">Dado: ${esc(String(r.dice || '—'))} · Classificação: ${esc(r.classification || '—')}</div>
+        <div class="row" style="gap:6px;margin-top:6px">
+          <button type="button" class="small-btn" data-mp-approve="${esc(id)}">Aprovar</button>
+          <button type="button" class="danger small-btn" data-mp-reject="${esc(id)}">Recusar</button>
+        </div>
+      </div>`
+    ).join('') || '<div class="tiny muted">Nenhuma solicitação pendente.</div>';
+    box.querySelectorAll('[data-mp-approve]').forEach(b => b.onclick = () => mpResolveRequest(b.dataset.mpApprove, true));
+    box.querySelectorAll('[data-mp-reject]').forEach(b => b.onclick = () => mpResolveRequest(b.dataset.mpReject, false));
+  }
+
+  // Status bar
+  const bar = document.getElementById('mpStatusBar');
+  if (bar) {
+    bar.classList.add('on');
+    bar.textContent = 'Multiplayer · Sala ' + (mpRoom.code || '') + ' · ' + (mpIsMaster() ? 'Mestre' : 'Jogador') +
+      (mpRoom.masterOnline ? ' · online' : ' · mestre offline');
+  }
+}
+
+function mpRoomPath(code) {
+  return 'rooms/' + String(code).toUpperCase();
+}
+
+async function mpCreateRoom() {
+  if (!(await ensureFirebase())) {
+    alert('Configure o Firebase antes de criar uma sala.');
+    return;
+  }
+  const name = (document.getElementById('mpHostName').value || '').trim() || 'Mestre';
+  mpSelf = { id: mpUid(), name, role: 'master' };
+  const code = mpRandomCode();
+  const room = {
+    code,
+    createdAt: Date.now(),
+    masterId: mpSelf.id,
+    masterOnline: true,
+    masterName: name,
+    players: {
+      [mpSelf.id]: { id: mpSelf.id, name, role: 'master', charId: null, charName: null }
+    },
+    units: [], // snapshot de combate sincronizado
+    chat: [],
+    requests: {},
+    updatedAt: Date.now()
+  };
+  await mpDb.ref(mpRoomPath(code)).set(room);
+  mpRoom = room;
+  if (mpRoomUnsub) { try { mpRoomRef.off(); } catch (e) {} }
+  mpRoomRef = mpDb.ref(mpRoomPath(code));
+  mpRoomRef.on('value', snap => {
+    mpRoom = snap.val();
+    if (!mpRoom) { alert('Sala encerrada.'); mpLeaveRoom(true); return; }
+    renderMpRoom();
+    // Se mestre, marca presença
+  });
+  // Presence
+  mpRoomRef.child('masterOnline').onDisconnect().set(false);
+  showMpRoom();
+}
+
+async function mpJoinRoom() {
+  if (!(await ensureFirebase())) {
+    alert('Configure o Firebase antes de entrar em uma sala.');
+    return;
+  }
+  const name = (document.getElementById('mpJoinName').value || '').trim() || 'Jogador';
+  const code = (document.getElementById('mpJoinCode').value || '').trim().toUpperCase();
+  if (!code) { alert('Informe o código da sala.'); return; }
+  const snap = await mpDb.ref(mpRoomPath(code)).once('value');
+  const room = snap.val();
+  if (!room) { alert('Sala não encontrada.'); return; }
+  if (!room.masterOnline) {
+    alert('O Mestre está offline. A sala fica indisponível até o Mestre retornar.');
+    return;
+  }
+  mpSelf = { id: mpUid(), name, role: 'player' };
+  await mpDb.ref(mpRoomPath(code) + '/players/' + mpSelf.id).set({
+    id: mpSelf.id, name, role: 'player', charId: null, charName: null
+  });
+  if (mpRoomUnsub) { try { mpRoomRef.off(); } catch (e) {} }
+  mpRoomRef = mpDb.ref(mpRoomPath(code));
+  mpRoomRef.on('value', s => {
+    mpRoom = s.val();
+    if (!mpRoom) { alert('Sala encerrada.'); mpLeaveRoom(true); return; }
+    renderMpRoom();
+  });
+  mpRoom = room;
+  showMpRoom();
+}
+
+async function mpLeaveRoom(silent) {
+  try {
+    if (mpRoomRef && mpSelf && mpRoom) {
+      if (mpIsMaster()) {
+        await mpRoomRef.child('masterOnline').set(false);
+      } else {
+        await mpRoomRef.child('players/' + mpSelf.id).remove();
+      }
+      mpRoomRef.off();
+    }
+  } catch (e) {}
+  mpRoomRef = null;
+  mpRoom = null;
+  const bar = document.getElementById('mpStatusBar');
+  if (bar) { bar.classList.remove('on'); bar.textContent = ''; }
+  if (!silent) showMpLobby();
+}
+
+async function mpSendChat() {
+  if (!mpRoomRef || !mpRoom) return;
+  if (!mpIsMaster() && !mpRoom.masterOnline) {
+    alert('Mestre offline — chat indisponível.');
+    return;
+  }
+  const input = document.getElementById('mpChatInput');
+  const text = (input.value || '').trim();
+  if (!text) return;
+  input.value = '';
+  const chat = Array.isArray(mpRoom.chat) ? mpRoom.chat.slice() : [];
+  chat.push({ name: mpSelf.name, text: text.slice(0, 400), at: Date.now(), id: mpSelf.id });
+  if (chat.length > 200) chat.splice(0, chat.length - 200);
+  await mpRoomRef.child('chat').set(chat);
+}
+
+async function mpRollDice() {
+  if (!mpRoomRef || !mpRoom) return;
+  if (!mpIsMaster() && !mpRoom.masterOnline) {
+    alert('Mestre offline — rolagem indisponível.');
+    return;
+  }
+  const sides = Math.max(2, Math.floor(Number(document.getElementById('mpDiceSides').value) || 6));
+  const result = 1 + Math.floor(Math.random() * sides);
+  document.getElementById('mpDiceResult').textContent =
+    mpSelf.name + ' rolou D' + sides + ': ' + result + '. Escolha a classificação e envie ao Mestre.';
+  // Guarda última rolagem localmente para montar solicitação
+  mpSelf.lastDice = { sides, result };
+  const classification = prompt(
+    'Classifique o resultado ' + result + ' (D' + sides + '):\n1 — Erro crítico\n2 — Erro normal\n3 — Acerto normal\n4 — Acerto crítico',
+    '3'
+  );
+  if (classification === null) return;
+  const map = { '1': 'Erro crítico', '2': 'Erro normal', '3': 'Acerto normal', '4': 'Acerto crítico' };
+  const label = map[String(classification).trim()] || 'Acerto normal';
+  if (mpIsMaster()) {
+    // Mestre registra direto no chat
+    const chat = Array.isArray(mpRoom.chat) ? mpRoom.chat.slice() : [];
+    chat.push({ name: 'Sistema', text: 'Mestre rolou D' + sides + ' = ' + result + ' (' + label + ')', at: Date.now() });
+    await mpRoomRef.child('chat').set(chat);
+    return;
+  }
+  const reqId = 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  await mpRoomRef.child('requests/' + reqId).set({
+    id: reqId,
+    playerId: mpSelf.id,
+    playerName: mpSelf.name,
+    dice: 'D' + sides + '=' + result,
+    diceSides: sides,
+    diceResult: result,
+    classification: label,
+    summary: 'Rolagem D' + sides + '=' + result + ' como ' + label,
+    status: 'pending',
+    at: Date.now()
+  });
+}
+
+async function mpResolveRequest(reqId, approve) {
+  if (!mpIsMaster() || !mpRoomRef) return;
+  const req = (mpRoom.requests || {})[reqId];
+  if (!req) return;
+  await mpRoomRef.child('requests/' + reqId + '/status').set(approve ? 'approved' : 'rejected');
+  const chat = Array.isArray(mpRoom.chat) ? mpRoom.chat.slice() : [];
+  chat.push({
+    name: 'Sistema',
+    text: (approve ? 'Aprovado' : 'Recusado') + ': ' + (req.playerName || '') + ' — ' + (req.summary || ''),
+    at: Date.now()
+  });
+  await mpRoomRef.child('chat').set(chat);
+}
+
+async function mpAssignCharacter() {
+  if (!mpIsMaster() || !mpRoomRef) return;
+  const charId = document.getElementById('mpAssignChar').value;
+  const playerId = document.getElementById('mpAssignPlayer').value;
+  if (!charId || !playerId) return;
+  const c = (typeof charLib !== 'undefined' ? charLib : []).find(x => x.id === charId);
+  if (!c) return;
+  // Impede dois jogadores com o mesmo personagem
+  const players = mpRoom.players || {};
+  for (const p of Object.values(players)) {
+    if (p.charId === charId && p.id !== playerId) {
+      alert('Este personagem já está atribuído a outro jogador.');
+      return;
+    }
+  }
+  await mpRoomRef.child('players/' + playerId + '/charId').set(charId);
+  await mpRoomRef.child('players/' + playerId + '/charName').set(c.name);
+}
+
+async function mpAddMonsterToRoom() {
+  if (!mpIsMaster() || !mpRoomRef) return;
+  const id = document.getElementById('mpAddMonster').value;
+  const m = (typeof bestiary !== 'undefined' ? bestiary : []).find(x => x.id === id);
+  if (!m) return;
+  const units = Array.isArray(mpRoom.units) ? mpRoom.units.slice() : [];
+  const copy = JSON.parse(JSON.stringify(m));
+  copy._mpId = 'mu-' + Date.now();
+  copy.kind = 'Monstro';
+  units.push(copy);
+  await mpRoomRef.child('units').set(units);
+  const chat = Array.isArray(mpRoom.chat) ? mpRoom.chat.slice() : [];
+  chat.push({ name: 'Sistema', text: 'Monstro adicionado: ' + (m.name || ''), at: Date.now() });
+  await mpRoomRef.child('chat').set(chat);
+}
+
+function mpOpenBattleFromRoom() {
+  // Traz unidades atribuídas para o combate local do mestre (sincronização completa de ações
+  // entre clientes exige que o mestre opere o combate e publique o state.units)
+  if (!mpRoom) return;
+  if (mpIsMaster()) {
+    // Opcional: importar monstros da sala
+    const mons = (mpRoom.units || []).filter(u => u.kind === 'Monstro');
+    mons.forEach(m => {
+      const exists = (state.units || []).some(u => u._mpId && u._mpId === m._mpId);
+      if (!exists) {
+        const u = JSON.parse(JSON.stringify(m));
+        if (typeof ensureBaseStats === 'function') ensureBaseStats(u);
+        state.units.push(u);
+      }
+    });
+    if (typeof save === 'function') save();
+    if (typeof render === 'function') render();
+    closeMultiplayer();
+    alert('Monstros da sala foram carregados no combate local. Como Mestre, continue a batalha no modo Solo e use o chat da sala para coordenar. A sincronização completa de cada ação de combate online exige que o estado seja publicado a cada turno (próxima evolução).');
+  } else {
+    const me = (mpRoom.players || {})[mpSelf.id];
+    if (!me || !me.charId) {
+      alert('Aguarde o Mestre atribuir um personagem a você.');
+      return;
+    }
+    alert('Jogadores controlam o personagem atribuído via solicitações de ação ao Mestre. Abra a ficha na Biblioteca local se o Mestre já tiver sincronizado o personagem, ou aguarde as instruções no chat.');
+  }
+}
+
+// Wire UI
+document.getElementById('openMpBtn')?.addEventListener('click', openMultiplayer);
+document.getElementById('mpBackBtn')?.addEventListener('click', () => { closeMultiplayer(); });
+document.getElementById('mpCfgSave')?.addEventListener('click', () => {
+  const cfg = {
+    apiKey: document.getElementById('mpCfgApiKey').value.trim(),
+    authDomain: document.getElementById('mpCfgAuthDomain').value.trim(),
+    databaseURL: document.getElementById('mpCfgDbUrl').value.trim(),
+    projectId: document.getElementById('mpCfgProjectId').value.trim(),
+    appId: document.getElementById('mpCfgAppId').value.trim()
+  };
+  if (!cfg.apiKey || !cfg.databaseURL) {
+    alert('apiKey e databaseURL são obrigatórios.');
+    return;
+  }
+  saveMpConfig(cfg);
+  mpFirebaseReady = false;
+  mpDb = null;
+  document.getElementById('mpCfgStatus').textContent = 'Configurado';
+  alert('Configuração salva neste dispositivo.');
+});
+document.getElementById('mpCfgClear')?.addEventListener('click', () => {
+  try { localStorage.removeItem(MP_CFG_KEY); } catch (e) {}
+  mpFirebaseReady = false;
+  mpDb = null;
+  document.getElementById('mpCfgStatus').textContent = 'Não configurado';
+});
+document.getElementById('mpCreateRoomBtn')?.addEventListener('click', () => mpCreateRoom());
+document.getElementById('mpJoinRoomBtn')?.addEventListener('click', () => mpJoinRoom());
+document.getElementById('mpLeaveRoom')?.addEventListener('click', () => {
+  if (confirm('Sair da sala? A campanha permanece salva no Firebase para o Mestre.')) mpLeaveRoom();
+});
+document.getElementById('mpCopyCode')?.addEventListener('click', async () => {
+  const c = mpRoom && mpRoom.code;
+  if (!c) return;
+  try { await navigator.clipboard.writeText(c); alert('Código copiado: ' + c); }
+  catch (e) { prompt('Copie o código:', c); }
+});
+document.getElementById('mpChatSend')?.addEventListener('click', () => mpSendChat());
+document.getElementById('mpChatInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') mpSendChat(); });
+document.getElementById('mpDiceRoll')?.addEventListener('click', () => mpRollDice());
+document.getElementById('mpAssignBtn')?.addEventListener('click', () => mpAssignCharacter());
+document.getElementById('mpAddMonsterBtn')?.addEventListener('click', () => mpAddMonsterToRoom());
+document.getElementById('mpOpenBattle')?.addEventListener('click', () => mpOpenBattleFromRoom());
 
 
 renderBestiary();
