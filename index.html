@@ -1036,6 +1036,558 @@ footer {
 }
 
 
+/* ===== ATUALIZAÇÃO 25 — Mapas, Missões, Acessibilidade ===== */
+#mapsOverlay, #questsOverlay {
+  display: none; position: fixed; inset: 0; z-index: 12500;
+  background: var(--bg-grad); background-color: var(--bg);
+  overflow: auto; color: var(--text); padding: 12px 12px 40px;
+}
+#mapsOverlay.open, #questsOverlay.open { display: block; }
+.maps-wrap, .quests-wrap { max-width: 1100px; margin: 0 auto; }
+.map-list-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 12px; margin-top: 12px; }
+.map-card { background: var(--panel-grad); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
+.map-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.map-stage-wrap {
+  position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px;
+  background: #0a0a0a; height: min(70vh, 560px); touch-action: none; user-select: none;
+}
+.map-stage {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+  will-change: transform;
+}
+.map-stage img.map-bg {
+  display: block; max-width: none; width: auto; height: auto;
+  pointer-events: none; user-select: none;
+}
+.map-side-pins {
+  margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel);
+}
+.map-side-pins h4 { margin: 0 0 8px; color: var(--gold); font-size: 13px; }
+.map-pin-chip {
+  display: inline-flex; align-items: center; gap: 6px; margin: 4px;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--panel2); cursor: pointer; font-size: 13px;
+}
+.map-pin-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; border-radius: 12px; }
+.map-pin-row.selected { outline: 2px solid var(--gold); outline-offset: 1px; background: var(--unit-bg); }
+.map-pin-row .map-pin-chip { flex: 1; min-width: 0; margin: 0; border-radius: 12px; text-align: left; color: var(--text); }
+.pin-badge { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 4px solid var(--pc, #eab308); font-size: 14px; line-height: 1; flex: 0 0 auto; }
+.map-pin-chip-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.map-pin-select-btn { flex: 0 0 auto; min-height: 40px; }
+.map-stage-wrap.placing { cursor: crosshair; outline: 2px dashed var(--gold); outline-offset: -2px; }
+.pin-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.pin-icon-opt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; cursor: pointer; font-size: 22px; line-height: 1.1; color: var(--text); }
+.pin-icon-opt.on { outline: 2px solid var(--gold); background: var(--unit-bg); }
+.pin-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; min-height: 0; }
+.pin-info-icon { width: 38px; height: 38px; font-size: 18px; vertical-align: middle; }
+.map-pin-icon { position: relative; display: flex; margin: 0 auto; width: 32px; height: 32px; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.map-pin-icon::after { content: ''; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid var(--pc, #eab308); }
+.map-pin-label { position: absolute; left: 100%; top: 6px; margin-left: 2px; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; pointer-events: none; }
+.map-pin-chip:focus-visible { outline: 3px solid var(--gold); }
+.map-pin {
+  position: absolute; display: flex; align-items: flex-start; justify-content: center; width: 36px; height: 36px; margin-left: -18px; margin-top: -40px;
+  border: 0; background: transparent; cursor: pointer; padding: 0;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.55));
+  font-size: 28px; line-height: 1; z-index: 2;
+  transform: scale(var(--ps, 1)); transform-origin: 50% 40px;
+}
+.map-pin:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
+.map-legend {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+}
+.map-legend-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 999px;
+  padding: 4px 10px; font-size: 12px;
+}
+.map-legend-swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); }
+.quest-card {
+  background: var(--panel-grad); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow);
+}
+.quest-card.done { opacity: .85; border-style: dashed; }
+.a11y-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-top: 6px;
+}
+body.a11y-large { font-size: 17px; }
+body.a11y-large .tiny { font-size: 12px; }
+body.a11y-large .brand { font-size: 28px; }
+body.a11y-large button { min-height: 44px; }
+:focus-visible {
+  outline: 3px solid var(--gold) !important;
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+#charSheetOverlay[aria-hidden="false"] { display: block; }
+
+</style>
+</head>
+<body>
+
+<div id="dicePanel" aria-label="Rolador de dados">
+  <div class="row between" style="align-items:center">
+    <b>Rolador de dados</b>
+    <button type="button" class="secondary small-btn" id="diceClose">Fechar</button>
+  </div>
+  <div class="tiny muted" style="margin:8px 0">Escolha um dado e toque nele para rolar.</div>
+  <div class="dice-choice-grid" id="diceChoices"></div>
+  <div id="diceFace" role="button" tabindex="0" aria-label="Rolar dado">D6</div>
+  <div class="tiny muted" id="diceResult" style="text-align:center">Toque no dado para começar</div>
+  <button type="button" id="rollDiceBtn" style="width:100%;margin-top:10px">Rolar dado</button>
+</div>
+<button type="button" id="diceLauncher">🎲 Dados</button>
+
+<header>
+  <div class="header-toggle-bar">
+    <div class="creator-block">
+      <span class="creator-sign" id="creatorSign">Criador: Jhonatan Willamys</span>
+      <span class="love-sign" id="loveSign">love: Kariny <span class="love-heart" aria-hidden="true">♥</span></span>
+    </div>
+    <button type="button" class="secondary small-btn" id="headerToggleBtn" title="Ocultar ou mostrar área superior">▲ Recolher topo</button>
+  </div>
+  <div class="header-wrap header-collapsible" id="headerMainBlock">
+    <div class="header-title">
+      <div class="kicker">SISTEMA DE COMBATE</div>
+      <div class="brand">MUNDO DOS 7</div>
+      <div class="subtitle">SIMULADOR DE BATALHA</div>
+    </div>
+    <div class="theme-bar" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <span>Tema:</span>
+      <select id="themeSelect" class="theme-select" aria-label="Selecionar tema">
+        <option value="default">Padrão</option>
+        <option value="blue">Azul</option>
+        <option value="light">Branco / Claro</option>
+        <option value="black">Preto</option>
+        <option value="purple">Roxo</option>
+        <option value="green">Verde</option>
+        <option value="gold">Dourado</option>
+        <option value="crimson">Carmesim</option>
+        <option value="ruby">Rubi / Vermelho</option>
+        <option value="cyan">Ciano</option>
+        <option value="orange">Laranja</option>
+        <option value="pink">Rosa</option>
+        <option value="emerald">Esmeralda</option>
+        <option value="navy">Azul-marinho</option>
+        <option value="wine">Vinho</option>
+        <option value="galaxy">Galáxia</option>
+        <option value="ocean">Oceano</option>
+        <option value="infernal">Infernal</option>
+        <option value="nature">Natureza</option>
+        <option value="electric">Elétrico</option>
+        <option value="arcane">Arcano</option>
+        <option value="frost">Gélido</option>
+        <option value="verde-dourado">Verde com Dourado</option>
+        <option value="azul-roxo-preto">Azul, Roxo e Preto</option>
+      </select>
+      <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
+      <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
+        <input type="range" id="sfxVolume" min="0" max="100" value="55" style="width:80px">
+      </label>
+      <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens" aria-label="Biblioteca de Personagens">👤 Biblioteca</button>
+      <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos" aria-label="Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
+      <button type="button" class="secondary small-btn" id="openMapsBtn" title="Mapas" aria-label="Abrir Mapas">🗺️ Mapas</button>
+      <button type="button" class="secondary small-btn" id="openQuestsBtn" title="Diário de Missões" aria-label="Abrir Diário de Missões">📜 Missões</button>
+      <button type="button" class="secondary small-btn" id="a11yTextBtn" title="Aumentar ou reduzir texto" aria-label="Alternar tamanho do texto" aria-pressed="false">🔤 Texto</button>
+      <button type="button" class="secondary small-btn" id="openShopBtn" title="Abrir Loja">🏪 Loja</button>
+    </div>
+  </div>
+</header>
+
+
+<div id="shopOverlay" aria-label="Loja">
+  <div class="shop-wrap">
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <div>
+        <div class="kicker">COMÉRCIO</div>
+        <h2 style="margin:2px 0">Loja</h2>
+        <div class="tiny muted">Compras usam as moedas do personagem selecionado e vão para o inventário dele.</div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="shopCreateBtn">+ Criar Produto</button>
+        <button type="button" class="secondary small-btn" id="shopSettingsBtn">⚙ Configurações</button>
+        <button type="button" class="secondary small-btn" id="shopCatalogBtn">Catálogo</button>
+        <button type="button" id="shopBackBtn">Voltar ao Simulador</button>
+      </div>
+    </div>
+    <section class="panel wide">
+      <div class="row between" style="flex-wrap:wrap;gap:8px">
+        <div>
+          <div class="tiny">PRÓXIMA RENOVAÇÃO</div>
+          <div class="shop-timer" id="shopTimerDisplay">45:00</div>
+          <div class="tiny muted" id="shopTimerHint">Intervalo padrão: 45 minutos</div>
+        </div>
+        <div style="min-width:200px;flex:1">
+          <label>Personagem comprador
+            <select id="shopBuyerSelect"></select>
+          </label>
+          <div class="tiny" id="shopBuyerCoins" style="margin-top:4px">Selecione um personagem</div>
+        </div>
+      </div>
+    </section>
+    <div class="row between" style="margin-top:12px">
+      <h3 style="margin:0">Produtos disponíveis</h3>
+      <button type="button" class="secondary small-btn" id="shopForceRefreshBtn" title="Renovar agora (teste)">Renovar agora</button>
+    </div>
+    <div id="shopAvailableGrid" class="shop-grid"></div>
+  </div>
+</div>
+
+
+<div id="mapsOverlay" role="dialog" aria-modal="true" aria-labelledby="mapsTitle" aria-hidden="true">
+  <div class="maps-wrap">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div>
+        <div class="kicker">EXPLORAÇÃO</div>
+        <h2 id="mapsTitle" style="margin:2px 0" tabindex="-1">Mapas</h2>
+        <div class="tiny muted">Crie mapas, adicione locais e organize a legenda.</div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="mapsNewBtn">+ Novo mapa</button>
+        <button type="button" id="mapsBackBtn">Voltar ao Simulador</button>
+      </div>
+    </div>
+    <div id="mapsListView">
+      <div id="mapsListGrid" class="map-list-grid" role="list"></div>
+    </div>
+    <div id="mapsEditorView" style="display:none">
+      <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="secondary small-btn" id="mapsEditorBack">← Lista</button>
+          <h3 id="mapsEditorTitle" style="margin:0" tabindex="-1">Mapa</h3>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="secondary small-btn" id="mapsZoomOut" aria-label="Reduzir zoom">−</button>
+          <button type="button" class="secondary small-btn" id="mapsZoomIn" aria-label="Aumentar zoom">+</button>
+          <button type="button" class="secondary small-btn" id="mapsZoomReset" aria-label="Resetar zoom">100%</button>
+          <button type="button" class="secondary small-btn" id="mapsAddPinBtn">+ Criar pin</button>
+          <button type="button" class="secondary small-btn" id="mapsLegendBtn">Legenda</button>
+          <button type="button" class="secondary small-btn" id="mapsEditMetaBtn">Editar mapa</button>
+        </div>
+      </div>
+      <p class="tiny muted" id="mapsHint">Arraste para mover. Use +/− para zoom. Crie pins, selecione um na lista e toque no mapa para colocá-lo.</p>
+      <div class="row" style="align-items:stretch;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <div class="map-stage-wrap" id="mapStageWrap" aria-label="Área do mapa">
+            <div class="map-stage" id="mapStage">
+              <img class="map-bg" id="mapBgImg" alt="Imagem de fundo do mapa" draggable="false">
+              <div id="mapPinsLayer"></div>
+            </div>
+          </div>
+          <div class="map-legend" id="mapLegendBar" aria-label="Legenda do mapa"></div>
+        </div>
+        <div class="map-side-pins" style="width:min(280px,100%)" aria-label="Pins disponíveis">
+          <h4>Pins deste mapa</h4>
+          <p class="tiny muted" id="mapsPinPlaceHint">Crie um pin, selecione-o na lista e toque no mapa para colocá-lo.</p>
+          <button type="button" class="secondary small-btn" id="mapsCancelSelectBtn" style="display:none;margin-bottom:6px">Cancelar seleção</button>
+          <div id="mapSidePinList"></div>
+          <button type="button" class="secondary small-btn" id="mapsCreatePinBtn" style="margin-top:8px;width:100%">+ Criar pin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="questsOverlay" role="dialog" aria-modal="true" aria-labelledby="questsTitle" aria-hidden="true">
+  <div class="quests-wrap">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div>
+        <div class="kicker">CAMPANHA</div>
+        <h2 id="questsTitle" style="margin:2px 0" tabindex="-1">Diário de Missões</h2>
+        <div class="tiny muted">Crie missões, escolha participantes e distribua XP e moedas ao concluir.</div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="secondary small-btn" id="questsNewBtn">+ Nova missão</button>
+        <button type="button" id="questsBackBtn">Voltar ao Simulador</button>
+      </div>
+    </div>
+    <h3>Pendentes</h3>
+    <div id="questsPending" role="list"></div>
+    <h3 style="margin-top:16px">Concluídas</h3>
+    <div id="questsDone" role="list"></div>
+  </div>
+</div>
+
+<main>
+  <section class="panel wide">
+    <div class="row between">
+      <h2>Estado da batalha</h2>
+      <span class="tag" id="roundTag">Rodada 1</span>
+    </div>
+    <div class="row between">
+      <div>
+        <div class="tiny">TURNO ATUAL</div>
+        <h3 id="turnName">Nenhum participante</h3>
+        <div class="small muted" id="turnInfo">Adicione personagens ou monstros para começar.</div>
+      </div>
+      <div class="row">
+        <button class="secondary" id="undoBtn" title="Desfazer completamente a última ação de combate">↩ Desfazer ação</button>
+        <button class="secondary" id="prevBtn" title="Navegar para o turno anterior">← Turno anterior</button>
+        <button id="nextBtn">Próximo turno →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel wide">
+    <div class="row between">
+      <div>
+        <h2 style="margin-bottom:2px">Participantes</h2>
+        <div class="tiny">Arraste o ícone ☰ de um cartão para reorganizar a ordem dos turnos.</div>
+      </div>
+      <div class="row">
+        <button id="addHero">+ Personagem</button>
+        <button class="secondary" id="addMonster">+ Inimigo</button>
+        <button class="secondary" id="addFromLibBtn" title="Adicionar da Biblioteca">+ Da Biblioteca</button>
+      </div>
+    </div>
+    <div class="cards" id="units" style="margin-top:10px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Ações do turno</h2>
+    <div class="notice">Role os dados fisicamente fora do site. Depois, selecione o resultado obtido. O simulador não rola dados.</div>
+    <div class="actions" style="margin-top:10px">
+      <button id="basicBtn">Ataque básico</button>
+      <button class="secondary" id="skillBtn">Usar habilidade</button>
+      <button class="secondary" id="healBtn">Recuperar HP</button>
+      <button class="secondary" id="manaBtn">Recuperar Mana</button>
+      <button class="secondary" id="effectBtn">Gerenciar efeitos</button>
+      <button class="secondary" id="passiveBtn">Usar Passiva / Gerenciar</button>
+      <button class="secondary" id="battleInventoryBtn">Inventário / Usar item</button>
+      <button class="secondary" id="editBtn">Editar participante</button>
+    </div>
+    <p class="small muted" id="actionHint">Escolha o participante ativo e uma ação.</p>
+  </section>
+
+  <section class="panel" style="align-self:start">
+    <h2>Resumo rápido</h2>
+    <div id="summary" class="small muted">Nenhum participante cadastrado.</div>
+    <div class="row" style="margin-top:12px">
+      <button class="secondary" id="resetBtn">Nova batalha</button>
+    </div>
+  </section>
+
+  <section class="panel wide" id="inventoryPanel">
+    <div class="row between">
+      <div><h2 style="margin-bottom:3px">Inventários</h2><div class="tiny">Itens individuais, equipamentos e baú compartilhado.</div></div>
+      <button class="secondary" id="openChestBtn">Baú do grupo</button>
+    </div>
+    <div id="inventoryOverview" class="small muted" style="margin-top:8px">Selecione um personagem para administrar seus itens.</div>
+  </section>
+
+  <section class="panel wide" id="charLibPanel">
+    <div class="row between">
+      <div>
+        <h2 style="margin-bottom:2px">Biblioteca de Personagens</h2>
+        <div class="tiny">Cadastre personagens permanentemente e adicione-os às batalhas quando precisar.</div>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="secondary small-btn" id="importCharLibBtn">Importar ficha</button>
+        <button id="addCharLibBtn">+ Novo personagem</button>
+        <input type="file" id="importCharFile" accept=".m7char,application/json" style="display:none">
+      </div>
+    </div>
+    <div class="bestiary-filters" style="margin-top:10px">
+      <input type="search" id="charLibSearch" placeholder="Pesquisar nome..." style="flex:1;min-width:140px">
+    </div>
+    <div id="charLibGrid" class="charlib-grid"></div>
+  </section>
+
+  <section class="panel wide" id="bestiaryPanel">
+    <div class="row between">
+      <div>
+        <h2 style="margin-bottom:2px">Biblioteca de Inimigos</h2>
+        <div class="tiny">Biblioteca permanente de criaturas. Adicione cópias às batalhas sem alterar a ficha original.</div>
+      </div>
+      <button id="addCreatureBtn">+ Nova criatura</button>
+    </div>
+    <div class="bestiary-filters" style="margin-top:10px">
+      <input type="search" id="bestiarySearch" placeholder="Pesquisar nome..." style="flex:1;min-width:140px">
+    </div>
+    <div id="bestiaryGrid" class="bestiary-grid"></div>
+  </section>
+
+  
+
+
+  <section class="panel wide">
+    <h2>Configurações de recuperação</h2>
+    <div class="grid2">
+      <label>Recuperação padrão de HP<input id="healAmount" type="number" min="0" value="10"></label>
+      <label>Recuperação padrão de Mana<input id="manaAmount" type="number" min="0" value="10"></label>
+    </div>
+  </section>
+</main>
+
+<footer>Os dados ficam salvos neste navegador.</footer>
+
+<div class="modal" id="modal">
+  <div class="dialog" id="dialogBox">
+    <div class="dialog-header" id="dialogHeader">
+      <h2 id="modalTitle">Participante</h2>
+      <div class="row" style="gap:6px">
+        <div class="zoom-controls">
+          <button type="button" class="secondary small-btn" id="winShrink" title="Diminuir janela">−</button>
+          <button type="button" class="secondary small-btn" id="winGrow" title="Aumentar janela">+</button>
+          <button type="button" class="secondary small-btn" id="winReset" title="Centralizar janela">⌂</button>
+        </div>
+        <button type="button" class="secondary small-btn" id="closeModal">✕</button>
+      </div>
+    </div>
+    <div class="dialog-body-wrap" id="modalBody"></div>
+    <div class="resize-handle" id="resizeHandle" title="Arraste para redimensionar">◢</div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const THEME_COLORS = {
+  default: '#171923',
+  blue: '#0a172e',
+  light: '#ffffff',
+  black: '#000000',
+  purple: '#1a0f28',
+  green: '#0c1c14',
+  gold: '#221a0e',
+  crimson: '#220e14',
+  ruby: '#260d16', cyan: '#092329', orange: '#281609',
+  pink: '#24102b', emerald: '#092318', navy: '#0c1730', wine: '#260e16',
+  galaxy: '#0a0618', ocean: '#021824', infernal: '#0c0404', nature: '#0a1408',
+  electric: '#050508', arcane: '#12081c', frost: '#0c141c',
+  'verde-dourado': '#0a1408', 'azul-roxo-preto': '#06050c'
+};
+
+const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto'];
+
+// ==========================================
+// ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
+// Para criar um tema no futuro, adicione UMA linha em NEW_THEMES. O CSS, o item do seletor, a persistência
+// e a lista de cores dos participantes são gerados a partir deste registro.
+// ==========================================
+const NEW_THEMES = [
+  // id, rótulo, modo, fundo geral, base dos painéis, destaque, botão, borda do botão, texto do botão, texto, texto secundário
+  { id: 'carmesim-vermelho', label: 'Vermelho Carmesim', mode: 'dark',  bg: '#14050a', base: '#2a0a12', accent: '#ff5566', btn: '#a3122a', btnBorder: '#ff5566', btnText: '#fff0f2', text: '#fbe9ec', muted: '#d6a4ac' },
+  { id: 'dourado-real',      label: 'Dourado Real',      mode: 'dark',  bg: '#0a0904', base: '#1a1608', accent: '#ffd426', btn: '#8a6a0a', btnBorder: '#ffd426', btnText: '#fff8d0', text: '#fbf3d0', muted: '#cdbf8a' },
+  { id: 'rubi-intenso',      label: 'Rubi',              mode: 'dark',  bg: '#1c050e', base: '#3a0a1c', accent: '#ff3d70', btn: '#c2123f', btnBorder: '#ff7a9c', btnText: '#fff0f4', text: '#ffe9ef', muted: '#dca4b4' },
+  { id: 'esmeralda-clara',   label: 'Esmeralda',         mode: 'dark',  bg: '#051610', base: '#0a2a22', accent: '#b8ffe4', btn: '#0b7455', btnBorder: '#7dffd0', btnText: '#f0fff9', text: '#eafff7', muted: '#a0d4c4' },
+  { id: 'safira',            label: 'Safira',            mode: 'dark',  bg: '#060f26', base: '#0c1f4a', accent: '#d0dbee', btn: '#1c4fd0', btnBorder: '#6c9cff', btnText: '#f2f6ff', text: '#eaf0ff', muted: '#a8b8dc' },
+  { id: 'prata',             label: 'Prata',             mode: 'light', bg: '#d5dae1', base: '#eef1f5', accent: '#3d4757', btn: '#556070', btnBorder: '#2f3844', btnText: '#ffffff', text: '#1f2630', muted: '#525d6e' },
+  { id: 'rosa-mistico',      label: 'Rosa Místico',      mode: 'dark',  bg: '#150720', base: '#2a0f3a', accent: '#ff8ad0', btn: '#b0207e', btnBorder: '#ff8ad0', btnText: '#fff2fb', text: '#fdeaf7', muted: '#d8a8cc' },
+  { id: 'ambar',             label: 'Âmbar',             mode: 'dark',  bg: '#160b03', base: '#2e1a08', accent: '#ffb02e', btn: '#a45506', btnBorder: '#ffb02e', btnText: '#fff6e8', text: '#fff1de', muted: '#d8b88a' },
+  { id: 'turquesa',          label: 'Turquesa',          mode: 'dark',  bg: '#03171a', base: '#06282c', accent: '#4de6d8', btn: '#0d7f86', btnBorder: '#4de6d8', btnText: '#e6fffd', text: '#e6fffd', muted: '#9acfcc' },
+  { id: 'obsidiana',         label: 'Obsidiana',         mode: 'dark',  bg: '#08080b', base: '#17171c', accent: '#b894ff', btn: '#4a2a8a', btnBorder: '#8a5cd8', btnText: '#f4efff', text: '#ececf2', muted: '#a4a4b8' },
+  { id: 'roxo-mistico',      label: 'Roxo Místico',      mode: 'dark',  bg: '#10052a', base: '#251050', accent: '#c58bff', btn: '#6a2bc4', btnBorder: '#c58bff', btnText: '#f6eeff', text: '#f3eaff', muted: '#c2a8e6' },
+  { id: 'roxo-prata',        label: 'Roxo e Prata',      mode: 'dark',  bg: '#0d0a16', base: '#1f1a33', accent: '#d3d7e4', btn: '#463a78', btnBorder: '#c4c9d8', btnText: '#f4f5fa', text: '#f0f0f6', muted: '#aeabc4' },
+  { id: 'roxo-dourado',      label: 'Roxo e Dourado',    mode: 'dark',  bg: '#150826', base: '#2a1550', accent: '#ffcf4d', btn: '#5a28a0', btnBorder: '#ffcf4d', btnText: '#fff6d6', text: '#f8f0dc', muted: '#cdb6e2' },
+  { id: 'lavanda',           label: 'Lavanda',           mode: 'light', bg: '#e4dcf4', base: '#f6f1fd', accent: '#6b46b8', btn: '#7a58c2', btnBorder: '#4f3590', btnText: '#ffffff', text: '#2a1f40', muted: '#584a76' },
+  { id: 'roxo-galactico',    label: 'Roxo Galáctico',    mode: 'dark',  bg: '#060414', base: '#15103a', accent: '#7fd8ff', btn: '#4a2db4', btnBorder: '#8fa8ff', btnText: '#eef0ff', text: '#e9eaff', muted: '#a6a8d8' },
+  { id: 'roxo-azul',         label: 'Roxo e Azul',       mode: 'dark',  bg: '#0a0e2c', base: '#1c2062', accent: '#a596ff', btn: '#3a44c8', btnBorder: '#8aa0ff', btnText: '#f0f2ff', text: '#ecefff', muted: '#a9b0e2' },
+  { id: 'roxo-preto',        label: 'Roxo e Preto',      mode: 'dark',  bg: '#040406', base: '#130c1c', accent: '#a35bff', btn: '#3d1a6e', btnBorder: '#7a3fc8', btnText: '#f2eaff', text: '#eee8f6', muted: '#a398ba' },
+  { id: 'violeta-magico',    label: 'Violeta Mágico',    mode: 'dark',  bg: '#1a0833', base: '#32105e', accent: '#e8bcff', btn: '#8a35e8', btnBorder: '#e8bcff', btnText: '#ffffff', text: '#fbf0ff', muted: '#d2aaf2' },
+  { id: 'roxo-real',         label: 'Roxo Real',         mode: 'dark',  bg: '#1b0630', base: '#3c0f5e', accent: '#f0d0ff', btn: '#7e1fae', btnBorder: '#d9a0ff', btnText: '#fdf2ff', text: '#f7e8ff', muted: '#cfa6e4' },
+  { id: 'roxo-neon',         label: 'Roxo Neon',         mode: 'dark',  bg: '#09001a', base: '#1a0636', accent: '#ff3dff', btn: '#a010e0', btnBorder: '#ff5cff', btnText: '#ffffff', text: '#fff0ff', muted: '#e0a2f4' }
+];
+(function registerNewThemes() {
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => '#' + hx(a).map((v, i) => Math.round(v * (1 - t) + hx(b)[i] * t).toString(16).padStart(2, '0')).join('');
+  let css = '';
+  NEW_THEMES.forEach(t => {
+    const dark = t.mode !== 'light';
+    const hi = dark ? mix(t.base, '#ffffff', .07) : mix(t.base, '#ffffff', .6);
+    const lo = dark ? mix(t.bg, t.base, .5) : mix(t.base, '#ffffff', .75);
+    const line = dark ? mix(t.base, t.accent, .38) : mix(t.base, t.accent, .4);
+    css += `:root[data-theme="${t.id}"], [data-pcolor="${t.id}"], [data-bcolor="${t.id}"] {
+  color-scheme: ${dark ? 'dark' : 'light'};
+  --bg: ${t.bg}; --bg-grad: ${dark ? `radial-gradient(ellipse at top, ${mix(t.bg, t.accent, .16)} 0, ${t.bg} 58%)` : `linear-gradient(180deg, ${mix(t.bg, '#ffffff', .45)} 0, ${t.bg} 100%)`};
+  --header-bg: ${t.base}ee; --panel: ${t.base}; --panel-grad: linear-gradient(145deg, ${hi}, ${t.base});
+  --panel2: ${mix(t.base, dark ? '#ffffff' : '#000000', dark ? .13 : .07)}; --unit-bg: ${lo}; --input-bg: ${dark ? mix(t.bg, '#000000', .25) : '#ffffff'};
+  --line: ${line}; --gold: ${t.accent}; --gold-shadow: ${t.accent}40;
+  --btn-bg: ${t.btn}; --btn-border: ${t.btnBorder}; --btn-text: ${t.btnText};
+  --danger-bg: ${dark ? '#4a2428' : '#fde8e8'}; --danger-border: ${dark ? '#8a4048' : '#c43b3b'}; --danger-text: ${dark ? '#ffdce0' : '#7a1414'};
+  --notice-bg: ${mix(t.base, t.accent, dark ? .14 : .1)}; --notice-border: ${mix(t.base, t.accent, .5)}; --notice-text: ${t.text};
+  --text: ${t.text}; --muted: ${t.muted}; --bar-bg: ${mix(t.base, dark ? '#ffffff' : '#000000', dark ? .2 : .16)};
+  --green: ${dark ? '#6ee7a8' : '#0f7a4a'}; --red: ${dark ? '#ff8080' : '#c42b2b'}; --blue: ${dark ? '#8cc8ff' : '#1d4ed8'};
+  --shadow: ${dark ? '0 8px 24px rgba(0,0,0,.45)' : '0 6px 18px rgba(0,0,0,.18)'}; --modal-backdrop: ${dark ? 'rgba(0,0,0,.7)' : 'rgba(20,30,50,.5)'};
+}
+`;
+    THEME_COLORS[t.id] = t.bg;
+    BUILTIN_THEMES.push(t.id);
+  });
+  const st = document.createElement('style'); st.id = 'newThemeStyle'; st.textContent = css; document.head.appendChild(st);
+  const sel = document.getElementById('themeSelect');
+  if (sel) {
+    NEW_THEMES.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label; sel.appendChild(o); });
+  }
+})();
+
+
+function applyTheme(theme) {
+  const valid = BUILTIN_THEMES.includes(theme) ? theme : 'default';
+  document.documentElement.setAttribute('data-theme', valid);
+  // Clear any leftover custom style from previous version
+  const styleEl = document.getElementById('customThemeStyle');
+  if (styleEl) styleEl.textContent = '';
+  const meta = $('#metaThemeColor');
+  if (meta) meta.setAttribute('content', THEME_COLORS[valid] || THEME_COLORS.default);
+  const sel = $('#themeSelect');
+  if (sel && sel.value !== valid) sel.value = valid;
+  try { localStorage.setItem('m7theme', valid); } catch (e) {}
+}
+
+// Migrate: if old custom theme id was saved, fall back to default
+(function initTheme() {
+  let saved = 'default';
+  try { saved = localStorage.getItem('m7theme') || 'default'; } catch (e) {}
+  if (!BUILTIN_THEMES.includes(saved)) {
+    saved = 'default';
+    try { localStorage.setItem('m7theme', saved); } catch (e) {}
+  }
+  applyTheme(saved);
+})();
+
+$('#themeSelect').onchange = e => applyTheme(e.target.value);
+
+// ========== ATUALIZAÇÃO 14 — SONS DE TECLA + TOPO RECOLHÍVEL ==========
+const SFX_KEY = 'm7sfx';
+let sfxCfg = { enabled: true, volume: 0.7 };
+try {
+  const raw = JSON.parse(localStorage.getItem(SFX_KEY) || 'null');
+  if (raw && typeof raw === 'object') {
+    sfxCfg.enabled = raw.enabled !== false;
+    sfxCfg.volume = Math.max(0, Math.min(1, Number(raw.volume) || 0.7));
+  }
+} catch (e) {}
+function saveSfxCfg() {
+  try { localStorage.setItem(SFX_KEY, JSON.stringify({ enabled: sfxCfg.enabled, volume: sfxCfg.volume })); } catch (e) {}
+}
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function _tone(freq, dur, type, gainMul, delay, slideTo) {
+  const ctx = ensureAudio();
+  if (!ctx || !sfxCfg.enabled) return;
+  const t0 = ctx.currentTime + (delay || 0);
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.linearRampToValueAtTime(slideTo, t0 + dur * 0.9);
+  g.gain.setValueAtTime(0.0001, t0);
+  const vol = sfxCfg.volume * (gainMul == null ? 0.12 : gainMul);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
 /** Clique curto de teclado — um pouco mais alto que a v13, sem exagero. */
 function playKeyClick(variant) {
   if (!sfxCfg.enabled) return;
@@ -1627,7 +2179,7 @@ function render() {
     const passivesHtml = (u.passives || []).length
       ? `<div style="margin-top:5px">${u.passives.map(p => `<span class="tag passive-tag ${p.used >= p.max ? 'exhausted' : ''}" title="${esc(p.desc || '')}">✦ ${esc(p.name)} ${p.used}/${p.max}${p.used >= p.max ? ' · Esgotada' : ''}</span>`).join('')}</div>`
       : '';
-    const fxDetailsHtml = (u.effects || []).filter(e => e.desc || e.dotDamage > 0).map(e => `<div class="fx-detail"><b>${esc(e.name)}</b> — ${esc(e.desc || '')}${Number(e.dotDamage) > 0 ? ` · Dano: ${Math.floor(Number(e.dotDamage))} HP por turno` : ''} · ${e.turns} turno${e.turns === 1 ? '' : 's'} restante${e.turns === 1 ? '' : 's'}${e.source ? ` · aplicado por ${esc(e.source)}` : ''}</div>`).join('');
+    const fxDetailsHtml = (u.effects || []).filter(e => e.desc).map(e => `<div class="fx-detail"><b>${esc(e.name)}</b> — ${esc(e.desc)} · ${e.turns} turno${e.turns === 1 ? '' : 's'} restante${e.turns === 1 ? '' : 's'}${e.source ? ` · aplicado por ${esc(e.source)}` : ''}</div>`).join('');
     return `
     <div class="unit ${i === state.active ? 'active' : ''} ${collapsed ? 'unit-collapsed' : ''}" data-unit-index="${i}"${validColor(u.panelColor) ? ` data-pcolor="${esc(u.panelColor)}"` : ''}>
       <div class="row between" style="margin-bottom:4px">
@@ -2391,9 +2943,6 @@ function openUnit(index = null) {
         effectName: (el.querySelector('[data-s=effectName]')?.value || '').trim(),
         effectDesc: (el.querySelector('[data-s=effectDesc]')?.value || '').trim(),
         effectTurns: Math.max(1, Math.floor(+(el.querySelector('[data-s=effectTurns]')?.value) || 1)),
-        dotEnabled: !!el.querySelector('[data-s=dotEnabled]')?.checked,
-        dotDamage: Math.max(1, Math.floor(Number(el.querySelector('[data-s=dotDamage]')?.value) || 10)),
-        dotTurns: Math.max(1, Math.floor(Number(el.querySelector('[data-s=dotTurns]')?.value) || 3)),
         bonus: useStr || useMagic,
         cooldownLeft: keptCooldown
       };
@@ -2539,15 +3088,6 @@ function skillEditor(s, i) {
         <label>Nome do efeito<input data-s="effectName" maxlength="40" value="${esc(s.effectName || '')}" placeholder="Ex.: Congelamento, Envenenamento, Lentidão"></label>
         <label style="margin-top:4px">Descrição do efeito<textarea data-s="effectDesc" maxlength="300" placeholder="Ex.: O alvo fica congelado e não consegue realizar ações.">${esc(s.effectDesc || '')}</textarea></label>
         <label style="margin-top:4px">Duração em turnos<input data-s="effectTurns" type="number" min="1" value="${Number(s.effectTurns) > 0 ? Number(s.effectTurns) : 2}"></label>
-        <div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px">
-          <div class="tiny" style="margin-bottom:5px">DANO CONTÍNUO (OPCIONAL)</div>
-          <label class="check-label"><input data-s="dotEnabled" type="checkbox" ${s.dotEnabled ? 'checked' : ''}> Aplicar dano por turnos quando acertar</label>
-          <div class="grid2" style="margin-top:6px">
-            <label>Dano por turno<input data-s="dotDamage" type="number" min="1" step="1" value="${Math.max(1, Number(s.dotDamage) || 10)}"></label>
-            <label>Duração (turnos)<input data-s="dotTurns" type="number" min="1" step="1" value="${Math.max(1, Number(s.dotTurns) || 3)}"></label>
-          </div>
-          <div class="tiny muted">O dano será aplicado no fim de cada turno do alvo atingido. Não é aplicado em falha ou erro crítico.</div>
-        </div>
         <div class="tiny muted" style="margin-top:4px">Sem nome do efeito, nada é aplicado. A duração é contada nos turnos do alvo atingido. Não é aplicado em falha ou erro crítico.</div>
       </div>
     </div>
@@ -2744,7 +3284,7 @@ function startAttack(isSkill) {
               ? ` | <b>Ignora ${Math.max(0, Math.floor(Number(sk.ignoreDefenseValue) || 0))} Defesa</b>`
               : ' | <b>Ignora toda a Defesa</b>')
           : '';
-        $('#skillPreview').innerHTML = `${sk.description ? esc(sk.description) + '<br>' : ''}Potência base: <b>${sk.power}</b> + Bônus: <b>${sBonus + mBonus}</b> = <b>${raw}</b> antes da Defesa | Custo: <b>${sk.cost} Mana</b>${ignDef}${sk.aoeEnemies ? ' | <b>ACERTA MAIS DE UM PARTICIPANTE</b> (você escolhe quais)' : ''}${sk.recoverHp ? ' | Recupera HP (valor definido no uso)' : ''}${sk.recoverMana ? ' | Recupera Mana (valor definido no uso)' : ''}${hasSkillEffect(sk) ? ` | Efeito: <b>${esc(sk.effectName)}</b> (${Math.max(1, Number(sk.effectTurns) || 1)} turno(s))${sk.effectDesc ? ' — ' + esc(sk.effectDesc) : ''}` : ''}${sk.dotEnabled ? ` | Dano contínuo: <b>${Math.max(1, Number(sk.dotDamage) || 1)} HP</b> por turno durante <b>${Math.max(1, Number(sk.dotTurns) || 1)} turno(s)</b>` : ''}`;
+        $('#skillPreview').innerHTML = `${sk.description ? esc(sk.description) + '<br>' : ''}Potência base: <b>${sk.power}</b> + Bônus: <b>${sBonus + mBonus}</b> = <b>${raw}</b> antes da Defesa | Custo: <b>${sk.cost} Mana</b>${ignDef}${sk.aoeEnemies ? ' | <b>ACERTA MAIS DE UM PARTICIPANTE</b> (você escolhe quais)' : ''}${sk.recoverHp ? ' | Recupera HP (valor definido no uso)' : ''}${sk.recoverMana ? ' | Recupera Mana (valor definido no uso)' : ''}${hasSkillEffect(sk) ? ` | Efeito: <b>${esc(sk.effectName)}</b> (${Math.max(1, Number(sk.effectTurns) || 1)} turno(s))${sk.effectDesc ? ' — ' + esc(sk.effectDesc) : ''}` : ''}`;
       };
       updatePreview();
       $('#useStrPick').onchange = updatePreview;
@@ -2806,9 +3346,6 @@ function startAttack(isSkill) {
         effectName: String(sk.effectName || '').trim(),
         effectDesc: String(sk.effectDesc || ''),
         effectTurns: Math.max(1, Math.floor(Number(sk.effectTurns) || 1)),
-        dotEnabled: !!sk.dotEnabled,
-        dotDamage: Math.max(1, Math.floor(Number(sk.dotDamage) || 10)),
-        dotTurns: Math.max(1, Math.floor(Number(sk.dotTurns) || 3)),
         ignoreDefense: !!sk.ignoreDefense,
         ignoreDefenseMode: (sk.ignoreDefenseMode === 'fixed') ? 'fixed' : 'all',
         ignoreDefenseValue: Math.max(0, Math.floor(Number(sk.ignoreDefenseValue) || 0)),
@@ -3225,7 +3762,6 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
     targets.forEach(idx => {
       const t = state.units[idx];
       applySkillEffect(actor, t, data);
-      applyDotEffect(actor, t, data);
       got.push(`${t.name} (${Math.max(1, Math.floor(Number(data.effectTurns) || 1))}t)`);
     });
     
@@ -3395,7 +3931,6 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
       try { playSfx(result === 'critical' ? 'critical' : result === 'fail' || result === 'criticalFail' ? 'fail' : 'damage'); } catch(e){}
       try {
         const fxMsg = applySkillEffect(actor, target, data);
-        applyDotEffect(actor, target, data);
         
         const modMsg = applyAttrModFromSkill(actor, target, data);
         
@@ -3543,7 +4078,7 @@ function openEffectsManager(unitIndex = state.active) {
           <div class="effect-item">
             <label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--text);cursor:pointer;margin:0">
               <input type="checkbox" class="fx-check" value="${idx}">
-              <span><b>${esc(ef.name)}</b> <span class="muted">(${ef.turns} turno${ef.turns === 1 ? '' : 's'} restante${ef.turns === 1 ? '' : 's'})</span>${ef.desc ? `<div class="fx-detail">${esc(ef.desc)}</div>` : ''}${Number(ef.dotDamage) > 0 ? `<div class="fx-detail">Dano: ${Math.floor(Number(ef.dotDamage))} HP por turno</div>` : ''}${ef.source ? `<div class="fx-detail">Aplicado por ${esc(ef.source)}${ef.skill ? ` — ${esc(ef.skill)}` : ''}</div>` : ''}</span>
+              <span><b>${esc(ef.name)}</b> <span class="muted">(${ef.turns} turno${ef.turns === 1 ? '' : 's'} restante${ef.turns === 1 ? '' : 's'})</span>${ef.desc ? `<div class="fx-detail">${esc(ef.desc)}</div>` : ''}${ef.source ? `<div class="fx-detail">Aplicado por ${esc(ef.source)}${ef.skill ? ` — ${esc(ef.skill)}` : ''}</div>` : ''}</span>
             </label>
             <button type="button" class="danger small-btn" data-del-one="${idx}">Remover</button>
           </div>
@@ -3739,24 +4274,6 @@ function fxSummaryHtml(it) {
 }
 
 // Aplica o efeito personalizado da habilidade a um alvo ATINGIDO. Cada alvo tem seu próprio contador.
-function applyDotEffect(actor, target, data) {
-  if (!data || !data.dotEnabled || !target) return null;
-  const damage = Math.max(1, Math.floor(Number(data.dotDamage) || 1));
-  const turns = Math.max(1, Math.floor(Number(data.dotTurns) || 1));
-  target.effects = Array.isArray(target.effects) ? target.effects : [];
-  const name = `Dano Contínuo — ${String(data.name || 'Habilidade')}`;
-  // Reaplicar a mesma habilidade renova a duração, sem acumular instâncias duplicadas.
-  const existing = target.effects.find(e => e.dotDamage > 0 && e.skill === data.name && e.dotSource === actor.name);
-  if (existing) {
-    existing.name = name; existing.dotDamage = damage; existing.turns = turns;
-    existing.desc = `${damage} HP por turno`; existing.source = actor.name;
-    if (target === active()) existing.fresh = true;
-  } else {
-    target.effects.push({ name, turns, desc: `${damage} HP por turno`, source: actor.name, skill: data.name, dotDamage: damage, dotSource: actor.name, ...(target === active() ? { fresh: true } : {}) });
-  }
-  return `${target.name}: ${damage} HP por turno durante ${turns} turno(s).`;
-}
-
 function applySkillEffect(actor, target, data) {
   if (!hasSkillEffect(data) || !target) return null;
   const name = String(data.effectName).trim();
@@ -3811,13 +4328,6 @@ function tickEffects(u) {
   u.effects.forEach(e => {
     if (e.fresh) { delete e.fresh; keep.push(e); return; }
     if (e.permanent) { keep.push(e); return; }
-    if (Number(e.dotDamage) > 0) {
-      const before = Math.max(0, Number(u.hp) || 0);
-      const damage = Math.max(1, Math.floor(Number(e.dotDamage) || 1));
-      u.hp = Math.max(0, before - damage);
-      e.lastAppliedDamage = before - u.hp;
-      grantEnemyRewardsIfDefeated(u);
-    }
     e.turns = (Number(e.turns) || 0) - 1;
     if (e.turns > 0) keep.push(e);
   });
@@ -6469,8 +6979,46 @@ startShopTimer();
 
 
 // ========== ATUALIZAÇÃO 25 — MAPAS, MISSÕES, ACESSIBILIDADE ==========
+const MAPS_KEY = 'm7maps';
 const QUESTS_KEY = 'm7quests';
 const A11Y_KEY = 'm7a11y';
+const PIN_MODELS = [
+  { id: 'pin', label: 'Localização', icon: '📍' },
+  { id: 'castle', label: 'Castelo', icon: '🏰' },
+  { id: 'city', label: 'Cidade', icon: '🏙️' },
+  { id: 'port', label: 'Porto', icon: '⚓' },
+  { id: 'star', label: 'Estrela', icon: '⭐' },
+  { id: 'danger', label: 'Perigo', icon: '⚠️' },
+  { id: 'dungeon', label: 'Dungeon', icon: '🗝️' },
+  { id: 'mountain', label: 'Montanha', icon: '⛰️' },
+  { id: 'forest', label: 'Floresta', icon: '🌲' },
+  { id: 'island', label: 'Ilha', icon: '🏝️' }
+];
+function pinModel(id) { return PIN_MODELS.find(p => p.id === id) || PIN_MODELS[0]; }
+
+function loadMapsState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(MAPS_KEY) || 'null');
+    if (d && Array.isArray(d.maps)) {
+      if (!Array.isArray(d.pinLibrary)) d.pinLibrary = [];
+      // Atualização 28: todo pin pertence a um mapa; posição nula = ainda não colocado no mapa
+      d.maps.forEach(m => {
+        if (!Array.isArray(m.pins)) m.pins = [];
+        m.pins.forEach(pn => {
+          if (pn.x === null || pn.y === null || pn.x === undefined || pn.y === undefined || !isFinite(Number(pn.x)) || !isFinite(Number(pn.y))) { pn.x = null; pn.y = null; }
+        });
+      });
+      return d;
+    }
+  } catch (e) {}
+  return { maps: [], pinLibrary: [] };
+}
+function saveMapsState() {
+  try { localStorage.setItem(MAPS_KEY, JSON.stringify(mapsState)); } catch (e) { console.warn('Mapas: quota', e); }
+}
+let mapsState = loadMapsState();
+let currentMapId = null;
+let mapView = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, mode: 'pan' };
 
 function loadQuestsState() {
   try {
@@ -6581,6 +7129,417 @@ function setOverlayOpen(ov, open, focusSelector) {
     const origClose = _close;
     // wrap only if not already
   }
+})();
+
+// ========== MAPS ==========
+function openMaps() {
+  const ov = document.getElementById('mapsOverlay');
+  setOverlayOpen(ov, true, '#mapsTitle');
+  showMapsList();
+  try { playSfx('open'); } catch (e) {}
+}
+function closeMaps() {
+  setOverlayOpen(document.getElementById('mapsOverlay'), false);
+  currentMapId = null;
+}
+function showMapsList() {
+  document.getElementById('mapsListView').style.display = '';
+  document.getElementById('mapsEditorView').style.display = 'none';
+  const grid = document.getElementById('mapsListGrid');
+  if (!mapsState.maps.length) {
+    grid.innerHTML = '<p class="small muted" role="listitem">Nenhum mapa ainda. Crie o primeiro.</p>';
+    return;
+  }
+  grid.innerHTML = mapsState.maps.map(m => `
+    <div class="map-card" role="listitem">
+      ${m.image ? `<img src="${esc(m.image)}" alt="Prévia do mapa ${esc(m.name)}">` : '<div class="tiny muted" style="height:80px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px">Sem imagem</div>'}
+      <h3 style="margin:8px 0 4px">${esc(m.name)}</h3>
+      <div class="tiny muted">${(m.pins||[]).length} pin(s) · ${(m.pins||[]).filter(isPinPlaced).length} no mapa</div>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+        <button type="button" class="small-btn" data-map-open="${esc(m.id)}">Abrir</button>
+        <button type="button" class="secondary small-btn" data-map-edit="${esc(m.id)}">Editar</button>
+        <button type="button" class="danger small-btn" data-map-del="${esc(m.id)}">Excluir</button>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('[data-map-open]').forEach(b => b.onclick = () => openMapEditor(b.dataset.mapOpen));
+  grid.querySelectorAll('[data-map-edit]').forEach(b => b.onclick = () => editMapMeta(b.dataset.mapEdit));
+  grid.querySelectorAll('[data-map-del]').forEach(b => b.onclick = () => {
+    const m = mapsState.maps.find(x => x.id === b.dataset.mapDel);
+    if (!m || !confirm(`Excluir o mapa "${m.name}"?`)) return;
+    mapsState.maps = mapsState.maps.filter(x => x.id !== m.id);
+    saveMapsState();
+    showMapsList();
+  });
+}
+function editMapMeta(id) {
+  const m = id ? mapsState.maps.find(x => x.id === id) : null;
+  modal(m ? 'Editar mapa' : 'Novo mapa', `<div class="formstack">
+    <label>Nome<input id="mapName" value="${esc(m?.name || '')}" required></label>
+    <label>Imagem de fundo<input type="file" id="mapImageFile" accept="image/*"></label>
+    ${m?.image ? '<div class="tiny muted">Já existe uma imagem. Envie outra para substituir.</div>' : ''}
+    <div class="row"><button type="button" id="mapMetaSave">Salvar</button><button type="button" class="secondary" id="mapMetaCancel">Cancelar</button></div>
+  </div>`);
+  document.getElementById('mapMetaCancel').onclick = close;
+  document.getElementById('mapMetaSave').onclick = async () => {
+    const name = document.getElementById('mapName').value.trim();
+    if (!name) { alert('Informe o nome.'); return; }
+    let image = m?.image || '';
+    const file = document.getElementById('mapImageFile').files?.[0];
+    if (file) {
+      try {
+        if (typeof compressImageFile === 'function') image = await compressImageFile(file, 1400, 0.72);
+        else {
+          image = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = rej;
+            r.readAsDataURL(file);
+          });
+        }
+      } catch (e) { alert('Falha ao ler a imagem.'); return; }
+    }
+    if (!m && !image) { alert('Envie uma imagem de fundo para o mapa.'); return; }
+    if (m) {
+      m.name = name;
+      if (image) m.image = image;
+    } else {
+      mapsState.maps.push({
+        id: newId('map'),
+        name,
+        image,
+        pins: [],
+        legend: [
+          { id: newId('leg'), name: 'Perigo', color: '#ef4444' },
+          { id: newId('leg'), name: 'Cidade', color: '#3b82f6' },
+          { id: newId('leg'), name: 'Natureza', color: '#22c55e' },
+          { id: newId('leg'), name: 'Importante', color: '#eab308' }
+        ]
+      });
+    }
+    saveMapsState();
+    close();
+    showMapsList();
+  };
+}
+let selectedPinId = null; // pin escolhido na lista, aguardando o toque no mapa
+function isPinPlaced(p) { return !!p && p.x !== null && p.x !== undefined && p.y !== null && p.y !== undefined && isFinite(Number(p.x)) && isFinite(Number(p.y)); }
+function currentMap() { return mapsState.maps.find(x => x.id === currentMapId) || null; }
+function fitMapToView() {
+  const wrap = document.getElementById('mapStageWrap');
+  const img = document.getElementById('mapBgImg');
+  if (!wrap || !img || !img.naturalWidth) return;
+  const ww = wrap.clientWidth || 1;
+  const wh = wrap.clientHeight || 1;
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  // Escala para caber inteira com pequena margem
+  const s = Math.min(ww / iw, wh / ih) * 0.98;
+  mapView.scale = Math.max(0.15, Math.min(4, s));
+  mapView.x = (ww - iw * mapView.scale) / 2;
+  mapView.y = (wh - ih * mapView.scale) / 2;
+  applyMapTransform();
+}
+function openMapEditor(id) {
+  const m = mapsState.maps.find(x => x.id === id);
+  if (!m) return;
+  currentMapId = id;
+  selectedPinId = null;
+  // Pins da antiga lista global (versões anteriores) passam para o primeiro mapa aberto, sem perder nenhum
+  if (Array.isArray(mapsState.pinLibrary) && mapsState.pinLibrary.length) {
+    m.pins = m.pins || [];
+    mapsState.pinLibrary.forEach(lp => m.pins.push({ id: lp.id || newId('pin'), name: lp.name || 'Pin', model: lp.model, color: lp.color, desc: lp.desc || '', image: lp.image || '', x: null, y: null }));
+    mapsState.pinLibrary = [];
+    saveMapsState();
+  }
+  document.getElementById('mapsListView').style.display = 'none';
+  document.getElementById('mapsEditorView').style.display = '';
+  document.getElementById('mapsEditorTitle').textContent = m.name;
+  const img = document.getElementById('mapBgImg');
+  img.src = m.image || '';
+  img.alt = 'Mapa: ' + m.name;
+  mapView = { scale: 1, x: 0, y: 0, dragging: false, lastX: 0, lastY: 0, mode: 'pan' };
+  const afterLoad = () => { fitMapToView(); renderMapPins(); renderMapLegend(); renderSidePinList(); };
+  img.onload = afterLoad;
+  if (img.complete && img.naturalWidth) afterLoad();
+  requestAnimationFrame(() => document.getElementById('mapsEditorTitle')?.focus());
+}
+function applyMapTransform() {
+  const stage = document.getElementById('mapStage');
+  if (!stage) return;
+  stage.style.transform = `translate(${mapView.x}px, ${mapView.y}px) scale(${mapView.scale})`;
+}
+function pinStyleVars(p) {
+  const sz = { s: .75, m: 1, l: 1.4 }[p.size] || 1;
+  return `--ps:${sz};--pc:${esc(p.color || '#eab308')}`;
+}
+function updatePinHint() {
+  const hint = document.getElementById('mapsPinPlaceHint');
+  const cancel = document.getElementById('mapsCancelSelectBtn');
+  const wrap = document.getElementById('mapStageWrap');
+  const m = currentMap();
+  const sel = m && m.pins.find(x => x.id === selectedPinId);
+  if (selectedPinId && !sel) selectedPinId = null;
+  if (hint) hint.textContent = sel
+    ? `Pin selecionado: ${sel.name}. Toque no local do mapa onde ele deve ficar.`
+    : 'Crie um pin, selecione-o na lista e toque no mapa para colocá-lo.';
+  if (cancel) cancel.style.display = sel ? '' : 'none';
+  if (wrap) wrap.classList.toggle('placing', !!sel);
+}
+function renderSidePinList() {
+  const list = document.getElementById('mapSidePinList');
+  const m = currentMap();
+  if (!list || !m) return;
+  if (!m.pins.length) {
+    list.innerHTML = '<p class="small muted">Nenhum pin criado neste mapa. Use “+ Criar pin”.</p>';
+    updatePinHint();
+    return;
+  }
+  list.innerHTML = m.pins.map(p => {
+    const model = pinModel(p.model);
+    const placed = isPinPlaced(p);
+    return `<div class="map-pin-row ${selectedPinId === p.id ? 'selected' : ''}" data-pin-row="${esc(p.id)}">
+      <button type="button" class="map-pin-chip" data-lib-pin="${esc(p.id)}" style="${pinStyleVars(p)}" aria-label="Ver informações do pin ${esc(p.name)}">
+        <span class="pin-badge" aria-hidden="true">${model.icon}</span>
+        <span class="map-pin-chip-name">${esc(p.name)}</span>
+        <span class="tiny muted">${placed ? '· no mapa' : '· na lista'}</span>
+      </button>
+      <button type="button" class="small-btn map-pin-select-btn" data-pin-select="${esc(p.id)}" aria-label="Selecionar ${esc(p.name)} para colocar no mapa">${placed ? 'Mover' : 'Colocar'}</button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-lib-pin]').forEach(b => b.onclick = () => openPinInfo(b.dataset.libPin));
+  list.querySelectorAll('[data-pin-select]').forEach(b => b.onclick = () => selectPinForPlacing(b.dataset.pinSelect));
+  updatePinHint();
+}
+function selectPinForPlacing(pinId) {
+  const m = currentMap();
+  if (!m || !m.pins.some(x => x.id === pinId)) return;
+  selectedPinId = pinId;
+  renderSidePinList();
+}
+function renderMapPins() {
+  const m = currentMap();
+  const layer = document.getElementById('mapPinsLayer');
+  const img = document.getElementById('mapBgImg');
+  if (!m || !layer || !img) return;
+  const w = img.naturalWidth || img.width || 1;
+  const h = img.naturalHeight || img.height || 1;
+  layer.innerHTML = m.pins.filter(isPinPlaced).map(p => {
+    const model = pinModel(p.model);
+    const left = (Number(p.x) || 0) * w;
+    const top = (Number(p.y) || 0) * h;
+    return `<button type="button" class="map-pin" data-pin="${esc(p.id)}"
+      style="left:${left}px;top:${top}px;${pinStyleVars(p)}"
+      aria-label="Pin ${esc(p.name || model.label)}"><span class="map-pin-icon pin-badge">${model.icon}</span>${p.showLabel ? `<span class="map-pin-label">${esc(p.name)}</span>` : ''}</button>`;
+  }).join('');
+  layer.querySelectorAll('[data-pin]').forEach(b => {
+    b.onclick = (ev) => { ev.stopPropagation(); openPinInfo(b.dataset.pin); };
+  });
+}
+function renderMapLegend() {
+  const m = mapsState.maps.find(x => x.id === currentMapId);
+  const bar = document.getElementById('mapLegendBar');
+  if (!m || !bar) return;
+  bar.innerHTML = (m.legend || []).map(l =>
+    `<span class="map-legend-item"><span class="map-legend-swatch" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>`
+  ).join('') || '<span class="tiny muted">Sem legenda. Use o botão Legenda para configurar.</span>';
+}
+function openPinInfo(pinId) {
+  const m = currentMap();
+  const p = m?.pins?.find(x => x.id === pinId);
+  if (!p) return;
+  const model = pinModel(p.model);
+  const placed = isPinPlaced(p);
+  modal(p.name || model.label, `<div class="formstack pin-info">
+    ${p.image ? `<img src="${esc(p.image)}" alt="Imagem de ${esc(p.name)}" style="max-width:100%;max-height:180px;border-radius:10px;object-fit:contain;align-self:center">` : ''}
+    <div class="notice"><span class="pin-badge pin-info-icon" style="--pc:${esc(p.color||'#eab308')}">${model.icon}</span> ${esc(model.label)} · <span style="color:${esc(p.color||'#eab308')}">●</span> ${esc(p.color||'')}<br><span class="tiny">${placed ? 'Colocado no mapa' : 'Ainda não colocado no mapa'}</span></div>
+    <p style="white-space:pre-wrap;margin:0">${esc(p.desc || 'Sem descrição.')}</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button type="button" id="pinPlaceBtn">${placed ? '📍 Selecionar para mover no mapa' : '📍 Selecionar e colocar no mapa'}</button>
+      <button type="button" class="secondary" id="pinEditBtn">Editar</button>
+      ${placed ? '<button type="button" class="secondary" id="pinUnplaceBtn">Tirar do mapa</button>' : ''}
+      <button type="button" class="danger" id="pinDelBtn">Excluir</button>
+      <button type="button" class="secondary" id="pinCloseBtn">Fechar</button>
+    </div>
+  </div>`);
+  document.getElementById('pinCloseBtn').onclick = close;
+  document.getElementById('pinPlaceBtn').onclick = () => { close(); selectPinForPlacing(pinId); };
+  document.getElementById('pinEditBtn').onclick = () => { close(); openPinForm(pinId); };
+  const un = document.getElementById('pinUnplaceBtn');
+  if (un) un.onclick = () => { p.x = null; p.y = null; saveMapsState(); close(); renderMapPins(); renderSidePinList(); };
+  document.getElementById('pinDelBtn').onclick = () => {
+    if (!confirm(`Excluir o pin "${p.name}"? Ele também sai do mapa.`)) return;
+    m.pins = m.pins.filter(x => x.id !== pinId);
+    if (selectedPinId === pinId) selectedPinId = null;
+    saveMapsState();
+    close();
+    renderMapPins();
+    renderSidePinList();
+  };
+}
+function openPinForm(pinId) {
+  const m = currentMap();
+  if (!m) return;
+  const p = pinId ? m.pins.find(x => x.id === pinId) : null;
+  if (pinId && !p) return;
+  let model = p ? pinModel(p.model).id : PIN_MODELS[0].id;
+  let imageData = p?.image || '';
+  const icons = PIN_MODELS.map(pm => `<button type="button" class="pin-icon-opt ${pm.id === model ? 'on' : ''}" data-pin-icon="${pm.id}" title="${pm.label}" aria-label="${pm.label}" aria-pressed="${pm.id === model}"><span aria-hidden="true">${pm.icon}</span><span class="tiny">${pm.label}</span></button>`).join('');
+  const swatches = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#f1f5f9', '#64748b'].map(c => `<button type="button" class="pin-swatch" data-pin-swatch="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('');
+  const size = p?.size || 'm';
+  modal(p ? 'Editar pin' : 'Criar pin', `<div class="formstack">
+    <label>Nome do pin<input id="pinName" value="${esc(p?.name || '')}" maxlength="80"></label>
+    <label>Descrição<textarea id="pinDesc" rows="4">${esc(p?.desc || '')}</textarea></label>
+    <div><div class="small" style="margin-bottom:4px">Ícone</div><div class="pin-icon-grid" id="pinIconGrid">${icons}</div></div>
+    <div><div class="small" style="margin-bottom:4px">Cor</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">${swatches}<input id="pinColor" type="color" value="${esc(p?.color || '#eab308')}" aria-label="Escolher outra cor"></div></div>
+    <div class="grid2">
+      <label>Tamanho no mapa<select id="pinSize"><option value="s" ${size==='s'?'selected':''}>Pequeno</option><option value="m" ${size==='m'?'selected':''}>Médio</option><option value="l" ${size==='l'?'selected':''}>Grande</option></select></label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:20px"><input type="checkbox" id="pinShowLabel" ${p?.showLabel ? 'checked' : ''} style="width:auto"> Mostrar o nome ao lado do pin</label>
+    </div>
+    <div><label>Imagem do local (opcional)<input type="file" id="pinImgFile" accept="image/*"></label>
+      <div id="pinImgPrev" style="margin-top:6px"></div></div>
+    <div class="tiny muted">${p ? (isPinPlaced(p) ? 'As alterações aparecem também no pin que já está no mapa.' : 'Este pin ainda não está no mapa.') : 'Salvar cria o pin na lista. Ele só entra no mapa depois que você o selecionar e tocar no local desejado.'}</div>
+    <div class="row"><button type="button" id="pinSave">Salvar</button><button type="button" class="secondary" id="pinCancel">Cancelar</button></div>
+  </div>`);
+  const prev = () => {
+    const el = document.getElementById('pinImgPrev');
+    el.innerHTML = imageData ? `<img src="${esc(imageData)}" alt="Prévia" style="max-width:100%;max-height:120px;object-fit:contain;border-radius:8px"> <button type="button" class="secondary small-btn" id="pinImgRemove">Remover imagem</button>` : '';
+    const r = document.getElementById('pinImgRemove'); if (r) r.onclick = () => { imageData = ''; document.getElementById('pinImgFile').value = ''; prev(); };
+  };
+  prev();
+  document.getElementById('pinImgFile').onchange = async (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    try {
+      imageData = typeof compressImageFile === 'function' ? await compressImageFile(file, 600, 0.7) : await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      prev();
+    } catch (err) { alert('Falha ao ler a imagem.'); }
+  };
+  document.querySelectorAll('[data-pin-icon]').forEach(b => b.onclick = () => {
+    model = b.dataset.pinIcon;
+    document.querySelectorAll('[data-pin-icon]').forEach(x => { const on = x.dataset.pinIcon === model; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  });
+  document.querySelectorAll('[data-pin-swatch]').forEach(b => b.onclick = () => { document.getElementById('pinColor').value = b.dataset.pinSwatch; });
+  document.getElementById('pinCancel').onclick = close;
+  document.getElementById('pinSave').onclick = () => {
+    const name = document.getElementById('pinName').value.trim();
+    if (!name) { alert('Informe o nome do pin.'); return; }
+    const data = {
+      name, model,
+      color: document.getElementById('pinColor').value,
+      desc: document.getElementById('pinDesc').value.trim(),
+      image: imageData,
+      size: document.getElementById('pinSize').value,
+      showLabel: document.getElementById('pinShowLabel').checked
+    };
+    if (p) Object.assign(p, data); // mantém id e posição: o pin já colocado no mapa é atualizado automaticamente
+    else m.pins.push({ id: newId('pin'), ...data, x: null, y: null }); // criar NÃO coloca no mapa
+    saveMapsState();
+    close();
+    renderMapPins();
+    renderSidePinList();
+  };
+}
+
+function openLegendEditor() {
+  const m = mapsState.maps.find(x => x.id === currentMapId);
+  if (!m) return;
+  m.legend = Array.isArray(m.legend) ? m.legend : [];
+  const rows = m.legend.map((l, i) => `
+    <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap" data-leg-i="${i}">
+      <input data-leg-name value="${esc(l.name)}" style="flex:1;min-width:120px" aria-label="Nome da legenda">
+      <input data-leg-color type="color" value="${esc(l.color||'#888888')}" aria-label="Cor da legenda">
+      <button type="button" class="danger small-btn" data-leg-del="${i}">×</button>
+    </div>`).join('');
+  modal('Legenda do mapa', `<div class="formstack">
+    <div id="legRows">${rows || '<p class="small muted">Nenhum item.</p>'}</div>
+    <button type="button" class="secondary small-btn" id="legAdd">+ Item</button>
+    <div class="row"><button type="button" id="legSave">Salvar</button><button type="button" class="secondary" id="legCancel">Cancelar</button></div>
+  </div>`);
+  document.getElementById('legCancel').onclick = close;
+  document.getElementById('legAdd').onclick = () => {
+    m.legend.push({ id: newId('leg'), name: 'Nova categoria', color: '#a78bfa' });
+    close(); openLegendEditor();
+  };
+  document.querySelectorAll('[data-leg-del]').forEach(b => b.onclick = () => {
+    m.legend.splice(+b.dataset.legDel, 1);
+    close(); openLegendEditor();
+  });
+  document.getElementById('legSave').onclick = () => {
+    const nodes = [...document.querySelectorAll('#legRows [data-leg-i]')];
+    m.legend = nodes.map(n => ({
+      id: newId('leg'),
+      name: n.querySelector('[data-leg-name]').value.trim() || 'Item',
+      color: n.querySelector('[data-leg-color]').value
+    }));
+    saveMapsState();
+    close();
+    renderMapLegend();
+  };
+}
+// Map pan/zoom
+(function wireMapNav() {
+  const wrap = () => document.getElementById('mapStageWrap');
+  const onDown = (e) => {
+    if (!document.getElementById('mapsEditorView') || document.getElementById('mapsEditorView').style.display === 'none') return;
+    if (e.target.closest('.map-pin') || !e.target.closest('#mapStageWrap')) return;
+    mapView.moved = false;
+    mapView.startX = e.clientX ?? e.touches?.[0]?.clientX;
+    mapView.startY = e.clientY ?? e.touches?.[0]?.clientY;
+    mapView.dragging = true;
+    mapView.lastX = e.clientX ?? e.touches?.[0]?.clientX;
+    mapView.lastY = e.clientY ?? e.touches?.[0]?.clientY;
+  };
+  const onMove = (e) => {
+    if (!mapView.dragging) return;
+    const cx = e.clientX ?? e.touches?.[0]?.clientX;
+    const cy = e.clientY ?? e.touches?.[0]?.clientY;
+    if (cx == null) return;
+    if (Math.hypot(cx - mapView.startX, cy - mapView.startY) > 5) mapView.moved = true;
+    mapView.x += cx - mapView.lastX;
+    mapView.y += cy - mapView.lastY;
+    mapView.lastX = cx; mapView.lastY = cy;
+    applyMapTransform();
+    e.preventDefault();
+  };
+  const onUp = () => { mapView.dragging = false; };
+  document.addEventListener('mousedown', onDown);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+  document.addEventListener('touchstart', onDown, { passive: true });
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('touchend', onUp);
+  document.getElementById('mapsZoomIn')?.addEventListener('click', () => { mapView.scale = Math.min(4, mapView.scale * 1.2); applyMapTransform(); });
+  document.getElementById('mapsZoomOut')?.addEventListener('click', () => { mapView.scale = Math.max(0.3, mapView.scale / 1.2); applyMapTransform(); });
+  document.getElementById('mapsZoomReset')?.addEventListener('click', () => { fitMapToView(); });
+  document.getElementById('mapsAddPinBtn')?.addEventListener('click', () => openPinForm(null));
+  document.getElementById('mapsCreatePinBtn')?.addEventListener('click', () => openPinForm(null));
+  document.getElementById('mapsCancelSelectBtn')?.addEventListener('click', () => { selectedPinId = null; renderSidePinList(); });
+  // Toque no mapa: coloca (ou move) o pin selecionado na lista exatamente naquele ponto
+  document.getElementById('mapStageWrap')?.addEventListener('click', (e) => {
+    if (!selectedPinId) return;
+    if (e.target.closest('.map-pin')) return;
+    if (mapView.moved) { mapView.moved = false; return; } // foi um arrastar, não um toque
+    const m = currentMap();
+    const pin = m && m.pins.find(x => x.id === selectedPinId);
+    const img = document.getElementById('mapBgImg');
+    const wrapEl = document.getElementById('mapStageWrap');
+    if (!pin || !img || !wrapEl || !img.naturalWidth) return;
+    const rect = wrapEl.getBoundingClientRect();
+    const cx = (e.clientX - rect.left - mapView.x) / mapView.scale;
+    const cy = (e.clientY - rect.top - mapView.y) / mapView.scale;
+    if (cx < 0 || cy < 0 || cx > img.naturalWidth || cy > img.naturalHeight) return; // fora da imagem
+    pin.x = cx / img.naturalWidth;
+    pin.y = cy / img.naturalHeight;
+    selectedPinId = null;
+    saveMapsState();
+    renderMapPins();
+    renderSidePinList();
+    try { playSfx('confirm'); } catch (err) {}
+  });
+  document.getElementById('mapsLegendBtn')?.addEventListener('click', openLegendEditor);
+  document.getElementById('mapsEditMetaBtn')?.addEventListener('click', () => editMapMeta(currentMapId));
+  document.getElementById('mapsEditorBack')?.addEventListener('click', showMapsList);
 })();
 
 // ========== QUESTS ==========
@@ -6759,6 +7718,9 @@ function completeQuest(id) {
 }
 
 // Wire top buttons
+document.getElementById('openMapsBtn')?.addEventListener('click', openMaps);
+document.getElementById('mapsBackBtn')?.addEventListener('click', closeMaps);
+document.getElementById('mapsNewBtn')?.addEventListener('click', () => editMapMeta(null));
 document.getElementById('openQuestsBtn')?.addEventListener('click', openQuests);
 document.getElementById('questsBackBtn')?.addEventListener('click', closeQuests);
 document.getElementById('questsNewBtn')?.addEventListener('click', () => openQuestForm(null));
