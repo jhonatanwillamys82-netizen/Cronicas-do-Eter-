@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v35-sem-multiplayer';
+const CACHE = 'm7-combat-v36-rewards-blue-themes';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
