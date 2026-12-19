@@ -1,19 +1,25 @@
 {
-  "name": "Crônicas do Éter — Simulador de Combate",
+  "name": "Crônicas do Éter",
   "short_name": "Crônicas do Éter",
-  "start_url": "./index.html",
+  "start_url": "./index.html?v=40",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#101219",
-  "theme_color": "#171923",
-  "description": "Simulador de combate do RPG Crônicas do Éter, com suporte para uso offline.",
+  "background_color": "#6b7280",
+  "theme_color": "#6b7280",
+  "description": "Crônicas do Éter — simulador de combate de RPG, com suporte offline.",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./icon.svg?v=40",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg?v=40",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }

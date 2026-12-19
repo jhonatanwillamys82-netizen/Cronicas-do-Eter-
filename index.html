@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="manifest.webmanifest">
-<title>Crônicas do Éter — Simulador</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="manifest" href="./manifest.webmanifest?v=40">
+<title>Crônicas do Éter</title>
+<meta name="application-name" content="Crônicas do Éter">
+<meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="./icon.svg?v=40" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg?v=40">
 <style>
 :root,
 :root[data-theme="default"],
@@ -2484,6 +2487,7 @@ function render() {
         <button class="secondary small-btn" data-fx="${i}">Efeitos (${(u.effects || []).length})</button>
         <button class="secondary small-btn" data-inventory="${i}">Inventário (${(u.inventory || []).reduce((n,it)=>n+(Number(it.qty)||0),0)})</button>
         <button class="secondary small-btn" data-passives="${i}">Ativas (${(u.passives || []).length})</button>
+        <button class="secondary small-btn" data-lore-passives="${i}">Passivas (${(u.lorePassives || []).length})</button>
         <button class="secondary small-btn" data-sheet-export="${i}" title="Baixar ficha">⬇ Baixar ficha</button>
         <button class="secondary small-btn" data-store="${i}" title="Armazenar na Biblioteca ou Biblioteca de Inimigos">💾 Armazenar</button>
       </div>
@@ -2510,6 +2514,7 @@ function render() {
   document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => openEffectsManager(+b.dataset.fx));
   document.querySelectorAll('[data-inventory]').forEach(b => b.onclick = () => openInventory(+b.dataset.inventory));
   document.querySelectorAll('[data-passives]').forEach(b => b.onclick = () => openPassivesManager(+b.dataset.passives));
+  document.querySelectorAll('[data-lore-passives]').forEach(b => b.onclick = () => openLorePassivesManager(+b.dataset.lorePassives));
   document.querySelectorAll('[data-collapse]').forEach(b => b.onclick = (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
@@ -5065,6 +5070,157 @@ function applyStatusEffect(actor, target, name, desc, turns, sourceName) {
   return `${target.name}: efeito "${eff.name}" (${t}t)`;
 }
 
+
+function openCharLibLorePassives(id) {
+  const c = charLib.find(x => x.id === id);
+  if (!c) { alert('Personagem não encontrado na Biblioteca.'); return; }
+  if (!Array.isArray(c.lorePassives)) c.lorePassives = [];
+
+  const renderList = () => (c.lorePassives || []).map((p, i) => `
+    <div class="passive-card" style="margin-bottom:8px">
+      <div class="row between"><b>${esc(p.name)}</b>
+        <div class="row" style="gap:4px">
+          <button type="button" class="secondary small-btn" data-clp-edit="${i}">Editar</button>
+          <button type="button" class="danger small-btn" data-clp-del="${i}">Excluir</button>
+        </div>
+      </div>
+      <div class="small muted">${esc(p.desc || 'Sem descrição')}</div>
+    </div>
+  `).join('') || '<p class="small muted">Nenhuma habilidade passiva cadastrada.</p>';
+
+  const openMain = () => {
+    modal(`Passivas (Biblioteca) — ${esc(c.name)}`, `
+      <div class="formstack">
+        <p class="tiny muted">Somente nome e descrição. Cópias já em batalha não são alteradas automaticamente.</p>
+        <div id="clpList">${renderList()}</div>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">
+          <button type="button" id="clpAdd">+ Nova passiva</button>
+          <button type="button" class="secondary" id="clpClose">Fechar</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('clpClose').onclick = close;
+    document.getElementById('clpAdd').onclick = () => openForm(null);
+    document.querySelectorAll('[data-clp-edit]').forEach(b => b.onclick = () => openForm(+b.dataset.clpEdit));
+    document.querySelectorAll('[data-clp-del]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.clpDel;
+      const p = c.lorePassives[i];
+      if (!p || !confirm('Excluir passiva "' + p.name + '" da biblioteca?')) return;
+      c.lorePassives.splice(i, 1);
+      saveCharLib();
+      openMain();
+      renderCharLib();
+    });
+  };
+
+  const openForm = (idx) => {
+    const isNew = idx === null || idx === undefined;
+    const p = isNew ? { name: '', desc: '' } : (c.lorePassives[idx] || { name: '', desc: '' });
+    modal(isNew ? 'Nova passiva (Biblioteca)' : 'Editar passiva (Biblioteca)', `
+      <div class="formstack">
+        <label>Nome<input id="clpName" maxlength="80" value="${esc(p.name || '')}"></label>
+        <label>Descrição<textarea id="clpDesc" rows="4" maxlength="500">${esc(p.desc || '')}</textarea></label>
+        <div class="row" style="margin-top:10px">
+          <button type="button" id="clpSave">Salvar</button>
+          <button type="button" class="secondary" id="clpCancel">Cancelar</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('clpCancel').onclick = () => openMain();
+    document.getElementById('clpSave').onclick = () => {
+      const name = (document.getElementById('clpName').value || '').trim();
+      const desc = (document.getElementById('clpDesc').value || '').trim();
+      if (!name) { alert('Informe o nome.'); return; }
+      const entry = { id: p.id || ('lp-' + Date.now()), name: name.slice(0, 80), desc: desc.slice(0, 500) };
+      if (isNew) c.lorePassives.push(entry);
+      else c.lorePassives[idx] = entry;
+      saveCharLib();
+      openMain();
+      renderCharLib();
+    };
+  };
+
+  openMain();
+}
+
+function openLorePassivesManager(unitIndex = state.active) {
+  const u = state.units[unitIndex];
+  if (!u) return;
+  ensureBaseStats(u);
+  if (!Array.isArray(u.lorePassives)) u.lorePassives = [];
+
+  const renderList = () => {
+    const list = u.lorePassives || [];
+    return list.map((p, i) => `
+      <div class="passive-card" style="margin-bottom:8px">
+        <div class="row between"><b>${esc(p.name)}</b>
+          <div class="row" style="gap:4px">
+            <button type="button" class="secondary small-btn" data-lp-edit="${i}">Editar</button>
+            <button type="button" class="danger small-btn" data-lp-del="${i}">Excluir</button>
+          </div>
+        </div>
+        <div class="small muted">${esc(p.desc || 'Sem descrição')}</div>
+      </div>
+    `).join('') || '<p class="small muted">Nenhuma habilidade passiva cadastrada.</p>';
+  };
+
+  const openMain = () => {
+    modal(`Passivas — ${esc(u.name)}`, `
+      <div class="formstack">
+        <p class="tiny muted">Somente nome e descrição. Não executam ações, não causam dano e não alteram atributos.</p>
+        <div id="lorePasList">${renderList()}</div>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">
+          <button type="button" id="lorePasAdd">+ Nova passiva</button>
+          <button type="button" class="secondary" id="lorePasClose">Fechar</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('lorePasClose').onclick = close;
+    document.getElementById('lorePasAdd').onclick = () => openForm(null);
+    document.querySelectorAll('[data-lp-edit]').forEach(b => b.onclick = () => openForm(+b.dataset.lpEdit));
+    document.querySelectorAll('[data-lp-del]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.lpDel;
+      const p = u.lorePassives[i];
+      if (!p || !confirm('Excluir passiva "' + p.name + '"?')) return;
+      pushUndoSnapshot && pushUndoSnapshot('Excluir passiva descritiva');
+      u.lorePassives.splice(i, 1);
+      save();
+      openMain();
+      try { render(); } catch (e) {}
+    });
+  };
+
+  const openForm = (idx) => {
+    const isNew = idx === null || idx === undefined;
+    const p = isNew ? { name: '', desc: '' } : (u.lorePassives[idx] || { name: '', desc: '' });
+    modal(isNew ? 'Nova passiva' : 'Editar passiva', `
+      <div class="formstack">
+        <label>Nome da habilidade<input id="lpName" maxlength="80" value="${esc(p.name || '')}" placeholder="Ex.: Idiomas antigos"></label>
+        <label>Descrição<textarea id="lpDesc" rows="4" maxlength="500" placeholder="Descrição sem efeito mecânico">${esc(p.desc || '')}</textarea></label>
+        <div class="row" style="margin-top:10px">
+          <button type="button" id="lpSave">Salvar</button>
+          <button type="button" class="secondary" id="lpCancel">Cancelar</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('lpCancel').onclick = () => openMain();
+    document.getElementById('lpSave').onclick = () => {
+      const name = (document.getElementById('lpName').value || '').trim();
+      const desc = (document.getElementById('lpDesc').value || '').trim();
+      if (!name) { alert('Informe o nome da habilidade.'); return; }
+      pushUndoSnapshot && pushUndoSnapshot('Salvar passiva descritiva');
+      const entry = { id: (p.id || ('lp-' + Date.now())), name: name.slice(0, 80), desc: desc.slice(0, 500) };
+      if (isNew) u.lorePassives.push(entry);
+      else u.lorePassives[idx] = entry;
+      save();
+      openMain();
+      try { render(); } catch (e) {}
+    };
+  };
+
+  openMain();
+}
+
 function openPassivesManager(unitIndex = state.active) {
   const u = state.units[unitIndex];
   if (!u) return;
@@ -5586,6 +5742,7 @@ function renderCharLib() {
         <button class="small-btn" data-charlib-add="${esc(c.id)}">+ Batalha</button>
         <button class="secondary small-btn" data-charlib-edit="${esc(c.id)}">Editar</button>
         <button class="secondary small-btn" data-charlib-inv="${esc(c.id)}">Inventário</button>
+        <button class="secondary small-btn" data-charlib-lore="${esc(c.id)}">Passivas</button>
         <button class="danger small-btn" data-charlib-del="${esc(c.id)}">Excluir</button>
       </div>
     </div>
@@ -5595,6 +5752,7 @@ function renderCharLib() {
   grid.querySelectorAll('[data-charlib-add]').forEach(b => b.onclick = () => addCharFromLib(b.dataset.charlibAdd));
   grid.querySelectorAll('[data-charlib-inv]').forEach(b => b.onclick = () => openStoredInventory('char', b.dataset.charlibInv));
   grid.querySelectorAll('[data-charlib-edit]').forEach(b => b.onclick = () => openCharLibEditor(b.dataset.charlibEdit));
+  grid.querySelectorAll('[data-charlib-lore]').forEach(b => b.onclick = () => openCharLibLorePassives(b.dataset.charlibLore));
   grid.querySelectorAll('[data-charlib-del]').forEach(b => b.onclick = () => {
     const id = b.dataset.charlibDel;
     const c = charLib.find(x => x.id === id);
@@ -5624,7 +5782,7 @@ function wireLorePassiveList(root) {
 }
 function passiveEditorRow(p) {
   return `<div class="passive-row" data-pid="${esc(p.id || '')}">
-    <div class="row between"><b>Habilidade passiva</b><button type="button" class="danger small-btn" onclick="this.closest('.passive-row').remove()">Remover</button></div>
+    <div class="row between"><b>Habilidade ativa</b><button type="button" class="danger small-btn" onclick="this.closest('.passive-row').remove()">Remover</button></div>
     <label style="margin-top:6px">Nome<input data-p="name" maxlength="60" value="${esc(p.name || '')}" placeholder="Ex.: Resistência Glacial"></label>
     <label style="margin-top:6px">Descrição<textarea data-p="desc" maxlength="400">${esc(p.desc || '')}</textarea></label>
     <label style="margin-top:6px">Máximo de utilizações<input data-p="max" type="number" min="1" step="1" value="${Math.max(1, Number(p.max) || 1)}"></label>
@@ -5691,11 +5849,19 @@ function buildCharSheetHtml(c, opts) {
 
   const passiveBlocks = passives.map((p, i) => {
     return `<div class="char-sheet-block">
-      <div class="row between"><b>✦ ${esc(p.name || ('Passiva ' + (i+1)))}</b><span class="tag">${p.used||0}/${p.max||1} usos</span></div>
+      <div class="row between"><b>✦ ${esc(p.name || ('Ativa ' + (i+1)))}</b><span class="tag">${p.used||0}/${p.max||1} usos</span></div>
       ${p.desc ? `<p class="small muted" style="margin:4px 0">${esc(p.desc)}</p>` : ''}
       <div class="tiny">Máximo de usos: ${p.max||1}${p.canAttr ? ' · Pode modificar atributos' : ''}</div>
     </div>`;
-  }).join('') || '<p class="small muted">Nenhuma habilidade passiva.</p>';
+  }).join('') || '<p class="small muted">Nenhuma habilidade ativa.</p>';
+
+  const loreList = Array.isArray(c.lorePassives) ? c.lorePassives : [];
+  const lorePassiveBlocks = loreList.map((p, i) => {
+    return `<div class="char-sheet-block">
+      <div class="row between"><b>${esc(p.name || ('Passiva ' + (i+1)))}</b></div>
+      ${p.desc ? `<p class="small muted" style="margin:4px 0">${esc(p.desc)}</p>` : '<p class="small muted">Sem descrição.</p>'}
+    </div>`;
+  }).join('') || '<p class="small muted">Nenhuma habilidade passiva cadastrada.</p>';
 
   const itemBlocks = inv.map(it => {
     const bonus = it.bonus || {};
@@ -5789,8 +5955,15 @@ function buildCharSheetHtml(c, opts) {
     </section>
 
     <section class="char-sheet-section">
-      <h3>Habilidades passivas (${passives.length})</h3>
+      <h3>Habilidades ativas (${passives.length})</h3>
+      <p class="tiny muted">Podem ser usadas em combate (com limite de utilizações).</p>
       ${passiveBlocks}
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Habilidades passivas (${(Array.isArray(c.lorePassives)?c.lorePassives:[]).length})</h3>
+      <p class="tiny muted">Somente descritivas — não executam ações.</p>
+      ${lorePassiveBlocks}
     </section>
 
     <section class="char-sheet-section">
