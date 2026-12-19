@@ -1,4 +1,4 @@
-const CACHE = 'm7-combat-v37-identity-rewards';
+const CACHE = 'm7-cronicas-eter-v38';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

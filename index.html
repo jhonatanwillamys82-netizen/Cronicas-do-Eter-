@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
-<meta name="description" content="Simulador de combate do RPG Mundo dos 7">
+<meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Mundo dos 7 — Simulador</title>
+<title>Crônicas do Éter — Simulador</title>
 <style>
 :root,
 :root[data-theme="default"],
@@ -1227,6 +1227,93 @@ body.a11y-large button { min-height: 44px; }
   --shadow: 0 8px 24px rgba(0,15,12,.5); --modal-backdrop: rgba(2,12,10,.82);
 }
 
+
+/* ===== ATUALIZAÇÃO 38 — Temas vermelhos ===== */
+:root[data-theme="vermelho-escuro"],
+[data-pcolor="vermelho-escuro"], [data-bcolor="vermelho-escuro"] {
+  color-scheme: dark;
+  --bg: #120808; --bg-grad: radial-gradient(ellipse at top, #3a1010 0, #120808 55%);
+  --header-bg: #1a0c0ce8; --panel: #241010; --panel-grad: linear-gradient(145deg,#3a1818,#1a0c0c);
+  --panel2: #3a1c1c; --unit-bg: #1a0c0c; --input-bg: #0e0606; --line: #7a3030;
+  --gold: #fca5a5; --gold-shadow: #fca5a544; --btn-bg: #7f1d1d; --btn-border: #ef4444; --btn-text: #fef2f2;
+  --danger-bg: #450a0a; --danger-border: #f87171; --danger-text: #fee2e2;
+  --notice-bg: #2a1212; --notice-border: #b91c1c; --notice-text: #fecaca;
+  --text: #fef2f2; --muted: #f5a5a5; --bar-bg: #3f1515; --green: #6ee7b7; --red: #f87171; --blue: #fca5a5;
+  --shadow: 0 8px 24px rgba(20,0,0,.55); --modal-backdrop: rgba(10,0,0,.85);
+}
+:root[data-theme="vermelho-vivo"],
+[data-pcolor="vermelho-vivo"], [data-bcolor="vermelho-vivo"] {
+  color-scheme: dark;
+  --bg: #1a0505; --bg-grad: radial-gradient(ellipse at top, #5c1010 0, #1a0505 55%);
+  --header-bg: #220808e8; --panel: #2e0c0c; --panel-grad: linear-gradient(145deg,#4a1414,#220808);
+  --panel2: #5a1818; --unit-bg: #220808; --input-bg: #120404; --line: #dc2626;
+  --gold: #fbbf24; --gold-shadow: #fbbf2444; --btn-bg: #b91c1c; --btn-border: #f87171; --btn-text: #fff;
+  --danger-bg: #450a0a; --danger-border: #fca5a5; --danger-text: #fee2e2;
+  --notice-bg: #3a1010; --notice-border: #ef4444; --notice-text: #fecaca;
+  --text: #fff5f5; --muted: #fca5a5; --bar-bg: #7f1d1d; --green: #4ade80; --red: #f87171; --blue: #fb7185;
+  --shadow: 0 8px 24px rgba(30,0,0,.55); --modal-backdrop: rgba(15,0,0,.85);
+}
+:root[data-theme="vermelho-vinho"],
+[data-pcolor="vermelho-vinho"], [data-bcolor="vermelho-vinho"] {
+  color-scheme: dark;
+  --bg: #140a10; --bg-grad: radial-gradient(ellipse at top, #3b1528 0, #140a10 55%);
+  --header-bg: #1c1018e8; --panel: #28141e; --panel-grad: linear-gradient(145deg,#3c1e2e,#1c1018);
+  --panel2: #3c2430; --unit-bg: #1c1018; --input-bg: #10080c; --line: #7c3a52;
+  --gold: #e8b4c4; --gold-shadow: #e8b4c444; --btn-bg: #6b2040; --btn-border: #be4d7a; --btn-text: #fff0f5;
+  --danger-bg: #3f1420; --danger-border: #e11d48; --danger-text: #ffe4e6;
+  --notice-bg: #2a1520; --notice-border: #9f1239; --notice-text: #fecdd3;
+  --text: #fff0f5; --muted: #d4a0b4; --bar-bg: #4a2030; --green: #6ee7b7; --red: #fb7185; --blue: #f9a8d4;
+  --shadow: 0 8px 24px rgba(20,5,15,.55); --modal-backdrop: rgba(12,4,10,.85);
+}
+:root[data-theme="vermelho-rubi"],
+[data-pcolor="vermelho-rubi"], [data-bcolor="vermelho-rubi"] {
+  color-scheme: dark;
+  --bg: #16060c; --bg-grad: radial-gradient(ellipse at top, #4c1030 0, #16060c 55%);
+  --header-bg: #1e0a14e8; --panel: #2a101c; --panel-grad: linear-gradient(145deg,#4a1830,#1e0a14);
+  --panel2: #4a2040; --unit-bg: #1e0a14; --input-bg: #100408; --line: #9f1239;
+  --gold: #fda4af; --gold-shadow: #fda4af44; --btn-bg: #9f1239; --btn-border: #fb7185; --btn-text: #fff1f2;
+  --danger-bg: #4c0519; --danger-border: #e11d48; --danger-text: #ffe4e6;
+  --notice-bg: #2e1020; --notice-border: #be123c; --notice-text: #fecdd3;
+  --text: #fff1f2; --muted: #fda4af; --bar-bg: #4c1030; --green: #6ee7b7; --red: #fb7185; --blue: #fb7185;
+  --shadow: 0 8px 24px rgba(25,0,15,.55); --modal-backdrop: rgba(12,0,8,.85);
+}
+:root[data-theme="vermelho-escarlate"],
+[data-pcolor="vermelho-escarlate"], [data-bcolor="vermelho-escarlate"] {
+  color-scheme: dark;
+  --bg: #1a0800; --bg-grad: radial-gradient(ellipse at top, #5c1808 0, #1a0800 55%);
+  --header-bg: #220c04e8; --panel: #2e1408; --panel-grad: linear-gradient(145deg,#4a2210,#220c04);
+  --panel2: #5a2810; --unit-bg: #220c04; --input-bg: #120600; --line: #c2410c;
+  --gold: #fdba74; --gold-shadow: #fdba7444; --btn-bg: #9a3412; --btn-border: #f97316; --btn-text: #fff7ed;
+  --danger-bg: #450a0a; --danger-border: #ef4444; --danger-text: #fee2e2;
+  --notice-bg: #2e1408; --notice-border: #ea580c; --notice-text: #ffedd5;
+  --text: #fff7ed; --muted: #fdba74; --bar-bg: #7c2d12; --green: #4ade80; --red: #f87171; --blue: #fb923c;
+  --shadow: 0 8px 24px rgba(25,8,0,.55); --modal-backdrop: rgba(15,5,0,.85);
+}
+:root[data-theme="vermelho-carmesim"],
+[data-pcolor="vermelho-carmesim"], [data-bcolor="vermelho-carmesim"] {
+  color-scheme: dark;
+  --bg: #12040c; --bg-grad: radial-gradient(ellipse at top, #4a0c28 0, #12040c 55%);
+  --header-bg: #1a0812e8; --panel: #280c1c; --panel-grad: linear-gradient(145deg,#401028,#1a0812);
+  --panel2: #501030; --unit-bg: #1a0812; --input-bg: #0c0408; --line: #be185d;
+  --gold: #f9a8d4; --gold-shadow: #f9a8d444; --btn-bg: #9d174d; --btn-border: #ec4899; --btn-text: #fdf2f8;
+  --danger-bg: #500724; --danger-border: #f43f5e; --danger-text: #ffe4e6;
+  --notice-bg: #2a0c1c; --notice-border: #db2777; --notice-text: #fbcfe8;
+  --text: #fdf2f8; --muted: #f9a8d4; --bar-bg: #500724; --green: #6ee7b7; --red: #fb7185; --blue: #f472b6;
+  --shadow: 0 8px 24px rgba(20,0,12,.55); --modal-backdrop: rgba(10,0,8,.85);
+}
+:root[data-theme="vermelho-neon"],
+[data-pcolor="vermelho-neon"], [data-bcolor="vermelho-neon"] {
+  color-scheme: dark;
+  --bg: #0a0004; --bg-grad: radial-gradient(ellipse at top, #3b0020 0, #0a0004 55%);
+  --header-bg: #120008e8; --panel: #1a0010; --panel-grad: linear-gradient(145deg,#300020,#120008);
+  --panel2: #400028; --unit-bg: #120008; --input-bg: #080004; --line: #ff0080;
+  --gold: #ff4da6; --gold-shadow: #ff4da644; --btn-bg: #cc0066; --btn-border: #ff3399; --btn-text: #fff0f8;
+  --danger-bg: #4a0020; --danger-border: #ff0066; --danger-text: #ffe0f0;
+  --notice-bg: #220012; --notice-border: #ff0080; --notice-text: #ffb3d9;
+  --text: #fff0f8; --muted: #ff80bf; --bar-bg: #660033; --green: #39ff14; --red: #ff0040; --blue: #ff00aa;
+  --shadow: 0 8px 24px rgba(30,0,20,.6); --modal-backdrop: rgba(5,0,5,.9);
+}
+
 </style>
 </head>
 <body>
@@ -1255,7 +1342,7 @@ body.a11y-large button { min-height: 44px; }
   <div class="header-wrap header-collapsible" id="headerMainBlock">
     <div class="header-title">
       <div class="kicker">SISTEMA DE COMBATE</div>
-      <div class="brand">MUNDO DOS 7</div>
+      <div class="brand">CRÔNICAS DO ÉTER</div>
       <div class="subtitle">SIMULADOR DE BATALHA</div>
     </div>
     <div class="theme-bar" style="flex-wrap:wrap;gap:8px;align-items:center">
@@ -1293,6 +1380,13 @@ body.a11y-large button { min-height: 44px; }
         <option value="azul-gelo">Azul-gelo</option>
         <option value="azul-royal">Azul-royal</option>
         <option value="azul-turquesa">Azul-turquesa</option>
+        <option value="vermelho-escuro">Vermelho escuro</option>
+        <option value="vermelho-vivo">Vermelho vivo</option>
+        <option value="vermelho-vinho">Vermelho vinho</option>
+        <option value="vermelho-rubi">Vermelho rubi</option>
+        <option value="vermelho-escarlate">Vermelho escarlate</option>
+        <option value="vermelho-carmesim">Vermelho carmesim</option>
+        <option value="vermelho-neon">Vermelho neon</option>
       </select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
@@ -1575,10 +1669,13 @@ const THEME_COLORS = {
   'verde-dourado': '#0a1408', 'azul-roxo-preto': '#06050c',
   'azul-marinho-profundo': '#050b16', 'azul-celeste': '#0a1624', 'azul-claro': '#e8f4fc',
   'azul-escuro': '#030712', 'azul-eletrico': '#050816', 'azul-gelo': '#0b141c',
-  'azul-royal': '#0a0e28', 'azul-turquesa': '#061816'
+  'azul-royal': '#0a0e28', 'azul-turquesa': '#061816',
+  'vermelho-escuro': '#120808', 'vermelho-vivo': '#1a0505', 'vermelho-vinho': '#140a10',
+  'vermelho-rubi': '#16060c', 'vermelho-escarlate': '#1a0800', 'vermelho-carmesim': '#12040c',
+  'vermelho-neon': '#0a0004'
 };
 
-const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa'];
+const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon'];
 
 // ==========================================
 // ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
@@ -2013,6 +2110,12 @@ function snapshotUnitForStorage(u) {
     className: u.className || '',
     subClass: u.subClass || '',
     identityMods: normalizeIdentityMods(u.identityMods),
+    basicAttack: u.basicAttack && typeof u.basicAttack === 'object' ? {
+      name: String(u.basicAttack.name || 'Ataque básico').slice(0, 60),
+      power: Math.max(0, Math.floor(Number(u.basicAttack.power) || 0)),
+      useStr: !!u.basicAttack.useStr,
+      useMagic: !!u.basicAttack.useMagic
+    } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
     level: u.level || 1,
     xp: Math.max(0, Number(u.xp)||0), xpNext: Math.max(1, Number(u.xpNext)||100), coins: Math.max(0, Number(u.coins)||0),
     points: Math.max(0, Number(u.points)||0),
@@ -2063,6 +2166,12 @@ function unitFromStoredRecord(rec, opts) {
     className: snap.className || (snap.isBoss ? 'Chefe' : ''),
     subClass: snap.subClass || '',
     identityMods: normalizeIdentityMods(snap.identityMods),
+    basicAttack: snap.basicAttack && typeof snap.basicAttack === 'object' ? {
+      name: String(snap.basicAttack.name || 'Ataque básico').slice(0, 60),
+      power: Math.max(0, Math.floor(Number(snap.basicAttack.power) || 0)),
+      useStr: !!snap.basicAttack.useStr,
+      useMagic: !!snap.basicAttack.useMagic
+    } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
     level: snap.level || 1,
     xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
     points: Math.max(0, Number(snap.points)||0),
@@ -2279,6 +2388,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
 function clamp(u) {
   u.hp = Math.max(0, Math.min(u.maxHp, u.hp));
   u.mana = Math.max(0, Math.min(u.maxMana, u.mana));
+
+  // Atualização 38: se o inimigo voltar a ter HP > 0, pode conceder recompensas de novo
+  if (u && u.kind === 'Monstro' && Number(u.hp) > 0 && u.rewardsGranted) {
+    u.rewardsGranted = false;
+  }
 }
 
 function skillAttrBadge(s) {
@@ -2459,12 +2573,13 @@ function effectiveStats(u) {
     // 1) Modificadores de Raça → Sub-raça → Classe → Sub-classe (ordem fixa)
     const idm = normalizeIdentityMods(u.identityMods);
     ['race','subRace','class','subClass'].forEach(k => {
-      const m = idm[k];
-      if (!m || !m.stat) return;
-      out[m.stat] = applyAttrOperation(out[m.stat], m.op, m.value);
-      if (!Number.isFinite(out[m.stat])) out[m.stat] = 0;
-      // atributos de combate usam inteiros
-      out[m.stat] = Math.trunc(out[m.stat]);
+      const list = Array.isArray(idm[k]) ? idm[k] : (idm[k] ? [idm[k]] : []);
+      list.forEach(m => {
+        if (!m || !m.stat) return;
+        out[m.stat] = applyAttrOperation(out[m.stat], m.op, m.value);
+        if (!Number.isFinite(out[m.stat])) out[m.stat] = 0;
+        out[m.stat] = Math.trunc(out[m.stat]);
+      });
     });
     // 2) Equipamentos (bônus aditivos)
     (u.equipment ? Object.values(u.equipment) : []).forEach(id => {
@@ -2930,35 +3045,114 @@ $('#modal').onclick = e => {
 // ==========================================
 // 5. EDIÇÃO DE PERSONAGENS E PRESERVAÇÃO DE RECARGAS/ESTADOS
 // ==========================================
-function identityModRow(key, label, mod) {
+function normalizeOneIdentityMod(m) {
+  if (!m || typeof m !== 'object') return null;
+  const stat = ['str','magic','def'].includes(m.stat) ? m.stat : null;
+  if (!stat) return null;
+  let op = ['add','sub','mul','div'].includes(m.op) ? m.op : 'add';
+  let value = Number(m.value);
+  if (!Number.isFinite(value)) value = 0;
+  if (op === 'div' && value === 0) value = 1;
+  return { stat, op, value, enabled: true };
+}
+function normalizeIdentityMods(src) {
+  const empty = { race: [], subRace: [], class: [], subClass: [] };
+  if (!src || typeof src !== 'object') return empty;
+  const out = { race: [], subRace: [], class: [], subClass: [] };
+  ['race','subRace','class','subClass'].forEach(k => {
+    const raw = src[k];
+    if (Array.isArray(raw)) {
+      out[k] = raw.map(normalizeOneIdentityMod).filter(Boolean);
+    } else if (raw && typeof raw === 'object') {
+      // compat: formato antigo (um único modificador)
+      const one = normalizeOneIdentityMod(raw);
+      out[k] = one ? [one] : [];
+    } else {
+      out[k] = [];
+    }
+  });
+  return out;
+}
+function identityModItemHtml(key, idx, mod) {
   mod = mod && typeof mod === 'object' ? mod : {};
-  const stat = mod.stat || '';
+  const stat = mod.stat || 'str';
   const op = mod.op || 'add';
   const val = mod.value != null ? mod.value : 0;
-  const enabled = !!(stat && (mod.enabled !== false) && (Number(mod.value) !== 0 || mod.enabled === true || stat));
-  return `<div class="identity-mod" data-idmod="${key}" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:6px">
-    <div class="tiny" style="margin-bottom:4px"><b>Modificador — ${label}</b></div>
+  return `<div class="identity-mod-item" data-idmod-key="${key}" data-idmod-idx="${idx}" style="border:1px solid var(--line);border-radius:8px;padding:6px;margin:4px 0">
     <div class="grid3">
       <label>Atributo
-        <select name="${key}ModStat">
-          <option value="" ${!stat?'selected':''}>Nenhum</option>
+        <select class="idm-stat">
           <option value="str" ${stat==='str'?'selected':''}>Força</option>
           <option value="magic" ${stat==='magic'?'selected':''}>Magia</option>
           <option value="def" ${stat==='def'?'selected':''}>Defesa</option>
         </select>
       </label>
       <label>Operação
-        <select name="${key}ModOp">
+        <select class="idm-op">
           <option value="add" ${op==='add'?'selected':''}>Adicionar (+)</option>
           <option value="sub" ${op==='sub'?'selected':''}>Subtrair (−)</option>
           <option value="mul" ${op==='mul'?'selected':''}>Multiplicar (×)</option>
           <option value="div" ${op==='div'?'selected':''}>Dividir (÷)</option>
         </select>
       </label>
-      <label>Valor<input name="${key}ModVal" type="number" step="any" value="${val}"></label>
+      <label>Valor<input class="idm-val" type="number" step="any" value="${val}"></label>
     </div>
+    <button type="button" class="danger small-btn idm-remove" style="margin-top:4px">Remover</button>
   </div>`;
 }
+function identityModSection(key, label, list) {
+  list = Array.isArray(list) ? list : [];
+  return `<div class="identity-mod-section" data-idmod-section="${key}" style="margin-top:8px">
+    <div class="row between" style="align-items:center">
+      <div class="tiny"><b>Modificadores — ${label}</b> <span class="muted">(opcional, vários permitidos)</span></div>
+      <button type="button" class="secondary small-btn idm-add" data-idm-add="${key}">+ Modificador</button>
+    </div>
+    <div class="idm-list">${list.map((m,i) => identityModItemHtml(key, i, m)).join('') || '<p class="tiny muted idm-empty">Nenhum modificador</p>'}</div>
+  </div>`;
+}
+function wireIdentityModSections(root) {
+  if (!root) return;
+  root.querySelectorAll('.idm-add').forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.getAttribute('data-idm-add');
+      const sec = root.querySelector('[data-idmod-section="'+key+'"]');
+      if (!sec) return;
+      const list = sec.querySelector('.idm-list');
+      const empty = list.querySelector('.idm-empty');
+      if (empty) empty.remove();
+      list.insertAdjacentHTML('beforeend', identityModItemHtml(key, list.children.length, { stat: 'str', op: 'add', value: 0 }));
+      wireIdentityModSections(root);
+    };
+  });
+  root.querySelectorAll('.idm-remove').forEach(btn => {
+    btn.onclick = () => {
+      const item = btn.closest('.identity-mod-item');
+      const list = item && item.parentElement;
+      if (item) item.remove();
+      if (list && !list.querySelector('.identity-mod-item')) {
+        list.innerHTML = '<p class="tiny muted idm-empty">Nenhum modificador</p>';
+      }
+    };
+  });
+}
+function readIdentityModsFromDom(root) {
+  const out = { race: [], subRace: [], class: [], subClass: [] };
+  if (!root) return out;
+  ['race','subRace','class','subClass'].forEach(key => {
+    const sec = root.querySelector('[data-idmod-section="'+key+'"]');
+    if (!sec) return;
+    sec.querySelectorAll('.identity-mod-item').forEach(item => {
+      const stat = item.querySelector('.idm-stat')?.value;
+      const op = item.querySelector('.idm-op')?.value || 'add';
+      let value = Number(item.querySelector('.idm-val')?.value);
+      if (!Number.isFinite(value)) value = 0;
+      const one = normalizeOneIdentityMod({ stat, op, value });
+      if (one) out[key].push(one);
+    });
+  });
+  return out;
+}
+// compat legado
 function readIdentityMod(d, key) {
   const stat = String(d[key + 'ModStat'] || '').trim();
   if (!stat || !['str','magic','def'].includes(stat)) return null;
@@ -2966,25 +3160,13 @@ function readIdentityMod(d, key) {
   if (!['add','sub','mul','div'].includes(op)) op = 'add';
   let value = Number(d[key + 'ModVal']);
   if (!Number.isFinite(value)) value = 0;
-  if (op === 'div' && value === 0) value = 1; // evita divisão por zero
+  if (op === 'div' && value === 0) value = 1;
   return { stat, op, value, enabled: true };
 }
-function normalizeIdentityMods(src) {
-  const empty = { race: null, subRace: null, class: null, subClass: null };
-  if (!src || typeof src !== 'object') return empty;
-  const out = { ...empty };
-  ['race','subRace','class','subClass'].forEach(k => {
-    const m = src[k];
-    if (!m || typeof m !== 'object') return;
-    const stat = ['str','magic','def'].includes(m.stat) ? m.stat : null;
-    if (!stat) return;
-    let op = ['add','sub','mul','div'].includes(m.op) ? m.op : 'add';
-    let value = Number(m.value);
-    if (!Number.isFinite(value)) value = 0;
-    if (op === 'div' && value === 0) value = 1;
-    out[k] = { stat, op, value, enabled: true };
-  });
-  return out;
+function identityModRow(key, label, mod) {
+  // legado: um único mod → seção com lista
+  const list = Array.isArray(mod) ? mod : (mod ? [mod] : []);
+  return identityModSection(key, label, list);
 }
 
 function openUnit(index = null, opts = {}) {
@@ -3009,7 +3191,8 @@ function openUnit(index = null, opts = {}) {
         def: 0,
         effects: [],
         skills: [],
-        identityMods: { race: null, subRace: null, class: null, subClass: null },
+        identityMods: { race: [], subRace: [], class: [], subClass: [] },
+        basicAttack: { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
         baseStats: { maxHp: 60, maxMana: forceKind === 'Monstro' ? 50 : 100, str: 0, magic: 0, def: 0 }
       }
     : state.units[index];
@@ -3055,6 +3238,20 @@ function openUnit(index = null, opts = {}) {
       ${identityModRow('class', 'Classe', idMods.class)}
       ${identityModRow('subClass', 'Sub-classe', idMods.subClass)}
       <p class="tiny muted">Os atributos abaixo são a <b>base</b>. Os modificadores de raça/classe são aplicados em cima dela (sem duplicar ao salvar).</p>
+      <div class="identity-mod-section" style="margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:10px">
+        <div class="tiny" style="margin-bottom:6px"><b>Ataque Básico</b> (salvo na ficha)</div>
+        <label>Nome do ataque<input name="basicName" value="${esc((u.basicAttack&&u.basicAttack.name)||'Ataque básico')}"></label>
+        <div class="grid2">
+          <label>Poder<input name="basicPower" type="number" min="0" step="1" value="${Math.max(0, Number((u.basicAttack&&u.basicAttack.power)!=null?u.basicAttack.power:5)||0)}"></label>
+          <label>Atributo
+            <select name="basicAttr">
+              <option value="str" ${!(u.basicAttack&&u.basicAttack.useMagic)||(u.basicAttack&&u.basicAttack.useStr)?'selected':''}>Força</option>
+              <option value="magic" ${(u.basicAttack&&u.basicAttack.useMagic&&!u.basicAttack.useStr)?'selected':''}>Magia</option>
+              <option value="both" ${(u.basicAttack&&u.basicAttack.useStr&&u.basicAttack.useMagic)?'selected':''}>Força + Magia</option>
+            </select>
+          </label>
+        </div>
+      </div>
       ${imagePickerHtml('unit', u.image || '')}
       <div class="grid2">
         <label>HP atual<input name="hp" type="number" min="0" value="${u.hp}"></label>
@@ -3128,6 +3325,7 @@ function openUnit(index = null, opts = {}) {
     );
   };
 
+  try { wireIdentityModSections(document.getElementById('unitForm')); } catch (e) {}
   const kindSel = document.getElementById('unitKindSelect');
   if (kindSel) {
     const syncKindFields = () => {
@@ -3209,11 +3407,12 @@ function openUnit(index = null, opts = {}) {
       subRace: (d.subRace || '').trim(),
       className: d.className.trim(),
       subClass: (d.subClass || '').trim(),
-      identityMods: {
-        race: readIdentityMod(d, 'race'),
-        subRace: readIdentityMod(d, 'subRace'),
-        class: readIdentityMod(d, 'class'),
-        subClass: readIdentityMod(d, 'subClass')
+      identityMods: readIdentityModsFromDom(document.getElementById('unitForm') || e.target),
+      basicAttack: {
+        name: (d.basicName || 'Ataque básico').trim() || 'Ataque básico',
+        power: Math.max(0, Math.floor(Number(d.basicPower) || 0)),
+        useStr: (d.basicAttr === 'str' || d.basicAttr === 'both'),
+        useMagic: (d.basicAttr === 'magic' || d.basicAttr === 'both')
       },
       hp: +d.hp || 0,
       maxHp: newMaxHp,
@@ -3480,6 +3679,7 @@ function startAttack(isSkill) {
     ).join('');
   }
 
+  const _ba = actor.basicAttack || { name: 'Ataque básico', power: 5, useStr: true, useMagic: false };
   modal(isSkill ? 'Usar habilidade' : 'Ataque básico', `
     <div class="formstack">
       <div class="tiny">Atacante: <b>${esc(actor.name)}</b>${actor.team ? ` <span class="team-badge team-${esc(String(actor.team))}">Eq. ${esc(String(actor.team))}</span>` : ''} (Força: ${effectiveStats(actor).str} | Magia: ${effectiveStats(actor).magic} | Mana: ${actor.mana})</div>
@@ -3495,7 +3695,12 @@ function startAttack(isSkill) {
         </div>
       ` : `
         <div class="grid2">
-          <label>Nome da ação<input id="actName" value="Ataque básico"></label>
+          <label>Nome da ação<input id="actName" value="${esc((actor.basicAttack&&actor.basicAttack.name)||'Ataque básico')}"></label>
+          <label>Poder<input id="actPower" type="number" min="0" value="${Math.max(0, Number((actor.basicAttack&&actor.basicAttack.power)!=null?actor.basicAttack.power:5)||0)}"></label>
+          <div class="grid2">
+            <label class="check-label"><input type="checkbox" id="basicUseStr" ${!(actor.basicAttack)||actor.basicAttack.useStr?'checked':''}> Usar Força</label>
+            <label class="check-label"><input type="checkbox" id="basicUseMagic" ${actor.basicAttack&&actor.basicAttack.useMagic?'checked':''}> Usar Magia</label>
+          </div>
           <label>Potência base<input id="power" type="number" value="3"></label>
         </div>
         <div>
@@ -3571,6 +3776,17 @@ function startAttack(isSkill) {
       alert('Esta habilidade ainda está em recarga.');
       return;
     }
+    if (!isSkill && actor.basicAttack) {
+      const ba = actor.basicAttack;
+      const nameEl = document.getElementById('actName');
+      if (nameEl && ba.name) nameEl.value = ba.name;
+      const powEl = document.getElementById('actPower') || document.getElementById('basicPower');
+      if (powEl && ba.power != null) powEl.value = ba.power;
+      const us = document.getElementById('basicUseStr') || document.getElementById('useStrPick');
+      const um = document.getElementById('basicUseMagic') || document.getElementById('useMagicPick');
+      if (us) us.checked = !!ba.useStr;
+      if (um) um.checked = !!ba.useMagic;
+    }
     try { playSfx(isSkill ? ((sk && sk.useMagic && !sk.useStr) ? 'skill_magic' : (sk && sk.useStr && !sk.useMagic) ? 'skill_physical' : 'skill') : 'attack'); } catch (e) {}
 
     let data;
@@ -3604,6 +3820,7 @@ function startAttack(isSkill) {
     } else {
       data = {
         name: $('#actName').value.trim() || 'Ataque básico',
+        // poder/attrs: prefer campos do ataque básico personalizado
         power: Number($('#power').value) || 0,
         cost: 0,
         cooldown: 0,
@@ -3900,6 +4117,7 @@ function chooseOutcomeAoE(actor, data, skill) {
 }
 
 function grantEnemyRewardsIfDefeated(enemy) {
+  // Se estava vivo, garante que o flag pode ser usado nesta derrota
   // Recompensas no momento da derrota: valores ATUAIS do inimigo + HP atual dos personagens
   if (!enemy || enemy.kind !== 'Monstro') return;
   if (Number(enemy.hp) > 0) return;
@@ -3945,25 +4163,34 @@ function grantEnemyRewardsIfDefeated(enemy) {
   try { addLog(msg); } catch (e) {}
 }
 
-function skillEffectiveDefense(target, data) {
+function skillEffectiveDefense(target, data, actor) {
   try {
     if (!target) return 0;
     const defense = Math.max(0, Number(effectiveStats(target).def) || 0);
     let ignore = 0, ignoreAll = false;
+    // 1) Habilidade / ação
     if (data && data.ignoreDefense) {
       if (data.ignoreDefenseMode === 'fixed') ignore += Math.max(0, Math.floor(Number(data.ignoreDefenseValue)||0));
       else ignoreAll = true;
     }
-    (Object.values(target.equipment||{})).forEach(id => {
-      const item=(target.inventory||[]).find(x=>x.id===id);
-      if (!item || !item.ignoreDefOn) return;
-      if (item.ignoreDefMode === 'all') ignoreAll = true;
-      else ignore += Math.max(0,Math.floor(Number(item.ignoreDefValue)||0));
-    });
-    return ignoreAll ? 0 : Math.max(0, defense - Math.min(defense,ignore));
+    // 2) Equipamentos do ATACANTE (armas, acessórios, armadura)
+    const source = actor || null;
+    if (source) {
+      const seen = new Set();
+      (Object.values(source.equipment || {})).forEach(id => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        const item = (source.inventory || []).find(x => x.id === id);
+        if (!item || !item.ignoreDefOn) return;
+        if (item.ignoreDefMode === 'all') ignoreAll = true;
+        else ignore += Math.max(0, Math.floor(Number(item.ignoreDefValue) || 0));
+      });
+    }
+    if (ignoreAll) return 0;
+    return Math.max(0, defense - Math.min(defense, ignore));
   } catch (e) {
     console.warn('skillEffectiveDefense', e);
-    return 0;
+    return Math.max(0, Number(effectiveStats(target).def) || 0);
   }
 }
 
@@ -4002,7 +4229,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill) {
   const targets = [...new Set(hitIdx)].filter(i => state.units[i]);
   targets.forEach(idx => {
     const target = state.units[idx];
-    const usedDefense = skillEffectiveDefense(target, data);
+    const usedDefense = skillEffectiveDefense(target, data, actor);
     let amount = Math.max(0, raw - usedDefense);
     if (result === 'critical') amount = amount * 2;
     amount = Math.max(0, Math.floor(amount));
@@ -4066,7 +4293,7 @@ function chooseOutcome(actor, target, targetIndex, data, skill) {
       <div class="notice">
         <b>${esc(actor.name)}</b> → <b>${esc(target.name)}</b> (${esc(data.name)})<br>
         Potência base: <b>${data.power}</b>${data.useStr ? ` + Força (${strBonus})` : ''}${data.useMagic ? ` + Magia (${magBonus})` : ''} = <b>${totalBeforeDef}</b> antes da Defesa.<br>
-        Defesa do alvo: <b>${effectiveStats(target).def}</b>${data.ignoreDefense ? (data.ignoreDefenseMode === 'fixed' ? ` · ignorando <b>${Math.max(0, Math.floor(Number(data.ignoreDefenseValue) || 0))}</b> → considerada <b>${skillEffectiveDefense(target, data)}</b>` : ' · <b>ignorando toda a Defesa</b> (considerada 0)') : ` · considerada <b>${skillEffectiveDefense(target, data)}</b>`}.<br>
+        Defesa do alvo: <b>${effectiveStats(target).def}</b>${data.ignoreDefense ? (data.ignoreDefenseMode === 'fixed' ? ` · ignorando <b>${Math.max(0, Math.floor(Number(data.ignoreDefenseValue) || 0))}</b> → considerada <b>${skillEffectiveDefense(target, data, actor)}</b>` : ' · <b>ignorando toda a Defesa</b> (considerada 0)') : ` · considerada <b>${skillEffectiveDefense(target, data, actor)}</b>`}.<br>
         Custo: <b>${data.cost} Mana</b> (descontado mesmo em falha ou erro crítico).${hasSkillEffect(data) ? `<br>Efeito ao acertar: <b>${esc(data.effectName)}</b> (${Math.max(1, Number(data.effectTurns) || 1)} turno(s)). Não é aplicado em falha nem em erro crítico; no acerto crítico é aplicado uma única vez.` : ''}
       </div>
       <button id="normal">1. Acerto normal</button>
@@ -4092,7 +4319,7 @@ function resolveAttack(result, actor, target, targetIndex, data, skill) {
   if (result === 'normal' || result === 'critical') {
     // Habilidade só de efeito (potência 0, sem atributos somados): não causa dano
     const utilityOnly = hasSkillEffect(data) && data.power <= 0 && !data.useStr && !data.useMagic;
-    const usedDefense = skillEffectiveDefense(target, data);
+    const usedDefense = skillEffectiveDefense(target, data, actor);
     const base = utilityOnly ? 0 : Math.max(1, data.power + bonus - usedDefense);
     const damage = result === 'critical' ? base * 2 : base;
     manualDamage(actor, target, targetIndex, data, result, base, strBonus, magBonus, damage, skill);
@@ -4136,7 +4363,7 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
     <div class="formstack">
       <div class="notice">
         Dano automático: <b>${base}</b> ${result === 'critical' ? `× 2 = <b>${autoDamage}</b>` : ''}.<br>
-        Cálculo: potência ${data.power} (${bonusDesc}) − Defesa considerada ${skillEffectiveDefense(target, data)} (original ${effectiveStats(target).def})${result === 'critical' ? ' e ×2' : ''}.<br>
+        Cálculo: potência ${data.power} (${bonusDesc}) − Defesa considerada ${skillEffectiveDefense(target, data, actor)} (original ${effectiveStats(target).def})${result === 'critical' ? ' e ×2' : ''}.<br>
         O HP do alvo só será alterado após confirmar abaixo.
       </div>
       <div class="grid2">
@@ -4227,7 +4454,7 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
 
   $('#useAuto').onclick = () => apply(
     autoDamage,
-    `Cálculo automático: potência ${data.power} + ${bonusDesc} − Defesa considerada ${skillEffectiveDefense(target, data)} (original ${effectiveStats(target).def})${data.ignoreDefense ? (data.ignoreDefenseMode === 'fixed' ? ` · ignora ${Math.max(0, Math.floor(Number(data.ignoreDefenseValue) || 0))}` : ' · ignora toda') : ''}${result === 'critical' ? ' e ×2' : ''}.`
+    `Cálculo automático: potência ${data.power} + ${bonusDesc} − Defesa considerada ${skillEffectiveDefense(target, data, actor)} (original ${effectiveStats(target).def})${data.ignoreDefense ? (data.ignoreDefenseMode === 'fixed' ? ` · ignora ${Math.max(0, Math.floor(Number(data.ignoreDefenseValue) || 0))}` : ' · ignora toda') : ''}${result === 'critical' ? ' e ×2' : ''}.`
   );
 
   $('#manualMode').onclick = () => {
@@ -5601,7 +5828,7 @@ function exportCharSheet(source) {
       format: 'm7char',
       version: 1,
       exportedAt: new Date().toISOString(),
-      app: 'Mundo dos 7',
+      app: 'Crônicas do Éter',
       character: data
     };
     const text = JSON.stringify(payload, null, 2);
@@ -5744,7 +5971,7 @@ function importCharSheetFromFile(file) {
       const text = String(reader.result || '');
       const data = JSON.parse(text);
       if (!data || data.format !== 'm7char' || !data.character) {
-        alert('Arquivo inválido. Selecione um arquivo .m7char exportado pelo Mundo dos 7.');
+        alert('Arquivo inválido. Selecione um arquivo .m7char exportado pelo Crônicas do Éter.');
         return;
       }
       const incoming = sanitizeImportedCharacter(data.character);
@@ -5800,7 +6027,7 @@ function openCharLibEditor(id = null) {
     id: 'char-' + Date.now(),
     name: '', race: '', subRace: '', className: '', subClass: '', level: 1,
     maxHp: 60, maxMana: 100, str: 0, magic: 0, def: 0,
-    identityMods: { race: null, subRace: null, class: null, subClass: null },
+    identityMods: { race: [], subRace: [], class: [], subClass: [] },
     lastHp: 60, lastMana: 100,
     skills: [], description: ''
   } : JSON.parse(JSON.stringify(charLib.find(x => x.id === id) || {}));
@@ -5867,6 +6094,7 @@ function openCharLibEditor(id = null) {
     $('#charPassiveList').insertAdjacentHTML('beforeend', passiveEditorRow({ name: '', desc: '', max: 3 }));
   };
   $('#cancelCharLib').onclick = close;
+  try { wireIdentityModSections(document.getElementById('charLibForm')); } catch (e) {}
   const getCharImage = wireImagePicker('char', c.image || '');
 
   $('#charLibForm').onsubmit = e => {
@@ -5879,12 +6107,7 @@ function openCharLibEditor(id = null) {
       subRace: (fd.get('subRace') || '').trim(),
       className: (fd.get('className') || '').trim(),
       subClass: (fd.get('subClass') || '').trim(),
-      identityMods: {
-        race: readIdentityMod(Object.fromEntries(fd.entries()), 'race'),
-        subRace: readIdentityMod(Object.fromEntries(fd.entries()), 'subRace'),
-        class: readIdentityMod(Object.fromEntries(fd.entries()), 'class'),
-        subClass: readIdentityMod(Object.fromEntries(fd.entries()), 'subClass')
-      },
+      identityMods: readIdentityModsFromDom(document.getElementById('charLibForm') || e.target),
       level: Number(fd.get('level')) || 1,
       xp: Math.max(0, Number(fd.get('xp')) || 0),
       coins: Math.max(0, Number(fd.get('coins')) || 0),
@@ -6987,13 +7210,17 @@ function shopProductToInventoryItem(p) {
     qty: 1,
     kind: np.kind === 'consumable' ? 'consumable' : 'normal',
     slot: np.slot || '',
-    bonus: { str: Number(np.bonus.str)||0, magic: Number(np.bonus.magic)||0, def: Number(np.bonus.def)||0 },
-    hp: Math.max(0, Number(np.hp)||0),
-    mana: Math.max(0, Number(np.mana)||0),
+    bonus: {
+      str: Number((np.bonus&&np.bonus.str) != null ? np.bonus.str : (p.bonus&&p.bonus.str))||0,
+      magic: Number((np.bonus&&np.bonus.magic) != null ? np.bonus.magic : (p.bonus&&p.bonus.magic))||0,
+      def: Number((np.bonus&&np.bonus.def) != null ? np.bonus.def : (p.bonus&&p.bonus.def))||0
+    },
+    hp: Math.max(0, Number(np.hp != null ? np.hp : p.hp)||0),
+    mana: Math.max(0, Number(np.mana != null ? np.mana : p.mana)||0),
     turnFx,
-    ignoreDefOn: !!p.ignoreDefOn,
-    ignoreDefMode: p.ignoreDefMode === 'fixed' ? 'fixed' : 'all',
-    ignoreDefValue: Math.max(0, Math.floor(Number(p.ignoreDefValue)||0)),
+    ignoreDefOn: !!(np.ignoreDefOn || p.ignoreDefOn),
+    ignoreDefMode: (np.ignoreDefMode === 'fixed' || p.ignoreDefMode === 'fixed') ? 'fixed' : 'all',
+    ignoreDefValue: Math.max(0, Math.floor(Number(np.ignoreDefValue != null ? np.ignoreDefValue : p.ignoreDefValue)||0)),
     dmgOn: !!p.dmgOn,
     dmg: Math.max(0, Math.floor(Number(p.dmg)||0)),
     fromShop: np.id
@@ -7091,8 +7318,39 @@ function shopProductForm(editId) {
       </select>
     </label>
     <label>URL ou dados da imagem (opcional)<input id="spImage" value="${esc(p.image||'')}" placeholder="https://... ou deixe vazio"></label>
+    <h4 style="margin:10px 0 4px">Bônus de atributos (equipamento)</h4>
+    <div class="grid3">
+      <label>Força<input id="spBonusStr" type="number" value="${Number((p.bonus&&p.bonus.str)||0)}"></label>
+      <label>Magia<input id="spBonusMagic" type="number" value="${Number((p.bonus&&p.bonus.magic)||0)}"></label>
+      <label>Defesa<input id="spBonusDef" type="number" value="${Number((p.bonus&&p.bonus.def)||0)}"></label>
+    </div>
+    <div class="grid2">
+      <label>Cura HP (consumível)<input id="spHp" type="number" min="0" value="${Math.max(0,Number(p.hp)||0)}"></label>
+      <label>Cura Mana (consumível)<input id="spMana" type="number" min="0" value="${Math.max(0,Number(p.mana)||0)}"></label>
+    </div>
+    <label class="check-label"><input type="checkbox" id="spIgnoreDefOn" ${p.ignoreDefOn?'checked':''}> Este equipamento ignora Defesa</label>
+    <div class="grid2">
+      <label>Modo ignorar Defesa
+        <select id="spIgnoreDefMode">
+          <option value="all" ${p.ignoreDefMode!=='fixed'?'selected':''}>Ignorar toda a Defesa</option>
+          <option value="fixed" ${p.ignoreDefMode==='fixed'?'selected':''}>Ignorar valor fixo</option>
+        </select>
+      </label>
+      <label>Valor fixo<input id="spIgnoreDefValue" type="number" min="0" value="${Math.max(0,Number(p.ignoreDefValue)||0)}"></label>
+    </div>
+    <h4 style="margin:10px 0 4px">Efeitos por turno (equipado)</h4>
+    <div class="grid2">
+      <label class="check-label"><input type="checkbox" id="spFxRegenHpOn" ${(p.turnFx&&p.turnFx.regenHp&&p.turnFx.regenHp.on)?'checked':''}> Regenerar HP / turno</label>
+      <label>Valor<input id="spFxRegenHpVal" type="number" min="0" value="${Math.max(0,Number(p.turnFx&&p.turnFx.regenHp&&p.turnFx.regenHp.val)||0)}"></label>
+      <label class="check-label"><input type="checkbox" id="spFxRegenManaOn" ${(p.turnFx&&p.turnFx.regenMana&&p.turnFx.regenMana.on)?'checked':''}> Regenerar Mana / turno</label>
+      <label>Valor<input id="spFxRegenManaVal" type="number" min="0" value="${Math.max(0,Number(p.turnFx&&p.turnFx.regenMana&&p.turnFx.regenMana.val)||0)}"></label>
+      <label class="check-label"><input type="checkbox" id="spFxDrainHpOn" ${(p.turnFx&&p.turnFx.drainHp&&p.turnFx.drainHp.on)?'checked':''}> Diminuir HP / turno</label>
+      <label>Valor<input id="spFxDrainHpVal" type="number" min="0" value="${Math.max(0,Number(p.turnFx&&p.turnFx.drainHp&&p.turnFx.drainHp.val)||0)}"></label>
+      <label class="check-label"><input type="checkbox" id="spFxDrainManaOn" ${(p.turnFx&&p.turnFx.drainMana&&p.turnFx.drainMana.on)?'checked':''}> Diminuir Mana / turno</label>
+      <label>Valor<input id="spFxDrainManaVal" type="number" min="0" value="${Math.max(0,Number(p.turnFx&&p.turnFx.drainMana&&p.turnFx.drainMana.val)||0)}"></label>
+    </div>
     <label class="check-label"><input type="checkbox" id="spInRotation" ${p.inRotation!==false?'checked':''}> Pode aparecer nas renovações da loja</label>
-    <h4 style="margin:10px 0 4px">Efeitos do item</h4>
+    <h4 style="margin:10px 0 4px">Efeitos do item (extras)</h4>
     <div id="spEffectsList">${fxRows}</div>
     <button type="button" class="secondary small-btn" id="spAddFx">+ Adicionar efeito</button>
     <div class="row" style="margin-top:12px">
@@ -7134,7 +7392,29 @@ function shopProductForm(editId) {
     const idx = shopState.catalog.findIndex(x => x.id === obj.id);
     if (idx >= 0) shopState.catalog[idx] = obj;
     else shopState.catalog.push(obj);
-    saveShop();
+    // campos alinhados ao inventário
+      try {
+        const prod = shopState.catalog.find(x => x.id === (p && p.id)) || shopState.catalog[shopState.catalog.length-1];
+        if (prod) {
+          prod.bonus = {
+            str: Number(document.getElementById('spBonusStr')?.value) || 0,
+            magic: Number(document.getElementById('spBonusMagic')?.value) || 0,
+            def: Number(document.getElementById('spBonusDef')?.value) || 0
+          };
+          prod.hp = Math.max(0, Number(document.getElementById('spHp')?.value) || 0);
+          prod.mana = Math.max(0, Number(document.getElementById('spMana')?.value) || 0);
+          prod.ignoreDefOn = !!document.getElementById('spIgnoreDefOn')?.checked;
+          prod.ignoreDefMode = document.getElementById('spIgnoreDefMode')?.value === 'fixed' ? 'fixed' : 'all';
+          prod.ignoreDefValue = Math.max(0, Math.floor(Number(document.getElementById('spIgnoreDefValue')?.value) || 0));
+          prod.turnFx = {
+            regenHp: { on: !!document.getElementById('spFxRegenHpOn')?.checked, val: Math.max(0, Math.floor(Number(document.getElementById('spFxRegenHpVal')?.value)||0)) },
+            regenMana: { on: !!document.getElementById('spFxRegenManaOn')?.checked, val: Math.max(0, Math.floor(Number(document.getElementById('spFxRegenManaVal')?.value)||0)) },
+            drainHp: { on: !!document.getElementById('spFxDrainHpOn')?.checked, val: Math.max(0, Math.floor(Number(document.getElementById('spFxDrainHpVal')?.value)||0)) },
+            drainMana: { on: !!document.getElementById('spFxDrainManaOn')?.checked, val: Math.max(0, Math.floor(Number(document.getElementById('spFxDrainManaVal')?.value)||0)) }
+          };
+        }
+      } catch (err) { console.warn(err); }
+      saveShop();
     close();
     try { playSfx('confirm'); } catch (e) {}
     renderShopAvailable();
@@ -8025,7 +8305,7 @@ render();
 
 </script>
 <script>
-// Mundo dos 7 — suporte offline e atualização do aplicativo instalado.
+// Crônicas do Éter — suporte offline e atualização do aplicativo instalado.
 // O site continua funcionando normalmente quando aberto com conexão.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', () => {
