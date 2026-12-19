@@ -2142,6 +2142,7 @@ function ensureBaseStats(u) {
   EQUIP_SLOTS.forEach(([k]) => { if (!(k in u.equipment)) u.equipment[k] = null; });
   u.passives = (Array.isArray(u.passives) ? u.passives : []).map(p => normalizePassive(p));
   if (!Array.isArray(u.lorePassives)) u.lorePassives = [];
+  if (u.critFailAttr !== 'magic' && u.critFailAttr !== 'both') u.critFailAttr = 'str';
   u.lorePassives = u.lorePassives.map(p => ({
     id: p && p.id ? p.id : newId('lp'),
     name: String((p && p.name) || '').slice(0, 80),
@@ -2249,6 +2250,7 @@ function snapshotUnitForStorage(u) {
       useStr: !!u.basicAttack.useStr,
       useMagic: !!u.basicAttack.useMagic
     } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
+    critFailAttr: (u.critFailAttr === 'magic' || u.critFailAttr === 'both') ? u.critFailAttr : 'str',
     level: u.level || 1,
     xp: Math.max(0, Number(u.xp)||0), xpNext: Math.max(1, Number(u.xpNext)||100), coins: Math.max(0, Number(u.coins)||0),
     points: Math.max(0, Number(u.points)||0),
@@ -2306,6 +2308,7 @@ function unitFromStoredRecord(rec, opts) {
       useStr: !!snap.basicAttack.useStr,
       useMagic: !!snap.basicAttack.useMagic
     } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
+    critFailAttr: (snap.critFailAttr === 'magic' || snap.critFailAttr === 'both') ? snap.critFailAttr : 'str',
     level: snap.level || 1,
     xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
     points: Math.max(0, Number(snap.points)||0),
@@ -3339,6 +3342,7 @@ function openUnit(index = null, opts = {}) {
         skills: [],
         identityMods: { race: [], subRace: [], class: [], subClass: [] },
         basicAttack: { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
+        critFailAttr: 'str',
         baseStats: { maxHp: 60, maxMana: forceKind === 'Monstro' ? 50 : 100, str: 0, magic: 0, def: 0 }
       }
     : state.units[index];
@@ -3397,6 +3401,16 @@ function openUnit(index = null, opts = {}) {
             </select>
           </label>
         </div>
+
+        <label>Atributo do erro crítico
+          <select name="critFailAttr">
+            <option value="str" ${(u.critFailAttr||'str')==='str'?'selected':''}>Força</option>
+            <option value="magic" ${u.critFailAttr==='magic'?'selected':''}>Magia</option>
+            <option value="both" ${u.critFailAttr==='both'?'selected':''}>Ambos (Força + Magia)</option>
+          </select>
+        </label>
+        <div class="tiny muted">Quando alguém cometer erro crítico <b>contra este participante</b>, o dano refletido usará o atributo escolhido aqui.</div>
+
       </div>
       ${imagePickerHtml('unit', u.image || '')}
       <div class="grid2">
@@ -3560,6 +3574,7 @@ function openUnit(index = null, opts = {}) {
         useStr: (d.basicAttr === 'str' || d.basicAttr === 'both'),
         useMagic: (d.basicAttr === 'magic' || d.basicAttr === 'both')
       },
+      critFailAttr: (d.critFailAttr === 'magic' || d.critFailAttr === 'both') ? d.critFailAttr : 'str',
       hp: +d.hp || 0,
       maxHp: newMaxHp,
       mana: +d.mana || 0,
@@ -4230,7 +4245,7 @@ function chooseOutcomeAoE(actor, data, skill) {
       <button id="normal">1. Acerto normal (nos selecionados)</button>
       <button id="critical">2. Acerto crítico ×2 (nos selecionados)</button>
       <button class="secondary" id="fail">3. Falha normal (0 de dano em todos)</button>
-      <button class="danger" id="criticalFail">4. Erro crítico (recebe Força do primeiro alvo selecionado)</button>
+      <button class="danger" id="criticalFail">4. Erro crítico (atributo do erro crítico do alvo)</button>
       <button class="secondary" id="cancel">Cancelar</button>
     </div>
   `, { floating: true });
@@ -4272,47 +4287,69 @@ function openAoEDamageReview(result, actor, hitIdx, data, skill) {
     </div>`;
   }).join('');
 
-  modal('Dano em múltiplos alvos — ' + esc(data.name), `
+  modal('Confirmar dano — ' + esc(data.name), `
     <div class="formstack">
-      <div class="notice"><b>${esc(actor.name)}</b> · ${result==='critical'?'Acerto crítico':'Acerto normal'} · Mana: ${data.cost}</div>
-      <div class="tiny" style="margin-bottom:6px">Modo de dano:</div>
-      <label class="check-label"><input type="radio" name="aoeDmgMode" value="auto" checked> Automático (fórmulas do sistema)</label>
-      <label class="check-label"><input type="radio" name="aoeDmgMode" value="manual"> Manual (definir cada alvo)</label>
-      <div id="aoeDmgList">${rows}</div>
-      <p class="tiny muted">No automático usa potência + atributos − defesa${result==='critical'?', ×2':''}. No manual você define o valor de cada alvo.</p>
-      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">
-        <button type="button" id="aoeDmgConfirm">Confirmar e aplicar</button>
-        <button type="button" class="secondary" id="aoeDmgBack">Voltar</button>
-        <button type="button" class="secondary" id="aoeDmgCancel">Cancelar</button>
+      <div class="notice">
+        <b>${esc(actor.name)}</b> usa <b>${esc(data.name)}</b><br>
+        Resultado: <b>${result==='critical'?'Acerto crítico (×2 após Defesa)':'Acerto normal'}</b><br>
+        Potência base: <b>${data.power}</b>${data.useStr ? ` + Força (${strBonus})` : ''}${data.useMagic ? ` + Magia (${magBonus})` : ''}<br>
+        Custo: <b>${data.cost} Mana</b> (descontado uma única vez).<br>
+        O HP dos alvos só será alterado após confirmar abaixo.
       </div>
+      <div class="grid2">
+        <button type="button" id="aoeUseAuto">Aplicar dano automático</button>
+        <button type="button" class="secondary" id="aoeManualMode">Ajustar manualmente</button>
+      </div>
+      <div id="aoeAdjustArea" style="display:none" class="formstack">
+        <div class="tiny muted" style="margin-bottom:4px">Defina o dano de cada alvo e confirme:</div>
+        <div id="aoeDmgList">${rows}</div>
+        <button type="button" id="aoeDmgConfirm">Confirmar dano ajustado</button>
+      </div>
+      <button type="button" class="secondary" id="aoeDmgBack">Voltar</button>
+      <button type="button" class="secondary" id="aoeDmgCancel">Cancelar</button>
     </div>
   `, { floating: true });
 
-  const syncMode = () => {
-    const manual = document.querySelector('input[name="aoeDmgMode"]:checked')?.value === 'manual';
-    document.querySelectorAll('.aoe-manual-val').forEach(inp => {
-      inp.disabled = !manual;
-      inp.style.opacity = manual ? '1' : '0.65';
-    });
-  };
-  document.querySelectorAll('input[name="aoeDmgMode"]').forEach(r => r.onchange = syncMode);
-  syncMode();
   document.getElementById('aoeDmgCancel').onclick = close;
   document.getElementById('aoeDmgBack').onclick = () => chooseOutcomeAoE(actor, data, skill);
-  document.getElementById('aoeDmgConfirm').onclick = () => {
-    const mode = document.querySelector('input[name="aoeDmgMode"]:checked')?.value || 'auto';
+
+  const buildMap = (manual) => {
     const map = {};
     document.querySelectorAll('.aoe-dmg-row').forEach(row => {
       const idx = +row.getAttribute('data-aoe-idx');
       const auto = Math.max(0, Math.floor(Number(row.querySelector('.aoe-auto-val')?.textContent) || 0));
       const man = Math.max(0, Math.floor(Number(row.querySelector('.aoe-manual-val')?.value) || 0));
-      map[idx] = mode === 'manual' ? man : auto;
+      map[idx] = manual ? man : auto;
     });
+    return map;
+  };
+
+  document.getElementById('aoeUseAuto').onclick = () => {
+    const map = buildMap(false);
     const summary = hitIdx.map(i => {
       const t = state.units[i];
       return t ? (t.name + ': ' + (map[i] ?? 0)) : '';
     }).filter(Boolean).join('\n');
-    if (!confirm('Aplicar os seguintes danos?\n\n' + summary)) return;
+    if (!confirm('Aplicar dano automático?\n\n' + summary)) return;
+    resolveAttackAoE(result, actor, hitIdx, data, skill, map);
+  };
+
+  document.getElementById('aoeManualMode').onclick = () => {
+    const area = document.getElementById('aoeAdjustArea');
+    if (area) area.style.display = '';
+    document.querySelectorAll('.aoe-manual-val').forEach(inp => {
+      inp.disabled = false;
+      inp.style.opacity = '1';
+    });
+  };
+
+  document.getElementById('aoeDmgConfirm').onclick = () => {
+    const map = buildMap(true);
+    const summary = hitIdx.map(i => {
+      const t = state.units[i];
+      return t ? (t.name + ': ' + (map[i] ?? 0)) : '';
+    }).filter(Boolean).join('\n');
+    if (!confirm('Aplicar os danos ajustados?\n\n' + summary)) return;
     resolveAttackAoE(result, actor, hitIdx, data, skill, map);
   };
 }
@@ -4362,6 +4399,40 @@ function grantEnemyRewardsIfDefeated(enemy) {
     ' receberam ' + xp + ' XP e ' + coins + ' moedas cada.';
   if (skipped.length) msg += ' Sem recompensa (HP 0): ' + skipped.map(u => esc(u.name)).join(', ') + '.';
   try { addLog(msg); } catch (e) {}
+}
+
+
+/** Atributo do erro crítico do alvo: 'str' | 'magic' | 'both'. Padrão 'str' (compatível com versões antigas). */
+function getCritFailAttrMode(unit) {
+  if (!unit) return 'str';
+  const m = unit.critFailAttr;
+  if (m === 'magic' || m === 'both' || m === 'str') return m;
+  return 'str';
+}
+
+/**
+ * Dano de erro crítico que o ATACANTE recebe, baseado na ficha do ALVO (quem sofreu a tentativa).
+ * - Força: valor de Força efetiva do alvo
+ * - Magia: valor de Magia efetiva do alvo
+ * - Ambos: soma Força + Magia (mesma lógica já usada quando ataque básico/habilidade usa os dois atributos)
+ * Sem desconto de Defesa (regra atual preservada).
+ */
+function criticalFailDamageFrom(target) {
+  if (!target) return 0;
+  const st = effectiveStats(target);
+  const mode = getCritFailAttrMode(target);
+  const str = Math.max(0, Number(st.str) || 0);
+  const mag = Math.max(0, Number(st.magic) || 0);
+  if (mode === 'magic') return mag;
+  if (mode === 'both') return str + mag;
+  return str;
+}
+
+function criticalFailAttrLabel(target) {
+  const mode = getCritFailAttrMode(target);
+  if (mode === 'magic') return 'Magia';
+  if (mode === 'both') return 'Força + Magia';
+  return 'Força';
 }
 
 function skillEffectiveDefense(target, data, actor) {
@@ -4415,12 +4486,13 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill, damageMap) {
   }
 
   if (result === 'criticalFail') {
-    // Força do primeiro alvo selecionado que não seja o próprio usuário; sem seleção, do primeiro adversário
+    // Atributo do erro crítico vem da ficha do primeiro alvo selecionado (não o usuário); senão do primeiro adversário
     const firstIdx = hitIdx.find(i => i !== actorIdx && state.units[i]) ?? getEnemyIndices(actorIdx)[0];
     const first = state.units[firstIdx];
-    const dmg = first ? (Number(effectiveStats(first).str) || 0) : 0;
+    const dmg = first ? criticalFailDamageFrom(first) : 0;
+    const attrLab = first ? criticalFailAttrLabel(first) : 'Força';
     actor.hp = Math.max(0, actor.hp - dmg);
-    const msg = `${esc(actor.name)} errou criticamente ${esc(data.name)} em vários alvos e recebeu ${dmg} de dano${first ? ` (Força de ${esc(first.name)})` : ' (sem outro participante para fornecer Força)'}. Mana gasta: ${data.cost}. HP: ${actor.hp}/${actor.maxHp}.`;
+    const msg = `${esc(actor.name)} errou criticamente ${esc(data.name)} em vários alvos e recebeu ${dmg} de dano${first ? ` (${attrLab} de ${esc(first.name)})` : ' (sem outro participante para fornecer atributo)'}. Mana gasta: ${data.cost}. HP: ${actor.hp}/${actor.maxHp}.`;
     
     close(); save(); render();
     return;
@@ -4505,7 +4577,7 @@ function chooseOutcome(actor, target, targetIndex, data, skill) {
       <button id="normal">1. Acerto normal</button>
       <button id="critical">2. Acerto crítico (×2 após Defesa)</button>
       <button class="secondary" id="fail">3. Falha normal (0 de dano)</button>
-      <button class="danger" id="criticalFail">4. Erro crítico (recebe Força do inimigo: ${effectiveStats(target).str})</button>
+      <button class="danger" id="criticalFail">4. Erro crítico (recebe ${criticalFailAttrLabel(target)} do alvo: ${criticalFailDamageFrom(target)})</button>
       <button class="secondary" id="cancel">Cancelar</button>
     </div>
   `, { floating: true });
@@ -4540,9 +4612,10 @@ function resolveAttack(result, actor, target, targetIndex, data, skill) {
 
     let failMsg = '';
     if (result === 'criticalFail') {
-      const damage = Math.max(0, Number(effectiveStats(target).str) || Number(target.str) || 0);
+      const damage = criticalFailDamageFrom(target);
+      const attrLab = criticalFailAttrLabel(target);
       actor.hp = Math.max(0, (Number(actor.hp) || 0) - damage);
-      failMsg = `${esc(actor.name)} teve erro crítico ao usar ${esc(data.name)} contra ${esc(target.name)} e recebeu ${damage} de dano (Força do inimigo, sem descontar Defesa). Mana gasta: ${cost}.`;
+      failMsg = `${esc(actor.name)} teve erro crítico ao usar ${esc(data.name)} contra ${esc(target.name)} e recebeu ${damage} de dano (${attrLab} de ${esc(target.name)}, sem descontar Defesa). Mana gasta: ${cost}.`;
       
     } else {
       failMsg = `${esc(actor.name)} teve falha normal ao usar ${esc(data.name)} contra ${esc(target.name)}. Não causou dano. Mana gasta: ${cost}.`;
@@ -5344,6 +5417,7 @@ function openLorePassivesManager(unitIndex = state.active) {
   if (!u) return;
   ensureBaseStats(u);
   if (!Array.isArray(u.lorePassives)) u.lorePassives = [];
+  if (u.critFailAttr !== 'magic' && u.critFailAttr !== 'both') u.critFailAttr = 'str';
 
   const renderList = () => {
     const list = u.lorePassives || [];

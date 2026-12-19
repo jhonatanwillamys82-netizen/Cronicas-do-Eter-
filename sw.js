@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v43-aoe-themes-rewards';
+const CACHE = 'cronicas-eter-v44-crit-aoe-ui';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
