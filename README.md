@@ -1,2 +1,2 @@
-# Mundo-dos-7-
+# Crônicas-do-Éter
 Simulador de batalha RPG 
