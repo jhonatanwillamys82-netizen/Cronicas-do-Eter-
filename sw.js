@@ -1,4 +1,4 @@
-const CACHE = 'm7-cronicas-eter-v38';
+const CACHE = 'm7-cronicas-eter-v39';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

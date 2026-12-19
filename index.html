@@ -7,6 +7,8 @@
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Crônicas do Éter — Simulador</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <style>
 :root,
 :root[data-theme="default"],
@@ -1564,7 +1566,7 @@ body.a11y-large button { min-height: 44px; }
       <button class="secondary" id="healBtn">Recuperar HP</button>
       <button class="secondary" id="manaBtn">Recuperar Mana</button>
       <button class="secondary" id="effectBtn">Gerenciar efeitos</button>
-      <button class="secondary" id="passiveBtn">Usar Passiva / Gerenciar</button>
+      <button class="secondary" id="passiveBtn">Habilidades ativas</button>
       <button class="secondary" id="battleInventoryBtn">Inventário / Usar item</button>
       <button class="secondary" id="editBtn">Editar participante</button>
     </div>
@@ -2014,6 +2016,12 @@ function ensureBaseStats(u) {
   // Migração: garante todos os espaços novos sem perder o que já estava equipado
   EQUIP_SLOTS.forEach(([k]) => { if (!(k in u.equipment)) u.equipment[k] = null; });
   u.passives = (Array.isArray(u.passives) ? u.passives : []).map(p => normalizePassive(p));
+  if (!Array.isArray(u.lorePassives)) u.lorePassives = [];
+  u.lorePassives = u.lorePassives.map(p => ({
+    id: p && p.id ? p.id : newId('lp'),
+    name: String((p && p.name) || '').slice(0, 80),
+    desc: String((p && p.desc) || '').slice(0, 500)
+  })).filter(p => p.name);
   if (u.team === undefined || u.team === null) u.team = '';
   if (u.fromCharLib === undefined) u.fromCharLib = null;
   if (u.fromBestiary === undefined) u.fromBestiary = null;
@@ -2145,6 +2153,7 @@ function snapshotUnitForStorage(u) {
     baseStats: deepClone(u.baseStats || {}),
     skills: deepClone(u.skills || []),
     passives: deepClone(u.passives || []),
+    lorePassives: deepClone(u.lorePassives || []),
     effects: deepClone(u.effects || []),
     inventory: deepClone(u.inventory || []),
     equipment: deepClone(u.equipment || emptyEquipment()),
@@ -2199,6 +2208,11 @@ function unitFromStoredRecord(rec, opts) {
       ...deepClone(s),
       cooldownLeft: restoreAll ? 0 : (Number(s.cooldownLeft) || 0)
     })),
+    lorePassives: Array.isArray(snap.lorePassives) ? snap.lorePassives.map(p => ({
+      id: p.id || newId('lp'),
+      name: String(p.name || '').slice(0, 80),
+      desc: String(p.desc || '').slice(0, 500)
+    })).filter(p => p.name) : [],
     passives: (snap.passives || []).map(p => ({
       id: p.id || newId('pas'),
       name: p.name,
@@ -2416,8 +2430,13 @@ function render() {
   $('#units').innerHTML = state.units.map((u, i) => {
     const collapsed = isUnitCollapsed(i);
     const skillsHtml = (u.skills || []).map(s => `<span class="tag">${esc(s.name)} [${skillAttrBadge(s)}]${s.cooldownLeft ? ` • Recarga ${s.cooldownLeft}` : ''}</span>`).join('');
+    const lorePasHtml = (u.lorePassives || []).length
+      ? `<div style="margin-top:5px"><span class="tiny">PASSIVAS (descrição)</span>${u.lorePassives.map(p =>
+          `<div class="tiny muted">• <b>${esc(p.name)}</b>${p.desc ? ' — ' + esc(p.desc) : ''}</div>`
+        ).join('')}</div>`
+      : '';
     const passivesHtml = (u.passives || []).length
-      ? `<div style="margin-top:5px">${u.passives.map(p => `<span class="tag passive-tag ${p.used >= p.max ? 'exhausted' : ''}" title="${esc(p.desc || '')}">✦ ${esc(p.name)} ${p.used}/${p.max}${p.used >= p.max ? ' · Esgotada' : ''}</span>`).join('')}</div>`
+      ? `<div style="margin-top:5px"><span class="tiny">ATIVAS</span>${u.passives.map(p => `<span class="tag passive-tag ${p.used >= p.max ? 'exhausted' : ''}" title="${esc(p.desc || '')}">✦ ${esc(p.name)} ${p.used}/${p.max}${p.used >= p.max ? ' · Esgotada' : ''}</span>`).join('')}</div>`
       : '';
     const fxDetailsHtml = (u.effects || []).filter(e => e.desc).map(e => `<div class="fx-detail"><b>${esc(e.name)}</b> — ${esc(e.desc)} · ${e.turns} turno${e.turns === 1 ? '' : 's'} restante${e.turns === 1 ? '' : 's'}${e.source ? ` · aplicado por ${esc(e.source)}` : ''}</div>`).join('');
     return `
@@ -2431,7 +2450,7 @@ function render() {
           ${(() => { const bc = validColor(u.badgeColor) ? ` data-bcolor="${esc(u.badgeColor)}"` : ''; return u.team ? `<span class="team-badge team-${esc(String(u.team))}"${bc}>Equipe ${esc(String(u.team))}</span>` : `<span class="team-badge team-none"${bc}>Sem equipe</span>`; })()}
         </div>
         <div class="row" style="gap:4px">
-          <button type="button" class="secondary small-btn collapse-btn" data-collapse="${i}" title="${collapsed ? 'Expandir habilidades e passivas' : 'Recolher habilidades e passivas'}">${collapsed ? '▼ Expandir' : '▲ Recolher'}</button>
+          <button type="button" class="secondary small-btn collapse-btn" data-collapse="${i}" title="${collapsed ? 'Expandir habilidades' : 'Recolher habilidades'}">${collapsed ? '▼ Expandir' : '▲ Recolher'}</button>
           <span class="tag">${esc(u.kind)}</span>
         </div>
       </div>
@@ -2454,7 +2473,7 @@ function render() {
       ${collapsed ? '' : `
       <div class="unit-details-extra">
         ${fxDetailsHtml}
-        ${passivesHtml}
+        ${passivesHtml}${lorePasHtml}
         <div>${skillsHtml}</div>
       </div>`}
       <div class="row" style="margin-top:8px">
@@ -2464,7 +2483,7 @@ function render() {
         <button class="secondary small-btn" data-set-team="${i}">Equipe / Cores</button>
         <button class="secondary small-btn" data-fx="${i}">Efeitos (${(u.effects || []).length})</button>
         <button class="secondary small-btn" data-inventory="${i}">Inventário (${(u.inventory || []).reduce((n,it)=>n+(Number(it.qty)||0),0)})</button>
-        <button class="secondary small-btn" data-passives="${i}">Passivas (${(u.passives || []).length})</button>
+        <button class="secondary small-btn" data-passives="${i}">Ativas (${(u.passives || []).length})</button>
         <button class="secondary small-btn" data-sheet-export="${i}" title="Baixar ficha">⬇ Baixar ficha</button>
         <button class="secondary small-btn" data-store="${i}" title="Armazenar na Biblioteca ou Biblioteca de Inimigos">💾 Armazenar</button>
       </div>
@@ -3694,21 +3713,19 @@ function startAttack(isSkill) {
           </div>
         </div>
       ` : `
-        <div class="grid2">
-          <label>Nome da ação<input id="actName" value="${esc((actor.basicAttack&&actor.basicAttack.name)||'Ataque básico')}"></label>
-          <label>Poder<input id="actPower" type="number" min="0" value="${Math.max(0, Number((actor.basicAttack&&actor.basicAttack.power)!=null?actor.basicAttack.power:5)||0)}"></label>
-          <div class="grid2">
-            <label class="check-label"><input type="checkbox" id="basicUseStr" ${!(actor.basicAttack)||actor.basicAttack.useStr?'checked':''}> Usar Força</label>
-            <label class="check-label"><input type="checkbox" id="basicUseMagic" ${actor.basicAttack&&actor.basicAttack.useMagic?'checked':''}> Usar Magia</label>
-          </div>
-          <label>Potência base<input id="power" type="number" value="3"></label>
+        <div class="notice" style="margin-bottom:8px">
+          <b>${esc((actor.basicAttack&&actor.basicAttack.name)||'Ataque básico')}</b>
+          · Poder base: <b>${Math.max(0, Number((actor.basicAttack&&actor.basicAttack.power)!=null?actor.basicAttack.power:5)||0)}</b>
         </div>
-        <div>
-          <div class="tiny" style="margin-bottom:4px">ATRIBUTOS ADICIONADOS AO ATAQUE BÁSICO:</div>
+        <label>Nome da ação<input id="actName" value="${esc((actor.basicAttack&&actor.basicAttack.name)||'Ataque básico')}"></label>
+        <label>Poder<input id="actPower" type="number" min="0" value="${Math.max(0, Number((actor.basicAttack&&actor.basicAttack.power)!=null?actor.basicAttack.power:5)||0)}"></label>
+        <div style="margin-top:8px">
+          <div class="tiny" style="margin-bottom:6px">ATRIBUTOS UTILIZADOS NESTE ATAQUE:</div>
           <div class="grid2">
-            <label class="check-label"><input id="basicUseStr" type="checkbox"> Adicionar Força (+${effectiveStats(actor).str})</label>
-            <label class="check-label"><input id="basicUseMagic" type="checkbox"> Adicionar Magia (+${effectiveStats(actor).magic})</label>
+            <label class="check-label"><input type="checkbox" id="basicUseStr" ${!(actor.basicAttack)||actor.basicAttack.useStr!==false?'checked':''}> Força (+${effectiveStats(actor).str})</label>
+            <label class="check-label"><input type="checkbox" id="basicUseMagic" ${actor.basicAttack&&actor.basicAttack.useMagic?'checked':''}> Magia (+${effectiveStats(actor).magic})</label>
           </div>
+          <p class="tiny muted" style="margin-top:4px">Marque Força, Magia, ambas ou nenhuma. Somente os atributos marcados entram no cálculo.</p>
         </div>
       `}
       <div id="aoeNotice" class="notice" style="display:none">Esta habilidade <b>acerta mais de um participante</b>. O alvo individual abaixo é ignorado; na próxima etapa você escolhe quais participantes (inimigos, aliados e você) são atingidos, com cálculo individual de Defesa.</div>
@@ -3776,17 +3793,7 @@ function startAttack(isSkill) {
       alert('Esta habilidade ainda está em recarga.');
       return;
     }
-    if (!isSkill && actor.basicAttack) {
-      const ba = actor.basicAttack;
-      const nameEl = document.getElementById('actName');
-      if (nameEl && ba.name) nameEl.value = ba.name;
-      const powEl = document.getElementById('actPower') || document.getElementById('basicPower');
-      if (powEl && ba.power != null) powEl.value = ba.power;
-      const us = document.getElementById('basicUseStr') || document.getElementById('useStrPick');
-      const um = document.getElementById('basicUseMagic') || document.getElementById('useMagicPick');
-      if (us) us.checked = !!ba.useStr;
-      if (um) um.checked = !!ba.useMagic;
-    }
+    // Não sobrescrever a escolha do jogador nos checkboxes de Força/Magia
     try { playSfx(isSkill ? ((sk && sk.useMagic && !sk.useStr) ? 'skill_magic' : (sk && sk.useStr && !sk.useMagic) ? 'skill_physical' : 'skill') : 'attack'); } catch (e) {}
 
     let data;
@@ -3821,7 +3828,7 @@ function startAttack(isSkill) {
       data = {
         name: $('#actName').value.trim() || 'Ataque básico',
         // poder/attrs: prefer campos do ataque básico personalizado
-        power: Number($('#power').value) || 0,
+        power: (function(){ const el = document.getElementById('actPower') || document.getElementById('power'); return Math.max(0, Number(el && el.value) || 0); })(),
         cost: 0,
         cooldown: 0,
         useStr: $('#basicUseStr').checked,
@@ -5071,7 +5078,7 @@ function openPassivesManager(unitIndex = state.active) {
       <div class="passive-meter"><i style="width:${Math.round(p.used / p.max * 100)}%"></i></div>
       <div class="small">Máximo: <b>${p.max}</b> · Utilizadas: <b>${p.used}</b> · Restantes: <b>${rem}</b></div>
       <div class="row" style="margin-top:7px">
-        <button class="small-btn" data-pas-use="${i}" ${ex ? 'disabled' : ''}>Registrar uso</button>
+        <button class="small-btn" data-pas-use="${i}" ${ex ? 'disabled' : ''}>Usar habilidade ativa</button>
         <button class="secondary small-btn" data-pas-dec="${i}" ${p.used <= 0 ? 'disabled' : ''} title="Corrigir uso registrado por engano">Corrigir −1 uso</button>
       </div>
       <div class="row" style="margin-top:7px;align-items:flex-end">
@@ -5085,9 +5092,9 @@ function openPassivesManager(unitIndex = state.active) {
     </div>`;
   }).join('') || '<p class="small muted">Nenhuma habilidade passiva cadastrada para este participante.</p>';
 
-  modal(`Habilidades passivas — ${u.name}`, `<div class="formstack">
+  modal(`Habilidades ativas — ${u.name}`, `<div class="formstack">
     <div class="notice">Cada habilidade tem um limite de utilizações. Ao iniciar uma <b>nova batalha</b>, todos os contadores voltam a zero (cadastros permanecem).</div>
-    <button id="addPassiveBtn">+ Nova habilidade passiva</button>
+    <button id="addPassiveBtn">+ Nova habilidade ativa</button>
     ${list}
     <button class="secondary" id="closePassives">Fechar</button>
   </div>`);
@@ -5202,7 +5209,7 @@ function passiveTargetForm(unitIndex, passiveIndex) {
   body += `<button id="confirmPassiveUse">Registrar e aplicar</button>
     <button class="secondary" id="cancelPassiveUse">Cancelar</button></div>`;
 
-  modal(`Ativar passiva — ${esc(p.name)}`, body);
+  modal(`Usar habilidade ativa — ${esc(p.name)}`, body);
 
   $('#cancelPassiveUse').onclick = () => openPassivesManager(unitIndex);
   if (p.canAttr) {
@@ -5311,7 +5318,7 @@ function passiveForm(unitIndex, idx) {
   ensureBaseStats(u);
   const p = idx === null ? normalizePassive({}) : normalizePassive(u.passives[idx] || {});
   const aa = p.allowedAttrs || [];
-  modal(idx === null ? 'Nova habilidade passiva' : 'Editar habilidade passiva', `<div class="formstack">
+  modal(idx === null ? 'Nova habilidade ativa' : 'Editar habilidade ativa', `<div class="formstack">
     <label>Nome<input id="pasName" maxlength="60" value="${esc(p.name === 'Habilidade passiva' ? '' : p.name)}" required></label>
     <label>Descrição<textarea id="pasDesc" maxlength="400">${esc(p.desc || '')}</textarea></label>
     <label>Máximo de utilizações<input id="pasMax" type="number" min="1" step="1" value="${p.max || 1}"></label>
@@ -5364,7 +5371,7 @@ function passiveForm(unitIndex, idx) {
       allowedAttrs,
       targetMode: $('#pasTargetMode').value === 'individual' ? 'individual' : 'single'
     });
-    pushUndoSnapshot(idx === null ? `Nova passiva (${u.name})` : `Editar passiva (${u.name})`);
+    pushUndoSnapshot(idx === null ? `Nova habilidade ativa (${u.name})` : `Editar habilidade ativa (${u.name})`);
     if (idx === null) {
       u.passives.push(obj);
       
@@ -5598,6 +5605,23 @@ function renderCharLib() {
   });
 }
 
+function lorePassiveEditorRow(p) {
+  p = p || {};
+  return `<div class="passive-row lore-passive-row" data-lpid="${esc(p.id || '')}" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0">
+    <label>Nome<input data-lp="name" value="${esc(p.name || '')}" placeholder="Ex.: Idiomas antigos"></label>
+    <label>Descrição<textarea data-lp="desc" rows="2" placeholder="Descrição sem efeito mecânico">${esc(p.desc || '')}</textarea></label>
+    <button type="button" class="danger small-btn lp-remove" style="margin-top:4px">Remover</button>
+  </div>`;
+}
+function wireLorePassiveList(root) {
+  if (!root) return;
+  root.querySelectorAll('.lp-remove').forEach(btn => {
+    btn.onclick = () => {
+      const row = btn.closest('.lore-passive-row');
+      if (row) row.remove();
+    };
+  });
+}
 function passiveEditorRow(p) {
   return `<div class="passive-row" data-pid="${esc(p.id || '')}">
     <div class="row between"><b>Habilidade passiva</b><button type="button" class="danger small-btn" onclick="this.closest('.passive-row').remove()">Remover</button></div>
@@ -6073,11 +6097,17 @@ function openCharLibEditor(id = null) {
       </div>
       <div id="charSkillList">${skills.map((s, i) => skillEditor(s, i)).join('')}</div>
       <div class="row between" style="margin-top:10px">
-        <h3 style="margin:0">Habilidades Passivas</h3>
-        <button type="button" class="secondary small-btn" id="addCharPassive">+ Passiva</button>
+        <h3 style="margin:0">Habilidades ativas</h3>
+        <button type="button" class="secondary small-btn" id="addCharPassive">+ Ativa</button>
       </div>
-      <div class="tiny muted">Cadastro permanente (nome, descrição e máximo). Os contadores de uso existem apenas durante a batalha.</div>
+      <div class="tiny muted">Podem ser usadas em combate (com limite de utilizações). Contadores de uso existem apenas durante a batalha.</div>
       <div id="charPassiveList">${(c.passives || []).map(passiveEditorRow).join('')}</div>
+      <div class="row between" style="margin-top:12px">
+        <h3 style="margin:0">Habilidades passivas</h3>
+        <button type="button" class="secondary small-btn" id="addCharLorePassive">+ Passiva</button>
+      </div>
+      <div class="tiny muted">Apenas descritivas: nome e descrição. Não podem ser usadas em combate e não alteram atributos.</div>
+      <div id="charLorePassiveList">${(c.lorePassives || []).map(lorePassiveEditorRow).join('')}</div>
       <div class="row" style="margin-top:14px">
         <button type="submit">Salvar na Biblioteca</button>
         <button type="button" class="secondary" id="cancelCharLib">Cancelar</button>
@@ -6093,6 +6123,11 @@ function openCharLibEditor(id = null) {
   $('#addCharPassive').onclick = () => {
     $('#charPassiveList').insertAdjacentHTML('beforeend', passiveEditorRow({ name: '', desc: '', max: 3 }));
   };
+  $('#addCharLorePassive').onclick = () => {
+    $('#charLorePassiveList').insertAdjacentHTML('beforeend', lorePassiveEditorRow({ name: '', desc: '' }));
+    wireLorePassiveList(document.getElementById('charLorePassiveList'));
+  };
+  try { wireLorePassiveList(document.getElementById('charLorePassiveList')); } catch (e) {}
   $('#cancelCharLib').onclick = close;
   try { wireIdentityModSections(document.getElementById('charLibForm')); } catch (e) {}
   const getCharImage = wireImagePicker('char', c.image || '');
@@ -6124,11 +6159,16 @@ function openCharLibEditor(id = null) {
       lastHp: c.lastHp != null ? c.lastHp : (Number(fd.get('maxHp')) || 60),
       lastMana: c.lastMana != null ? c.lastMana : (Number(fd.get('maxMana')) || 0),
       skills: [],
-      passives: [...document.querySelectorAll('#charPassiveList .passive-row')].map(el => ({
+      passives: [...document.querySelectorAll('#charPassiveList .passive-row:not(.lore-passive-row)')].map(el => ({
         id: el.dataset.pid || newId('pas'),
         name: (el.querySelector('[data-p=name]')?.value || '').trim(),
         desc: (el.querySelector('[data-p=desc]')?.value || '').trim(),
         max: Math.max(1, Math.floor(Number(el.querySelector('[data-p=max]')?.value) || 1))
+      })).filter(p => p.name),
+      lorePassives: [...document.querySelectorAll('#charLorePassiveList .lore-passive-row')].map(el => ({
+        id: el.dataset.lpid || newId('lp'),
+        name: (el.querySelector('[data-lp=name]')?.value || '').trim(),
+        desc: (el.querySelector('[data-lp=desc]')?.value || '').trim()
       })).filter(p => p.name)
     };
     if (!obj.name) { alert('Informe o nome.'); return; }
