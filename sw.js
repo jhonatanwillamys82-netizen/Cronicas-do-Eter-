@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v40-identity';
+const CACHE = 'cronicas-eter-v43-aoe-themes-rewards';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -17,9 +17,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  const isIdentity = /index\.html$|manifest\.webmanifest$|icon\.svg$|\/$/.test(url.pathname) ||
-    url.pathname.endsWith('/icon.svg') || url.pathname.endsWith('/manifest.webmanifest');
-  // Identidade visual: rede primeiro para não ficar preso em logo/nome antigos
+  const isIdentity = /index\.html$|manifest\.webmanifest$|icon\.svg$|\/$/.test(url.pathname);
   if (isIdentity) {
     e.respondWith(
       fetch(e.request).then(res => {
