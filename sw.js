@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v50';
+const CACHE = 'cronicas-eter-v51-quests-themes';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',

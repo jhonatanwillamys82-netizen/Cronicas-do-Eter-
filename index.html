@@ -1844,6 +1844,75 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
 .panel.ce-panel-collapsed { min-height: 0 !important; height: auto !important; }
 .panel.ce-panel-collapsed .ce-head { margin: 0 !important; padding-bottom: 0; }
 .panel.ce-panel-collapsed .ce-head .ce-title { margin: 0 !important; }
+
+/* ===== Atualização 51 — temas Sonic e Ravena ===== */
+:root[data-theme="sonic"], [data-pcolor="sonic"], [data-bcolor="sonic"] {
+  color-scheme: dark;
+  --bg: #061428;
+  --bg-grad: radial-gradient(ellipse at 20% 0%, #1d4ed8 0%, transparent 42%),
+             radial-gradient(ellipse at 90% 20%, #38bdf8 0%, transparent 35%),
+             linear-gradient(165deg, #020617 0%, #0c1a3a 50%, #061428 100%);
+  --header-bg: #0a1a36ee;
+  --panel: #0f2748;
+  --panel-grad: linear-gradient(145deg, #1e3a6e, #0c1f3d 55%, #0a1628);
+  --panel2: #1e40af;
+  --unit-bg: #0c1a32;
+  --input-bg: #071222;
+  --line: #3b82f6;
+  --gold: #fbbf24;
+  --gold-shadow: #38bdf855;
+  --btn-bg: #1d4ed8;
+  --btn-border: #38bdf8;
+  --btn-text: #f0f9ff;
+  --danger-bg: #3f1020;
+  --danger-border: #f43f5e;
+  --danger-text: #ffe4e6;
+  --notice-bg: #122a52;
+  --notice-border: #60a5fa;
+  --notice-text: #e0f2fe;
+  --text: #f0f9ff;
+  --muted: #93c5fd;
+  --bar-bg: #1e3a5f;
+  --green: #4ade80;
+  --red: #fb7185;
+  --blue: #38bdf8;
+  --shadow: 0 8px 28px rgba(15, 60, 140, .45);
+  --modal-backdrop: rgba(2, 10, 30, .88);
+}
+:root[data-theme="ravena"], [data-pcolor="ravena"], [data-bcolor="ravena"] {
+  color-scheme: dark;
+  --bg: #0a0614;
+  --bg-grad: radial-gradient(ellipse at 30% 10%, #5b21b6 0%, transparent 40%),
+             radial-gradient(ellipse at 80% 80%, #312e81 0%, transparent 45%),
+             linear-gradient(160deg, #05030c 0%, #1a0a2e 55%, #0a0614 100%);
+  --header-bg: #12081cee;
+  --panel: #1a1028;
+  --panel-grad: linear-gradient(145deg, #2e1065, #1a0a30 50%, #0f0a1c);
+  --panel2: #3b1d6e;
+  --unit-bg: #140c22;
+  --input-bg: #0c0816;
+  --line: #7c3aed;
+  --gold: #c4b5fd;
+  --gold-shadow: #a78bfa44;
+  --btn-bg: #5b21b6;
+  --btn-border: #a78bfa;
+  --btn-text: #f5f3ff;
+  --danger-bg: #3f0a2a;
+  --danger-border: #e879f9;
+  --danger-text: #fae8ff;
+  --notice-bg: #1e1038;
+  --notice-border: #8b5cf6;
+  --notice-text: #ede9fe;
+  --text: #f5f3ff;
+  --muted: #c4b5fd;
+  --bar-bg: #2e1065;
+  --green: #6ee7b7;
+  --red: #f0abfc;
+  --blue: #8b5cf6;
+  --shadow: 0 8px 28px rgba(50, 10, 90, .5);
+  --modal-backdrop: rgba(5, 2, 15, .9);
+}
+
 </style>
 </head>
 <body>
@@ -1933,6 +2002,8 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
         <option value="spider">Aranha (Azul e Vermelho)</option>
         <option value="gwen">M. Aranha (Gwen)</option>
         <option value="arco-iris">Arco-Íris</option>
+        <option value="sonic">Sonic</option>
+        <option value="ravena">Ravena</option>
 </select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
@@ -2224,7 +2295,7 @@ const THEME_COLORS = {
   'azul-branco': '#f0f9ff', 'azul-preto': '#00040a', 'azul-dourado': '#0a1220', 'azul-prata': '#0f1419', 'azul-neon': '#000014'
 };
 
-const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon', 'spider', 'gwen', 'm-aranha-gwen', 'arco-iris'];
+const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon', 'spider', 'gwen', 'm-aranha-gwen', 'arco-iris', 'sonic', 'ravena'];
 
 // ==========================================
 // ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
@@ -10133,6 +10204,346 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     mo.observe(modalRoot, { attributes: true, attributeFilter: ['class'] });
   }
   console.info('[Crônicas do Éter] Atualização 49 carregada');
+
+// ========== ATUALIZAÇÃO 51 — Temporizador de Missões prontas + temas ==========
+(function initUpdate51() {
+  const READY_KEY = 'ce_ready_quests_v51';
+  const TEMPLATES = [
+    {title:'Ecos da Floresta',difficulty:'Fácil',desc:'Investigue os sinais estranhos que surgiram em uma região florestal.',rewardXp:80,rewardCoins:35},
+    {title:'Rastro dos Saqueadores',difficulty:'Normal',desc:'Siga as pistas deixadas por um grupo de saqueadores e recupere os bens perdidos.',rewardXp:140,rewardCoins:65},
+    {title:'Ruínas Esquecidas',difficulty:'Difícil',desc:'Explore ruínas antigas e descubra o que está escondido em seu interior.',rewardXp:220,rewardCoins:100},
+    {title:'O Guardião Adormecido',difficulty:'Épica',desc:'Encontre uma passagem protegida por uma criatura ancestral.',rewardXp:350,rewardCoins:160},
+    {title:'O Selo do Éter',difficulty:'Lendária',desc:'Investigue uma ruptura misteriosa ligada à energia do Éter.',rewardXp:500,rewardCoins:250},
+    {title:'Névoa do Vale',difficulty:'Normal',desc:'Atravessse a névoa e descubra o que está afetando os viajantes.',rewardXp:160,rewardCoins:70},
+    {title:'Cristal Quebrado',difficulty:'Difícil',desc:'Recupere fragmentos de um cristal de Éter antes que caia em mãos erradas.',rewardXp:260,rewardCoins:120},
+    {title:'Chamado das Sombras',difficulty:'Épica',desc:'Uma presença sombria ameaça a região. Investigue e contenha o perigo.',rewardXp:400,rewardCoins:180}
+  ];
+  const INTERVALS = [
+    { ms: 15 * 60 * 1000, label: '15 minutos' },
+    { ms: 30 * 60 * 1000, label: '30 minutos' },
+    { ms: 45 * 60 * 1000, label: '45 minutos' },
+    { ms: 60 * 60 * 1000, label: '1 hora' },
+    { ms: 3 * 60 * 60 * 1000, label: '3 horas' },
+    { ms: 6 * 60 * 60 * 1000, label: '6 horas' },
+    { ms: 12 * 60 * 60 * 1000, label: '12 horas' },
+    { ms: 24 * 60 * 60 * 1000, label: '24 horas' },
+    { ms: 0, label: 'Personalizado…' }
+  ];
+
+  function loadReadyState() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(READY_KEY) || 'null'); } catch (e) { data = null; }
+    // Migrar configuração antiga v48 se existir
+    let legacy = null;
+    try { legacy = JSON.parse(localStorage.getItem('ce_ready_quests_timer_v48') || 'null'); } catch (e) {}
+    if (!data || typeof data !== 'object') {
+      const intervalMs = legacy && legacy.intervalMin
+        ? Math.max(60 * 1000, Number(legacy.intervalMin) * 60 * 1000)
+        : 24 * 60 * 60 * 1000;
+      data = {
+        intervalMs,
+        nextRefreshAt: Date.now() + intervalMs,
+        order: null,
+        slotCount: 3
+      };
+    }
+    data.intervalMs = Math.max(60 * 1000, Number(data.intervalMs) || 24 * 60 * 60 * 1000);
+    data.nextRefreshAt = Number(data.nextRefreshAt) || (Date.now() + data.intervalMs);
+    data.slotCount = Math.max(1, Math.min(6, Number(data.slotCount) || 3));
+    if (!Array.isArray(data.order) || !data.order.length) {
+      data.order = shuffleIndices(TEMPLATES.length).slice(0, data.slotCount);
+    }
+    return data;
+  }
+
+  function saveReadyState() {
+    try { localStorage.setItem(READY_KEY, JSON.stringify(readyQuestState)); } catch (e) {}
+  }
+
+  function shuffleIndices(n) {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function refreshReadyQuests(preferDifferent) {
+    const n = Math.min(readyQuestState.slotCount, TEMPLATES.length);
+    let pool = shuffleIndices(TEMPLATES.length);
+    if (preferDifferent && Array.isArray(readyQuestState.order) && readyQuestState.order.length) {
+      const prev = new Set(readyQuestState.order);
+      const others = pool.filter(i => !prev.has(i));
+      if (others.length >= n) pool = others.concat(pool.filter(i => prev.has(i)));
+    }
+    readyQuestState.order = pool.slice(0, n);
+    readyQuestState.nextRefreshAt = Date.now() + readyQuestState.intervalMs;
+    saveReadyState();
+  }
+
+  function ensureReadyStock() {
+    const now = Date.now();
+    if (!readyQuestState.order || !readyQuestState.order.length) {
+      refreshReadyQuests(false);
+      return;
+    }
+    let guard = 0;
+    while (readyQuestState.nextRefreshAt <= now && guard < 40) {
+      refreshReadyQuests(true);
+      guard++;
+    }
+    if (readyQuestState.nextRefreshAt <= now) {
+      readyQuestState.nextRefreshAt = now + readyQuestState.intervalMs;
+      saveReadyState();
+    }
+  }
+
+  function formatCountdown(ms) {
+    const t = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const s = t % 60;
+    if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  let readyQuestState = loadReadyState();
+  let readyTimerHandle = null;
+
+  function updateReadyTimerUi() {
+    ensureReadyStock();
+    const el = document.getElementById('ceReadyTimerDisplay51');
+    const hint = document.getElementById('ceReadyTimerHint51');
+    if (el) {
+      const left = readyQuestState.nextRefreshAt - Date.now();
+      el.textContent = formatCountdown(left);
+      if (left <= 0) renderReadyQuestGrid51();
+    }
+    if (hint) {
+      const mins = Math.round(readyQuestState.intervalMs / 60000);
+      hint.textContent = 'Intervalo: ' + mins + ' min · ' + (readyQuestState.order || []).length + ' missões em oferta';
+    }
+  }
+
+  function startReadyTimer() {
+    if (readyTimerHandle) clearInterval(readyTimerHandle);
+    updateReadyTimerUi();
+    readyTimerHandle = setInterval(updateReadyTimerUi, 1000);
+  }
+
+  function renderReadyQuestGrid51() {
+    const grid = document.getElementById('ceReadyQuestGrid47') || document.getElementById('ceReadyQuestGrid51');
+    if (!grid) return;
+    ensureReadyStock();
+    const order = readyQuestState.order || [];
+    grid.innerHTML = order.map(i => {
+      const t = TEMPLATES[i];
+      if (!t) return '';
+      return '<article class="ce-ready-card51" style="padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2,#0001)">' +
+        '<b>' + escapeHtml51(t.title) + '</b>' +
+        '<div class="tiny muted">' + escapeHtml51(t.difficulty) + ' · ' + t.rewardXp + ' XP · ' + t.rewardCoins + ' moedas</div>' +
+        '<p class="tiny">' + escapeHtml51(t.desc) + '</p>' +
+        '<button type="button" class="small-btn" data-ready-idx51="' + i + '">Adicionar missão</button></article>';
+    }).join('');
+    grid.querySelectorAll('[data-ready-idx51]').forEach(btn => {
+      btn.onclick = () => acceptReadyQuest51(Number(btn.dataset.readyIdx51));
+    });
+    // animação leve
+    grid.classList.remove('ce-appear');
+    void grid.offsetWidth;
+    grid.classList.add('ce-appear');
+  }
+
+  function escapeHtml51(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function acceptReadyQuest51(idx) {
+    const t = TEMPLATES[idx];
+    if (!t) return;
+    if (typeof allKnownCharacters !== 'function') {
+      alert('Sistema de personagens indisponível.');
+      return;
+    }
+    const chars = allKnownCharacters();
+    if (!chars.length) {
+      alert('Cadastre ou adicione um personagem antes de aceitar uma missão.');
+      return;
+    }
+    const checks = chars.map(c =>
+      '<label style="display:block;margin:6px 0"><input type="checkbox" data-rq51-id="' + escapeHtml51(c.id) +
+      '" data-rq51-name="' + escapeHtml51(c.name) + '"> ' + escapeHtml51(c.name) + '</label>'
+    ).join('');
+    if (typeof modal !== 'function') {
+      alert(t.title + '\n' + t.desc);
+      return;
+    }
+    modal('Adicionar missão pronta',
+      '<div class="formstack"><p>' + escapeHtml51(t.desc) + '</p>' +
+      '<b>Escolha os participantes:</b><div style="max-height:190px;overflow:auto">' + checks + '</div>' +
+      '<button type="button" id="ceAcceptReady51">Adicionar à minha lista</button>' +
+      '<button type="button" class="secondary" id="ceCancelReady51">Cancelar</button></div>');
+    const accept = document.getElementById('ceAcceptReady51');
+    const cancel = document.getElementById('ceCancelReady51');
+    if (cancel) cancel.onclick = () => { try { close(); } catch (e) {} };
+    if (accept) accept.onclick = () => {
+      const ids = [], names = [];
+      document.querySelectorAll('[data-rq51-id]:checked').forEach(el => {
+        ids.push(el.dataset.rq51Id);
+        names.push(el.dataset.rq51Name);
+      });
+      if (!ids.length) { alert('Selecione ao menos um participante.'); return; }
+      if (typeof questsState === 'undefined' || !Array.isArray(questsState.quests)) {
+        alert('Lista de missões indisponível.');
+        return;
+      }
+      const obj = {
+        id: (typeof newId === 'function' ? newId('quest') : ('quest-' + Date.now())),
+        title: t.title,
+        desc: t.desc,
+        difficulty: t.difficulty,
+        participantIds: ids,
+        participantNames: names,
+        rewardXp: t.rewardXp,
+        rewardCoins: t.rewardCoins,
+        completed: false,
+        rewardsGranted: false,
+        completedAt: null,
+        fromReadyTemplate: true
+      };
+      questsState.quests.push(obj);
+      if (typeof saveQuestsState === 'function') saveQuestsState();
+      try { close(); } catch (e) {}
+      if (typeof renderQuests === 'function') renderQuests();
+      try { playSfx('confirm'); } catch (e) {}
+      alert('Missão adicionada à sua lista. O progresso fica salvo independentemente da renovação das ofertas.');
+    };
+  }
+
+  function ensureReadyQuestsUI() {
+    const wrap = document.querySelector('#questsOverlay .quests-wrap');
+    if (!wrap) return;
+    let box = document.getElementById('ceReadyQuests47');
+    if (!box) {
+      box = document.createElement('section');
+      box.id = 'ceReadyQuests47';
+      box.style.cssText = 'margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)';
+      const head = wrap.querySelector(':scope > .row');
+      if (head) head.insertAdjacentElement('afterend', box);
+      else wrap.insertBefore(box, wrap.firstChild);
+    }
+    // UI estilo Loja
+    if (!document.getElementById('ceReadyTimerDisplay51')) {
+      box.innerHTML =
+        '<div class="row between" style="flex-wrap:wrap;gap:8px;align-items:flex-start">' +
+          '<div><b>Missões prontas</b><div class="tiny muted">Ofertas automáticas · não alteram missões manuais ou em andamento</div></div>' +
+          '<div style="text-align:right">' +
+            '<div class="shop-timer" id="ceReadyTimerDisplay51">--:--</div>' +
+            '<div class="tiny muted" id="ceReadyTimerHint51">Intervalo</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:end">' +
+          '<label class="tiny">Intervalo<select id="ceReadyInterval51" style="display:block;min-width:140px"></select></label>' +
+          '<label class="tiny" id="ceReadyCustomWrap51" style="display:none">Minutos<input id="ceReadyCustomMin51" type="number" min="1" step="1" style="width:90px"></label>' +
+          '<button type="button" class="secondary small-btn" id="ceReadySaveInterval51">Salvar intervalo</button>' +
+          '<button type="button" class="small-btn" id="ceReadyRefresh51">Atualizar</button>' +
+        '</div>' +
+        '<div id="ceReadyQuestGrid51" class="grid2" style="margin-top:12px"></div>';
+      // also alias old grid id for compatibility
+      const g = document.getElementById('ceReadyQuestGrid51');
+      if (g) g.id = 'ceReadyQuestGrid51';
+    }
+    // fill interval select
+    const sel = document.getElementById('ceReadyInterval51');
+    if (sel && !sel.dataset.filled) {
+      sel.dataset.filled = '1';
+      const match = INTERVALS.find(x => x.ms && x.ms === readyQuestState.intervalMs);
+      sel.innerHTML = INTERVALS.map(x =>
+        '<option value="' + x.ms + '"' +
+        ((match && x.ms === readyQuestState.intervalMs) || (!match && x.ms === 0) ? ' selected' : '') +
+        '>' + x.label + '</option>'
+      ).join('');
+      if (!match) {
+        const cw = document.getElementById('ceReadyCustomWrap51');
+        if (cw) cw.style.display = '';
+        const ci = document.getElementById('ceReadyCustomMin51');
+        if (ci) ci.value = Math.round(readyQuestState.intervalMs / 60000);
+      }
+      sel.onchange = () => {
+        const cw = document.getElementById('ceReadyCustomWrap51');
+        if (cw) cw.style.display = Number(sel.value) === 0 ? '' : 'none';
+      };
+    }
+    const saveBtn = document.getElementById('ceReadySaveInterval51');
+    if (saveBtn && !saveBtn.dataset.bound) {
+      saveBtn.dataset.bound = '1';
+      saveBtn.onclick = () => {
+        let ms = Number(document.getElementById('ceReadyInterval51').value);
+        if (ms === 0) {
+          const mins = Math.max(1, Number(document.getElementById('ceReadyCustomMin51').value) || 60);
+          ms = mins * 60 * 1000;
+        }
+        readyQuestState.intervalMs = Math.max(60 * 1000, ms);
+        // Se o tempo restante for maior que o novo intervalo, ajusta
+        if (readyQuestState.nextRefreshAt - Date.now() > readyQuestState.intervalMs) {
+          readyQuestState.nextRefreshAt = Date.now() + readyQuestState.intervalMs;
+        }
+        saveReadyState();
+        updateReadyTimerUi();
+        try { playSfx('confirm'); } catch (e) {}
+        alert('Intervalo salvo: ' + Math.round(readyQuestState.intervalMs / 60000) + ' minutos.');
+      };
+    }
+    const refreshBtn = document.getElementById('ceReadyRefresh51');
+    if (refreshBtn && !refreshBtn.dataset.bound) {
+      refreshBtn.dataset.bound = '1';
+      refreshBtn.onclick = () => {
+        refreshReadyQuests(true);
+        renderReadyQuestGrid51();
+        updateReadyTimerUi();
+        try { playSfx('confirm'); } catch (e) {}
+      };
+    }
+    // limpar UI legada incompleta da v48 se existir fora
+    const legacyTimer = document.getElementById('ceQuestInterval48');
+    if (legacyTimer) {
+      const row = legacyTimer.closest('.row');
+      if (row && row.id !== 'ceReadyQuests47') row.remove();
+    }
+    renderReadyQuestGrid51();
+    startReadyTimer();
+  }
+
+  // Patch openQuests
+  if (typeof openQuests === 'function') {
+    const _oq = openQuests;
+    window.openQuests = openQuests = function() {
+      _oq.apply(this, arguments);
+      try { ensureReadyQuestsUI(); } catch (err) { console.warn('Missões prontas:', err); }
+    };
+  }
+
+  // Ao carregar, garantir catch-up do timer (mesmo com app fechado)
+  try {
+    ensureReadyStock();
+    saveReadyState();
+  } catch (e) {}
+
+  // Ordenar temas alfabeticamente de novo (inclui Sonic e Ravena)
+  const themeSelect = document.getElementById('themeSelect');
+  if (themeSelect) {
+    const current = themeSelect.value;
+    const options = [...themeSelect.options].sort((a, b) =>
+      a.textContent.localeCompare(b.textContent, 'pt-BR', { sensitivity: 'base' })
+    );
+    themeSelect.replaceChildren(...options);
+    if ([...themeSelect.options].some(o => o.value === current)) themeSelect.value = current;
+  }
+
+  console.info('[Crônicas do Éter] Atualização 51 carregada');
+})();
+
 })();
 
 </script>
