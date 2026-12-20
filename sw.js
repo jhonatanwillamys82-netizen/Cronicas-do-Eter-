@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v46-logo-themes-sfx';
+const CACHE = 'cronicas-eter-v47-animations-missions';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',

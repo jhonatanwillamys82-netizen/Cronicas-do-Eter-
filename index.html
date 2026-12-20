@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=46">
+<link rel="manifest" href="./manifest.webmanifest?v=47">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=46" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=46" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=46" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=47" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=47" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=47" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -1510,6 +1510,43 @@ body.a11y-large button { min-height: 44px; }
   --modal-backdrop: rgba(5,2,20,.88);
 }
 
+
+/* Atualização 47 — animações, navegação e apresentação */
+:root { --ce-motion-fast: 160ms; --ce-motion: 260ms; }
+#shopOverlay, #mapsOverlay, #questsOverlay {
+  opacity: 0; transition: opacity 220ms ease, visibility 220ms ease;
+}
+#shopOverlay.open, #mapsOverlay.open, #questsOverlay.open { opacity: 1; }
+#shopOverlay > .shop-wrap, #mapsOverlay > .maps-wrap, #questsOverlay > .quests-wrap {
+  transform: translateY(12px) scale(.99);
+  transition: transform 260ms cubic-bezier(.2,.75,.25,1);
+}
+#shopOverlay.open > .shop-wrap, #mapsOverlay.open > .maps-wrap, #questsOverlay.open > .quests-wrap {
+  transform: translateY(0) scale(1);
+}
+.ce-animated-bar { transition: width 520ms cubic-bezier(.2,.75,.25,1), background-color 250ms ease; }
+.ce-panel-hidden { display:none !important; }
+.ce-panel-toggle { margin: 0 0 8px auto; font-size: .78rem; padding: 5px 9px; }
+.ce-appear { animation: ceAppear 240ms ease both; }
+@keyframes ceAppear { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+#ceIntro {
+ position:fixed; inset:0; z-index:99999; display:grid; place-items:center;
+ background:radial-gradient(ellipse at center,#252b42 0%,#101219 68%);
+ opacity:1; transition:opacity 650ms ease; pointer-events:auto;
+}
+#ceIntro.ce-intro-out { opacity:0; pointer-events:none; }
+#ceIntro img { width:min(54vw,260px); max-height:40vh; object-fit:contain;
+ filter:drop-shadow(0 0 18px #d7ad6288); animation:ceLogoIn 900ms cubic-bezier(.2,.75,.25,1) both; }
+#ceIntro .ce-intro-glow { position:absolute; width:min(72vw,360px); aspect-ratio:1; border-radius:50%;
+ background:radial-gradient(circle,#d7ad6233,transparent 68%); animation:ceGlow 2.1s ease-in-out infinite alternate; }
+@keyframes ceLogoIn { from {opacity:0;transform:scale(.86);filter:blur(7px) drop-shadow(0 0 0 transparent)} to {opacity:1;transform:scale(1);filter:drop-shadow(0 0 18px #d7ad6288)} }
+@keyframes ceGlow { from {transform:scale(.8);opacity:.45} to {transform:scale(1.12);opacity:1} }
+[data-theme="spider"] { --bg:#101a2b; --bg-grad:radial-gradient(ellipse at top,#253d65 0,#101a2b 60%); --panel:#172944; --panel-grad:linear-gradient(145deg,#203b60,#15253d); --gold:#e34b52; --btn-bg:#173d70; --btn-border:#e34b52; --text:#f5f7ff; --line:#38577e; }
+[data-theme="gwen"] { --bg:#211b2a; --bg-grad:radial-gradient(ellipse at top,#47334f 0,#211b2a 60%); --panel:#30263a; --panel-grad:linear-gradient(145deg,#49364f,#2a2232); --gold:#f2a9d1; --btn-bg:#754c78; --btn-border:#f2a9d1; --text:#fff5fb; --line:#795b78; }
+@media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+
 </style>
 </head>
 <body>
@@ -1595,7 +1632,10 @@ body.a11y-large button { min-height: 44px; }
         <option value="azul-dourado">Azul e dourado</option>
         <option value="azul-prata">Azul e prata</option>
         <option value="azul-neon">Azul neon</option>
-      </select>
+      
+        <option value="spider">Aranha (Azul e Vermelho)</option>
+        <option value="gwen">Gwen (Rosa e Branco)</option>
+</select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
         <input type="range" id="sfxVolume" min="0" max="100" value="55" style="width:80px">
@@ -8924,6 +8964,163 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
 
 
 
+
+
+// ========== ATUALIZAÇÃO 47 — MELHORIAS ==========
+(function initUpdate47() {
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $47 = (s, r=document) => r.querySelector(s);
+
+  // 1) Barra de vida e mana com transição visual.
+  const originalRender47 = render;
+  let battleResultShown47 = false;
+  render = function(...args) {
+    const result = originalRender47.apply(this, args);
+    requestAnimationFrame(() => {
+      document.querySelectorAll('#units .hp-fill, #units .mana-fill, #units .bar-fill, #units [data-bar], #units .bar > i').forEach(el => el.classList.add('ce-animated-bar'));
+      document.querySelectorAll('#units .unit-card, #units .participant-card').forEach(el => el.classList.add('ce-appear'));
+    });
+    checkBattleResult47();
+    return result;
+  };
+
+  // 2) Telas de vitória e derrota, verificadas pelos participantes presentes.
+  function checkBattleResult47() {
+    if (battleResultShown47 || !state || !Array.isArray(state.units) || !state.units.length) return;
+    const heroes = state.units.filter(u => u.kind === 'Personagem');
+    const enemies = state.units.filter(u => u.kind === 'Monstro');
+    if (!heroes.length || !enemies.length) return;
+    const heroesDown = heroes.every(u => Number(u.hp) <= 0);
+    const enemiesDown = enemies.every(u => Number(u.hp) <= 0);
+    if (!heroesDown && !enemiesDown) return;
+    battleResultShown47 = true;
+    const victory = enemiesDown && !heroesDown;
+    const overlay = document.createElement('div');
+    overlay.className = 'ce-result-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99990;display:grid;place-items:center;padding:20px;background:#070a10dd;backdrop-filter:blur(7px);';
+    overlay.innerHTML = `<div style="width:min(100%,440px);padding:26px;border:1px solid var(--gold);border-radius:20px;background:var(--panel-grad,var(--panel));text-align:center;box-shadow:0 18px 60px #0009" class="ce-appear">
+      <div style="font-size:3rem;margin-bottom:8px">${victory ? '🏆' : '🌑'}</div>
+      <h2 style="margin:0 0 8px">${victory ? 'Vitória!' : 'Derrota'}</h2>
+      <p class="muted">${victory ? 'Todos os inimigos foram derrotados.' : 'Todos os participantes aliados foram derrotados.'}</p>
+      <button type="button" id="ceResultClose47">Continuar</button>
+    </div>`;
+    document.body.appendChild(overlay);
+    $47('#ceResultClose47', overlay).onclick = () => overlay.remove();
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  }
+
+  // 3) Controles para recolher painéis independentes do conteúdo.
+  function addPanelToggles47() {
+    const candidates = [...document.querySelectorAll('main .panel, main .card, main .section, main details')];
+    candidates.forEach((panel, i) => {
+      if (panel.dataset.ceToggle47 || panel.closest('.modal,.overlay')) return;
+      const head = panel.querySelector(':scope > h2, :scope > h3, :scope > .panel-title, :scope > .row');
+      if (!head) return;
+      panel.dataset.ceToggle47 = '1';
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'secondary ce-panel-toggle'; btn.textContent = 'Ocultar painel';
+      btn.setAttribute('aria-expanded','true');
+      btn.addEventListener('click', () => {
+        const hidden = panel.classList.toggle('ce-panel-hidden');
+        btn.textContent = hidden ? 'Mostrar painel' : 'Ocultar painel';
+        btn.setAttribute('aria-expanded', String(!hidden));
+      });
+      head.appendChild(btn);
+    });
+  }
+  addPanelToggles47();
+
+  // 4) Animações de abertura em opções e seções expansíveis.
+  document.addEventListener('toggle', e => {
+    if (e.target instanceof HTMLDetailsElement && e.target.open) e.target.classList.add('ce-appear');
+  }, true);
+  document.addEventListener('click', e => {
+    const target = e.target.closest('button, [role="button"]');
+    if (!target || target.id === 'ceResultClose47') return;
+    const parent = target.closest('.panel, .card, .section');
+    if (parent) parent.classList.add('ce-appear');
+  });
+
+  // 5) Ordenação alfabética e filtro de temas.
+  const themeSelect = $47('#themeSelect');
+  if (themeSelect) {
+    const current = themeSelect.value;
+    const options = [...themeSelect.options].sort((a,b) => a.textContent.localeCompare(b.textContent,'pt-BR',{sensitivity:'base'}));
+    themeSelect.replaceChildren(...options);
+    themeSelect.value = current;
+    const search = document.createElement('input');
+    search.type = 'search'; search.id = 'ceThemeSearch47'; search.placeholder = 'Filtrar temas...';
+    search.setAttribute('aria-label','Filtrar temas pelo nome');
+    search.style.cssText = 'max-width:170px;min-width:115px';
+    themeSelect.parentElement.insertBefore(search, themeSelect.nextSibling);
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLocaleLowerCase('pt-BR');
+      [...themeSelect.options].forEach(o => { o.hidden = !!q && !o.textContent.toLocaleLowerCase('pt-BR').includes(q); });
+    });
+  }
+
+  // 6) Missões prontas, sem interferir nas missões criadas pelo usuário.
+  const questHead = $47('#questsOverlay .quests-wrap > .row');
+  if (questHead && $47('#ceReadyQuests47') === null) {
+    const box = document.createElement('section');
+    box.id = 'ceReadyQuests47';
+    box.className = 'ce-appear';
+    box.style.cssText = 'margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)';
+    box.innerHTML = `<div class="row between" style="flex-wrap:wrap;gap:8px"><div><b>Missões prontas</b><div class="tiny muted">Sugestões renovadas a cada 24 horas.</div></div><span class="tag" id="ceQuestRefresh47"></span></div><div id="ceReadyQuestGrid47" class="grid2" style="margin-top:10px"></div>`;
+    questHead.insertAdjacentElement('afterend', box);
+    const templates = [
+      {title:'Ecos da Floresta',difficulty:'Fácil',desc:'Investigue os sinais estranhos que surgiram em uma região florestal.',rewardXp:80,rewardCoins:35},
+      {title:'Rastro dos Saqueadores',difficulty:'Normal',desc:'Siga as pistas deixadas por um grupo de saqueadores e recupere os bens perdidos.',rewardXp:140,rewardCoins:65},
+      {title:'Ruínas Esquecidas',difficulty:'Difícil',desc:'Explore ruínas antigas e descubra o que está escondido em seu interior.',rewardXp:220,rewardCoins:100},
+      {title:'O Guardião Adormecido',difficulty:'Épica',desc:'Encontre uma passagem protegida por uma criatura ancestral.',rewardXp:350,rewardCoins:160},
+      {title:'O Selo do Éter',difficulty:'Lendária',desc:'Investigue uma ruptura misteriosa ligada à energia do Éter.',rewardXp:500,rewardCoins:250}
+    ];
+    const key = 'ce_ready_quests_rotation_v47';
+    let rotation = {};
+    try { rotation = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch(e) {}
+    const day = Math.floor(Date.now() / 86400000);
+    if (rotation.day !== day) {
+      rotation = {day, order: templates.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3)};
+      try { localStorage.setItem(key, JSON.stringify(rotation)); } catch(e) {}
+    }
+    const grid = $47('#ceReadyQuestGrid47');
+    const refresh = $47('#ceQuestRefresh47');
+    refresh.textContent = 'Renova em até 24h';
+    grid.innerHTML = (rotation.order || [0,1,2]).map(i => {
+      const t = templates[i];
+      return `<article style="padding:10px;border:1px solid var(--line);border-radius:10px"><b>${t.title}</b><div class="tiny muted">${t.difficulty} · ${t.rewardXp} XP · ${t.rewardCoins} moedas</div><p class="tiny">${t.desc}</p><button type="button" class="small-btn" data-ready-quest47="${i}">Adicionar missão</button></article>`;
+    }).join('');
+    grid.addEventListener('click', e => {
+      const btn = e.target.closest('[data-ready-quest47]');
+      if (!btn) return;
+      const t = templates[Number(btn.dataset.readyQuest47)];
+      const chars = allKnownCharacters();
+      if (!chars.length) { alert('Cadastre ou adicione um personagem antes de aceitar uma missão.'); return; }
+      const checks = chars.map(c => `<label style="display:block;margin:6px 0"><input type="checkbox" data-rq-id="${esc(c.id)}" data-rq-name="${esc(c.name)}"> ${esc(c.name)}</label>`).join('');
+      modal('Adicionar missão pronta', `<div class="formstack"><p>${esc(t.desc)}</p><b>Escolha os participantes:</b><div style="max-height:190px;overflow:auto">${checks}</div><button type="button" id="ceAcceptReady47">Adicionar à minha lista</button><button type="button" class="secondary" id="ceCancelReady47">Cancelar</button></div>`);
+      $47('#ceCancelReady47').onclick = close;
+      $47('#ceAcceptReady47').onclick = () => {
+        const ids=[], names=[];
+        document.querySelectorAll('[data-rq-id]:checked').forEach(el=>{ids.push(el.dataset.rqId);names.push(el.dataset.rqName);});
+        if (!ids.length) { alert('Selecione ao menos um participante.'); return; }
+        questsState.quests.push({id:newId('quest'),title:t.title,desc:t.desc,difficulty:t.difficulty,participantIds:ids,participantNames:names,rewardXp:t.rewardXp,rewardCoins:t.rewardCoins,completed:false,rewardsGranted:false,completedAt:null,readyTemplate:true});
+        saveQuestsState(); close(); renderQuests();
+      };
+    });
+  }
+
+  // 7) Animação de entrada: uma vez por sessão, usando a logo já existente.
+  if (!sessionStorage.getItem('ce_intro_seen47')) {
+    sessionStorage.setItem('ce_intro_seen47','1');
+    const intro = document.createElement('div');
+    intro.id = 'ceIntro';
+    intro.innerHTML = `<div class="ce-intro-glow"></div><img src="./logo.jpg" alt="Crônicas do Éter"><div style="position:absolute;bottom:18%;font-size:.72rem;letter-spacing:.24em;color:#d7ad62">CRÔNICAS DO ÉTER</div>`;
+    document.body.appendChild(intro);
+    const finish = () => { intro.classList.add('ce-intro-out'); setTimeout(()=>intro.remove(),700); };
+    setTimeout(finish, reducedMotion ? 300 : 1900);
+    intro.addEventListener('click', finish, {once:true});
+  }
+})();
 
 renderBestiary();
 renderCharLib();
