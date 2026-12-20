@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=40">
+<link rel="manifest" href="./manifest.webmanifest?v=46">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon.svg?v=40" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon.svg?v=40">
+<link rel="icon" href="./icon-192.png?v=46" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=46" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=46" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -450,6 +451,20 @@ header {
   font-size: 10px;
   font-weight: 800;
 }
+.app-logo {
+  width: 56px; height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  border: 2px solid var(--gold);
+  flex-shrink: 0;
+}
+.header-title { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.header-title .app-logo { margin-bottom: 4px; }
+@media (min-width: 700px) {
+  .header-title { flex-direction: row; align-items: center; gap: 12px; }
+  .app-logo { width: 64px; height: 64px; margin-bottom: 0; }
+}
 .brand {
   font-family: Georgia, serif;
   font-size: 26px;
@@ -853,7 +868,21 @@ footer {
 }
 @media (max-width: 480px) {
   .grid3 { grid-template-columns: 1fr 1fr; }
-  .brand { font-size: 22px; }
+  .app-logo {
+  width: 56px; height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  border: 2px solid var(--gold);
+  flex-shrink: 0;
+}
+.header-title { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.header-title .app-logo { margin-bottom: 4px; }
+@media (min-width: 700px) {
+  .header-title { flex-direction: row; align-items: center; gap: 12px; }
+  .app-logo { width: 64px; height: 64px; margin-bottom: 0; }
+}
+.brand { font-size: 22px; }
   button { padding: 9px 10px; }
   .header-wrap { justify-content: center; text-align: center; }
   .header-title { text-align: center; }
@@ -1119,7 +1148,21 @@ footer {
 }
 body.a11y-large { font-size: 17px; }
 body.a11y-large .tiny { font-size: 12px; }
-body.a11y-large .brand { font-size: 28px; }
+body.a11y-large .app-logo {
+  width: 56px; height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  border: 2px solid var(--gold);
+  flex-shrink: 0;
+}
+.header-title { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.header-title .app-logo { margin-bottom: 4px; }
+@media (min-width: 700px) {
+  .header-title { flex-direction: row; align-items: center; gap: 12px; }
+  .app-logo { width: 64px; height: 64px; margin-bottom: 0; }
+}
+.brand { font-size: 28px; }
 body.a11y-large button { min-height: 44px; }
 :focus-visible {
   outline: 3px solid var(--gold) !important;
@@ -1430,6 +1473,43 @@ body.a11y-large button { min-height: 44px; }
   --shadow: 0 8px 24px rgba(0,10,40,.6); --modal-backdrop: rgba(0,0,15,.9);
 }
 
+
+:root[data-theme="eter-prismatico"],
+[data-pcolor="eter-prismatico"], [data-bcolor="eter-prismatico"] {
+  color-scheme: dark;
+  --bg: #0a0618;
+  --bg-grad: radial-gradient(ellipse at 30% 20%, #4c1d95 0%, transparent 45%),
+             radial-gradient(ellipse at 80% 10%, #0e7490 0%, transparent 40%),
+             radial-gradient(ellipse at 50% 90%, #9f1239 0%, transparent 45%),
+             linear-gradient(160deg, #0a0618 0%, #1e1b4b 50%, #0f172a 100%);
+  --header-bg: #120a28ee;
+  --panel: #1a1040;
+  --panel-grad: linear-gradient(145deg, #2e1065, #1e1b4b 40%, #164e63 100%);
+  --panel2: #312e81;
+  --unit-bg: #150c30;
+  --input-bg: #0c0820;
+  --line: #7c3aed;
+  --gold: #f0abfc;
+  --gold-shadow: #22d3ee55;
+  --btn-bg: #5b21b6;
+  --btn-border: #22d3ee;
+  --btn-text: #faf5ff;
+  --danger-bg: #4c0519;
+  --danger-border: #f43f5e;
+  --danger-text: #ffe4e6;
+  --notice-bg: #1e1b4b;
+  --notice-border: #a78bfa;
+  --notice-text: #e9d5ff;
+  --text: #f5f3ff;
+  --muted: #c4b5fd;
+  --bar-bg: #312e81;
+  --green: #4ade80;
+  --red: #fb7185;
+  --blue: #22d3ee;
+  --shadow: 0 8px 28px rgba(76,29,149,.45);
+  --modal-backdrop: rgba(5,2,20,.88);
+}
+
 </style>
 </head>
 <body>
@@ -1457,9 +1537,12 @@ body.a11y-large button { min-height: 44px; }
   </div>
   <div class="header-wrap header-collapsible" id="headerMainBlock">
     <div class="header-title">
-      <div class="kicker">SISTEMA DE COMBATE</div>
-      <div class="brand">CRÔNICAS DO ÉTER</div>
-      <div class="subtitle">SIMULADOR DE BATALHA</div>
+      <img src="./logo-header.jpg?v=46" alt="Crônicas do Éter" class="app-logo" width="56" height="56">
+      <div>
+        <div class="kicker">SISTEMA DE COMBATE</div>
+        <div class="brand">CRÔNICAS DO ÉTER</div>
+        <div class="subtitle">SIMULADOR DE BATALHA</div>
+      </div>
     </div>
     <div class="theme-bar" style="flex-wrap:wrap;gap:8px;align-items:center">
       <span>Tema:</span>
@@ -1830,7 +1913,27 @@ const NEW_THEMES = [
   { id: 'roxo-preto',        label: 'Roxo e Preto',      mode: 'dark',  bg: '#040406', base: '#130c1c', accent: '#a35bff', btn: '#3d1a6e', btnBorder: '#7a3fc8', btnText: '#f2eaff', text: '#eee8f6', muted: '#a398ba' },
   { id: 'violeta-magico',    label: 'Violeta Mágico',    mode: 'dark',  bg: '#1a0833', base: '#32105e', accent: '#e8bcff', btn: '#8a35e8', btnBorder: '#e8bcff', btnText: '#ffffff', text: '#fbf0ff', muted: '#d2aaf2' },
   { id: 'roxo-real',         label: 'Roxo Real',         mode: 'dark',  bg: '#1b0630', base: '#3c0f5e', accent: '#f0d0ff', btn: '#7e1fae', btnBorder: '#d9a0ff', btnText: '#fdf2ff', text: '#f7e8ff', muted: '#cfa6e4' },
-  { id: 'roxo-neon',         label: 'Roxo Neon',         mode: 'dark',  bg: '#09001a', base: '#1a0636', accent: '#ff3dff', btn: '#a010e0', btnBorder: '#ff5cff', btnText: '#ffffff', text: '#fff0ff', muted: '#e0a2f4' }
+  { id: 'roxo-neon',         label: 'Roxo Neon',         mode: 'dark',  bg: '#09001a', base: '#1a0636', accent: '#ff3dff', btn: '#a010e0', btnBorder: '#ff5cff', btnText: '#ffffff', text: '#fff0ff', muted: '#e0a2f4' },
+
+  // Atualização 46 — Brancos, pretos, cinzas, amarelos, dourados e Éter Prismático
+  { id: 'branco-puro',        label: 'Branco puro',         mode: 'light', bg: '#fafafa', base: '#ffffff', accent: '#2563eb', btn: '#e5e7eb', btnBorder: '#9ca3af', btnText: '#111827', text: '#111827', muted: '#6b7280' },
+  { id: 'branco-gelo',        label: 'Branco gelo',         mode: 'light', bg: '#f0f9ff', base: '#f8fafc', accent: '#0ea5e9', btn: '#e0f2fe', btnBorder: '#38bdf8', btnText: '#0c4a6e', text: '#0f172a', muted: '#64748b' },
+  { id: 'branco-pergaminho',  label: 'Branco pergaminho',   mode: 'light', bg: '#faf6ef', base: '#fffdf8', accent: '#b45309', btn: '#f5e6c8', btnBorder: '#d4a017', btnText: '#3b2a0a', text: '#1c1408', muted: '#8a7355' },
+  { id: 'preto-absoluto',     label: 'Preto absoluto',      mode: 'dark',  bg: '#000000', base: '#0a0a0a', accent: '#e5e5e5', btn: '#1a1a1a', btnBorder: '#525252', btnText: '#fafafa', text: '#f5f5f5', muted: '#a3a3a3' },
+  { id: 'preto-veludo',       label: 'Preto veludo',        mode: 'dark',  bg: '#0c0a0f', base: '#16121c', accent: '#c4b5fd', btn: '#2e1065', btnBorder: '#8b5cf6', btnText: '#ede9fe', text: '#f5f3ff', muted: '#a78bfa' },
+  { id: 'preto-carvao',       label: 'Preto carvão',        mode: 'dark',  bg: '#121212', base: '#1e1e1e', accent: '#fbbf24', btn: '#292524', btnBorder: '#78716c', btnText: '#fafaf9', text: '#fafaf9', muted: '#a8a29e' },
+  { id: 'cinza-claro',        label: 'Cinza claro',         mode: 'light', bg: '#e5e7eb', base: '#f3f4f6', accent: '#374151', btn: '#d1d5db', btnBorder: '#6b7280', btnText: '#111827', text: '#1f2937', muted: '#6b7280' },
+  { id: 'cinza-medio',        label: 'Cinza médio',         mode: 'dark',  bg: '#374151', base: '#4b5563', accent: '#e5e7eb', btn: '#6b7280', btnBorder: '#9ca3af', btnText: '#f9fafb', text: '#f9fafb', muted: '#d1d5db' },
+  { id: 'cinza-ardosia',      label: 'Cinza ardósia',       mode: 'dark',  bg: '#0f172a', base: '#1e293b', accent: '#94a3b8', btn: '#334155', btnBorder: '#64748b', btnText: '#f1f5f9', text: '#f1f5f9', muted: '#94a3b8' },
+  { id: 'cinza-prata',        label: 'Cinza prata',         mode: 'light', bg: '#c0c5ce', base: '#e8eaef', accent: '#1e293b', btn: '#94a3b8', btnBorder: '#475569', btnText: '#0f172a', text: '#0f172a', muted: '#475569' },
+  { id: 'amarelo-claro',      label: 'Amarelo claro',       mode: 'light', bg: '#fefce8', base: '#fef9c3', accent: '#ca8a04', btn: '#fde047', btnBorder: '#eab308', btnText: '#422006', text: '#422006', muted: '#a16207' },
+  { id: 'amarelo-vibrante',   label: 'Amarelo vibrante',    mode: 'light', bg: '#fef08a', base: '#fde047', accent: '#a16207', btn: '#eab308', btnBorder: '#ca8a04', btnText: '#422006', text: '#1c1906', muted: '#854d0e' },
+  { id: 'amarelo-queimado',   label: 'Amarelo queimado',    mode: 'dark',  bg: '#1c1408', base: '#3d2a0a', accent: '#f59e0b', btn: '#92400e', btnBorder: '#d97706', btnText: '#fffbeb', text: '#fef3c7', muted: '#d4a574' },
+  { id: 'dourado-classico',   label: 'Dourado clássico',    mode: 'dark',  bg: '#1a1408', base: '#2c2110', accent: '#d4af37', btn: '#8b6914', btnBorder: '#d4af37', btnText: '#fff8dc', text: '#faf0d0', muted: '#c4a85a' },
+  { id: 'dourado-metalico',   label: 'Dourado metálico',    mode: 'dark',  bg: '#12100c', base: '#2a2418', accent: '#f5d76e', btn: '#6b5420', btnBorder: '#c9a227', btnText: '#fff8e7', text: '#f5ecd0', muted: '#b8a878' },
+  { id: 'dourado-escuro',     label: 'Dourado escuro',      mode: 'dark',  bg: '#0f0c06', base: '#1f180a', accent: '#b8860b', btn: '#5c4a12', btnBorder: '#9a7b0a', btnText: '#f5e6b8', text: '#e8d9a0', muted: '#a89050' },
+  { id: 'dourado-luminoso',   label: 'Dourado luminoso',    mode: 'dark',  bg: '#1a1505', base: '#3a2e0c', accent: '#ffe566', btn: '#c9a000', btnBorder: '#ffe566', btnText: '#1a1500', text: '#fff8d0', muted: '#e0c860' },
+  { id: 'eter-prismatico',    label: 'Éter Prismático',     mode: 'dark',  bg: '#0a0618', base: '#1a1040', accent: '#f0abfc', btn: '#5b21b6', btnBorder: '#22d3ee', btnText: '#faf5ff', text: '#f5f3ff', muted: '#c4b5fd' },
 ];
 (function registerNewThemes() {
   const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -1913,6 +2016,44 @@ function ensureAudio() {
   if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
+
+function _noiseBurst(dur, gainMul, delay, filterFreq) {
+  const ctx = ensureAudio();
+  if (!ctx || !sfxCfg.enabled) return;
+  const t0 = ctx.currentTime + (delay || 0);
+  const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const g = ctx.createGain();
+  const vol = sfxCfg.volume * (gainMul == null ? 0.08 : gainMul);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let node = src;
+  if (filterFreq) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = filterFreq;
+    f.Q.value = 0.8;
+    src.connect(f); node = f;
+  }
+  node.connect(g); g.connect(ctx.destination);
+  src.start(t0); src.stop(t0 + dur + 0.02);
+}
+function playDiceRollSound() {
+  if (!sfxCfg.enabled) return;
+  // Dados quicando na mesa — vários cliques de ruído filtrado
+  for (let i = 0; i < 8; i++) {
+    const d = 0.05 + i * 0.07;
+    const vol = 0.07 * (1 - i * 0.08);
+    _noiseBurst(0.045 + Math.random() * 0.02, vol, d, 800 + Math.random() * 1200);
+    _tone(180 + Math.random() * 80, 0.03, 'triangle', vol * 0.5, d);
+  }
+  _noiseBurst(0.08, 0.05, 0.58, 600);
+}
 function _tone(freq, dur, type, gainMul, delay, slideTo) {
   const ctx = ensureAudio();
   if (!ctx || !sfxCfg.enabled) return;
@@ -1932,41 +2073,43 @@ function _tone(freq, dur, type, gainMul, delay, slideTo) {
 /** Clique curto de teclado — um pouco mais alto que a v13, sem exagero. */
 function playKeyClick(variant) {
   if (!sfxCfg.enabled) return;
-  // Variações leves para não ficar 100% idêntico, mas todos são "tecla"
+  // Cliques suaves e naturais
   if (variant === 2) {
-    _tone(740, 0.035, 'square', 0.11);
-    _tone(520, 0.03, 'triangle', 0.06, 0.02);
+    _tone(520, 0.04, 'sine', 0.07);
+    _tone(380, 0.035, 'triangle', 0.04, 0.02);
   } else if (variant === 3) {
-    _tone(680, 0.04, 'square', 0.1);
+    _tone(460, 0.045, 'sine', 0.06);
   } else {
-    _tone(700, 0.032, 'square', 0.12);
-    _tone(480, 0.028, 'triangle', 0.05, 0.018);
+    _tone(500, 0.038, 'sine', 0.07);
+    _tone(340, 0.03, 'triangle', 0.035, 0.015);
   }
 }
 function playSfx(kind) {
   if (!sfxCfg.enabled) return;
   try {
-    // Dados: manter exatamente o som da Atualização 13
+    // Dados: rolagem realista + resultados mínimo / normal / máximo
     if (kind === 'dice') {
-      _tone(200, 0.05, 'square', 0.04);
-      _tone(260, 0.05, 'square', 0.035, 0.04);
-      _tone(320, 0.05, 'square', 0.03, 0.08);
+      playDiceRollSound();
       return;
     }
     if (kind === 'diceDone') {
-      _tone(600, 0.1, 'sine', 0.07);
-      _tone(900, 0.12, 'sine', 0.05, 0.07);
+      // Resultado normal — toque suave e natural
+      _tone(420, 0.09, 'sine', 0.06);
+      _tone(630, 0.1, 'triangle', 0.04, 0.05);
       return;
     }
     if (kind === 'diceFail') {
-      _tone(180, 0.12, 'sawtooth', 0.1, 0, 70);
-      _tone(90, 0.18, 'triangle', 0.08, 0.08, 50);
+      // Resultado mínimo — tom baixo e seco
+      _noiseBurst(0.1, 0.06, 0, 200);
+      _tone(140, 0.16, 'triangle', 0.08, 0, 70);
       return;
     }
     if (kind === 'diceCrit') {
-      _tone(520, 0.08, 'square', 0.09);
-      _tone(780, 0.1, 'sine', 0.08, 0.06);
-      _tone(1040, 0.14, 'sine', 0.07, 0.12);
+      // Resultado máximo — brilho mágico sutil (Éter)
+      _tone(520, 0.1, 'sine', 0.07);
+      _tone(780, 0.12, 'sine', 0.06, 0.06);
+      _tone(1170, 0.16, 'triangle', 0.05, 0.12);
+      _tone(1560, 0.1, 'sine', 0.03, 0.2);
       return;
     }
     // Todo o restante: som de tecla

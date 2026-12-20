@@ -1,5 +1,10 @@
-const CACHE = 'cronicas-eter-v44-crit-aoe-ui';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'cronicas-eter-v46-logo-themes-sfx';
+const FILES = [
+  './', './index.html', './manifest.webmanifest',
+  './logo-header.jpg', './logo.jpg',
+  './icon.png', './icon-192.png', './icon-512.png', './icon-180.png',
+  './favicon-32.png', './favicon-16.png'
+];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -17,7 +22,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  const isIdentity = /index\.html$|manifest\.webmanifest$|icon\.svg$|\/$/.test(url.pathname);
+  const path = url.pathname + url.search;
+  const isIdentity = /index\.html|manifest\.webmanifest|icon|logo|favicon|\/$/.test(path);
   if (isIdentity) {
     e.respondWith(
       fetch(e.request).then(res => {
