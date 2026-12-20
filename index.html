@@ -1521,8 +1521,6 @@ body.a11y-large button { min-height: 44px; }
 :root { --ce-motion-fast: 160ms; --ce-motion: 260ms; }
 /* overlay motion consolidado na Atualização 49 */
 .ce-animated-bar { transition: width 520ms cubic-bezier(.2,.75,.25,1), background-color 250ms ease; }
-.ce-panel-hidden { display:none !important; }
-.ce-panel-toggle { margin: 0 0 8px auto; font-size: .78rem; padding: 5px 9px; }
 .ce-appear { animation: ceAppear 240ms ease both; }
 @keyframes ceAppear { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 #ceIntro {
@@ -1581,11 +1579,7 @@ body.a11y-large button { min-height: 44px; }
 
 
 /* ===== Atualização 48 ===== */
-.ce-panel-collapsed > *:not(.ce-panel-head):not(.ce-panel-toggle):not(h2):not(h3):not(.panel-title):not(.row:first-child) {
-  display: none !important;
-}
-.ce-panel-collapsed { overflow: hidden; }
-.ce-panel-collapsed .ce-panel-toggle { margin-left: auto; }
+
 .panel, .card {
   transition: transform 320ms cubic-bezier(.2,.75,.25,1), opacity 280ms ease, box-shadow 280ms ease;
 }
@@ -1693,41 +1687,7 @@ body.a11y-large button { min-height: 44px; }
   }
 }
 
-/* 2) Botão recolher no canto */
-.ce-panel-toggle {
-  position: absolute !important;
-  top: 8px; right: 8px;
-  z-index: 5;
-  margin: 0 !important;
-  font-size: .72rem !important;
-  padding: 4px 8px !important;
-  opacity: .85;
-  min-width: auto;
-}
-.panel, .card { position: relative; }
-.ce-panel-head, .panel > h2:first-child, .panel > h3:first-child {
-  padding-right: 72px;
-  position: relative;
-  z-index: 2;
-}
-.ce-panel-collapsed {
-  overflow: hidden !important;
-  min-height: 0 !important;
-  padding-bottom: 10px !important;
-}
-.ce-panel-collapsed > *:not(h2):not(h3):not(.panel-title):not(.ce-panel-head):not(.ce-panel-toggle) {
-  display: none !important;
-}
-.ce-panel-collapsed > h2,
-.ce-panel-collapsed > h3,
-.ce-panel-collapsed > .panel-title,
-.ce-panel-collapsed > .ce-panel-head {
-  display: block !important;
-  margin-bottom: 0 !important;
-}
-.ce-panel-collapsed .ce-panel-toggle {
-  display: inline-block !important;
-}
+
 
 /* 3) Pulsação HP / Mana */
 .hp-fill, .bar > i.hp-like, [data-bar="hp"] {
@@ -1862,6 +1822,28 @@ main, header { position: relative; z-index: 1; }
   .ce-bg-particles { display: none !important; }
 }
 
+
+/* ===== Atualização 50 — painéis: recolher/expandir e espaçamento ===== */
+/* Decorações/partículas/botão precisam ficar FORA do fluxo (a regra genérica
+   ".panel > *:not(.ce-particles){position:relative}" as colocava no fluxo, criando
+   espaço vazio no fim dos painéis e cobrindo botões). */
+.panel > .ce-decor, .panel > .ce-decor-edge, .panel > .ce-particles, .panel > .ce-panel-toggle { position: absolute; }
+.panel > .ce-decor { right: 10px; bottom: 8px; }
+main > .panel { margin-bottom: 0 !important; align-self: start; }
+.ce-head { padding-right: 76px; }
+.ce-head .ce-title { margin-bottom: 8px; }
+.panel > .ce-panel-toggle {
+  top: 10px; right: 10px; z-index: 6; margin: 0 !important;
+  min-width: 44px; min-height: 34px; padding: 4px 10px !important;
+  font-size: .8rem !important; line-height: 1; opacity: .95; cursor: pointer;
+  pointer-events: auto;
+}
+/* Recolhido: somente título + botão de expandir */
+.panel.ce-panel-collapsed > :not(.ce-head):not(.ce-panel-toggle) { display: none !important; }
+.panel.ce-panel-collapsed .ce-only-expanded { display: none !important; }
+.panel.ce-panel-collapsed { min-height: 0 !important; height: auto !important; }
+.panel.ce-panel-collapsed .ce-head { margin: 0 !important; padding-bottom: 0; }
+.panel.ce-panel-collapsed .ce-head .ce-title { margin: 0 !important; }
 </style>
 </head>
 <body>
@@ -2159,6 +2141,7 @@ main, header { position: relative; z-index: 1; }
       </div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
         <button type="button" class="secondary small-btn" id="importCharLibBtn">Importar ficha</button>
+        <button type="button" class="secondary small-btn" id="recoverCharsBtn" title="Procurar e restaurar personagens de backups e dados antigos">Recuperar dados</button>
         <button id="addCharLibBtn">+ Novo personagem</button>
         <input type="file" id="importCharFile" accept=".m7char,application/json" style="display:none">
       </div>
@@ -2548,6 +2531,133 @@ function syncSfxUi() {
 })();
 
 
+
+
+// ==========================================
+// ATUALIZAÇÃO 50 — ARMAZENAMENTO SEGURO (CEStore)
+// Backups automáticos antes de qualquer alteração, cópia anterior (um passo atrás) de cada
+// gravação, proteção contra gravar lista vazia/ilegível sobre dados válidos e varredura de
+// dados antigos para recuperação. Nada aqui apaga dados do usuário sem ele pedir.
+// ==========================================
+const CEStore = (function () {
+  const BK_PREFIX = 'ce_backup_v50_';
+  const PREV_PREFIX = 'ce_prev_';
+  const CORRUPT_PREFIX = 'ce_corrupt_';
+  const CRIT = ['m7state', 'm7charlib', 'm7bestiary'];
+  const MAX_RECENT = 3;
+  const api = { loadErrors: {}, allowEmpty: {}, startupInfo: {} };
+
+  const rawGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const rawSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  const rawDel = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+  const keys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); } catch (e) {} return out; };
+  api.rawGet = rawGet; api.keys = keys;
+
+  // Lê e valida uma lista JSON. ok=false quando o texto existe mas não é uma lista legível.
+  function parseList(raw) {
+    if (raw === null || raw === undefined || raw === '') return { ok: true, list: [], empty: true };
+    try {
+      const v = JSON.parse(raw);
+      if (Array.isArray(v)) return { ok: true, list: v, empty: v.length === 0 };
+      return { ok: false, list: [], empty: true };
+    } catch (e) { return { ok: false, list: [], empty: true }; }
+  }
+  api.parseList = parseList;
+
+  function parseObj(raw) {
+    try { const v = JSON.parse(raw); return (v && typeof v === 'object') ? v : null; } catch (e) { return null; }
+  }
+  api.parseObj = parseObj;
+
+  function countChars(data) {
+    const cl = parseList(data && data.m7charlib);
+    return cl.ok ? cl.list.length : 0;
+  }
+
+  function listBackups() {
+    const out = [];
+    keys().filter(k => k && k.indexOf(BK_PREFIX) === 0).forEach(k => {
+      const o = parseObj(rawGet(k));
+      if (o && o.data && typeof o.data === 'object') out.push({ key: k, ts: Number(o.ts) || 0, reason: o.reason || '', data: o.data, chars: countChars(o.data) });
+    });
+    return out.sort((a, b) => b.ts - a.ts);
+  }
+  api.listBackups = listBackups;
+
+  function rotate() {
+    const all = listBackups();
+    const keep = new Set(all.slice(0, MAX_RECENT).map(b => b.key));
+    // protege o backup com mais personagens (nunca é descartado por rodízio)
+    const best = all.slice().sort((a, b) => b.chars - a.chars || b.ts - a.ts)[0];
+    if (best && best.chars > 0) keep.add(best.key);
+    all.forEach(b => { if (!keep.has(b.key)) rawDel(b.key); });
+  }
+
+  // Cria um backup se os dados críticos mudaram desde o último. Devolve a chave ou null.
+  api.makeBackup = function (reason) {
+    const data = {};
+    let any = false;
+    CRIT.forEach(k => { const r = rawGet(k); if (r !== null && r !== '' && r !== '[]') { data[k] = r; any = true; } });
+    if (!any) return null;
+    const last = listBackups()[0];
+    if (last && CRIT.every(k => (last.data[k] || null) === (data[k] || null))) return last.key;
+    const key = BK_PREFIX + Date.now();
+    const payload = JSON.stringify({ ts: Date.now(), reason: reason || 'automático', app: 'Crônicas do Éter 50', data });
+    if (!rawSet(key, payload)) {
+      // sem espaço: libera backups mais antigos (preservando o melhor) e tenta uma vez
+      const all = listBackups();
+      const best = all.slice().sort((a, b) => b.chars - a.chars)[0];
+      all.slice().reverse().forEach(b => { if (!(best && b.key === best.key) && !rawGet(key)) { rawDel(b.key); rawSet(key, payload); } });
+      if (!rawGet(key)) return null;
+    }
+    rotate();
+    return key;
+  };
+
+  // Inicialização: executa ANTES de carregar os dados. Só lê e copia.
+  api.startup = function () {
+    const info = api.startupInfo;
+    ['m7charlib', 'm7bestiary'].forEach(k => {
+      const raw = rawGet(k);
+      const p = parseList(raw);
+      if (!p.ok) {
+        api.loadErrors[k] = true;
+        // guarda o conteúdo ilegível para análise/recuperação e BLOQUEIA gravações por cima dele
+        rawSet(CORRUPT_PREFIX + k + '_' + Date.now(), raw);
+        info[k] = 'ilegível';
+      } else info[k] = p.list.length;
+    });
+    const st = rawGet('m7state');
+    if (st && !parseObj(st)) { api.loadErrors.m7state = true; rawSet(CORRUPT_PREFIX + 'm7state_' + Date.now(), st); }
+    try { info.backup = api.makeBackup('ao abrir o aplicativo'); } catch (e) { info.backup = null; }
+  };
+
+  // Gravação protegida. Devolve true se gravou.
+  api.write = function (key, value) {
+    const isList = (key === 'm7charlib' || key === 'm7bestiary');
+    if (isList && api.loadErrors[key]) { console.warn('CEStore: gravação bloqueada (dados anteriores ilegíveis):', key); return false; }
+    const cur = rawGet(key);
+    if (isList) {
+      const curP = parseList(cur), newP = parseList(value);
+      if (newP.empty && curP.ok && !curP.empty && !api.allowEmpty[key]) {
+        console.warn('CEStore: recusou gravar lista vazia sobre lista com dados:', key);
+        try { api.makeBackup('lista vazia recusada'); } catch (e) {}
+        return false;
+      }
+    }
+    api.allowEmpty[key] = false;
+    // cópia do valor anterior (um passo atrás), só quando mudou e era válido
+    if (cur && cur !== value && cur !== '[]') { if (!rawSet(PREV_PREFIX + key, cur)) rawDel(PREV_PREFIX + key); }
+    try { localStorage.setItem(key, value); return true; }
+    catch (e) {
+      // sem espaço: remove somente a cópia anterior e tenta de novo
+      rawDel(PREV_PREFIX + key);
+      try { localStorage.setItem(key, value); return true; } catch (e2) { console.warn('CEStore: falha ao gravar', key, e2); return false; }
+    }
+  };
+  return api;
+})();
+try { CEStore.startup(); } catch (e) { console.warn('CEStore.startup', e); }
 
 const fresh = () => ({ units: [], active: 0, round: 1, heal: 10, mana: 10, chest: [] });
 let state;
@@ -3008,7 +3118,9 @@ const save = () => {
   // Sincroniza participantes vinculados à Biblioteca/Biblioteca de Inimigos
   try { syncAllLinkedUnits(); } catch (e) { console.warn('syncAllLinkedUnits', e); }
   try {
-    localStorage.setItem('m7state', JSON.stringify(state));
+    // Se o estado salvo estava ilegível, não sobrescreve (cópia fica em ce_corrupt_*)
+    if (CEStore.loadErrors.m7state) { CEStore.loadErrors.m7state = false; }
+    if (!CEStore.write('m7state', JSON.stringify(state))) throw new Error('gravação recusada');
   } catch (e) {
     console.warn('Falha ao salvar estado (quota?)', e);
     try { alert('Aviso: não foi possível salvar automaticamente (armazenamento cheio).'); } catch (e2) {}
@@ -6395,9 +6507,217 @@ try {
   charLib = JSON.parse(localStorage.getItem('m7charlib') || '[]') || [];
   if (!Array.isArray(charLib)) charLib = [];
 } catch (e) { charLib = []; }
+// Atualização 50: entradas inválidas vão para quarentena (não somem) e registros sem id recebem um
+(function sanitizeLoadedLib50(listName) {
+  const L = charLib;
+  const bad = L.filter(c => !c || typeof c !== 'object' || Array.isArray(c));
+  if (bad.length) { try { localStorage.setItem('ce_quarantine_' + listName + '_' + Date.now(), JSON.stringify(bad)); } catch (e) {} }
+  charLib = L.filter(c => c && typeof c === 'object' && !Array.isArray(c));
+  charLib.forEach(c => { if (!c.id) c.id = newId('char'); });
+})('charlib');
 
 function saveCharLib() {
-  try { localStorage.setItem('m7charlib', JSON.stringify(charLib)); } catch (e) {}
+  try { return CEStore.write('m7charlib', JSON.stringify(charLib)); } catch (e) { return false; }
+}
+
+
+// ==========================================
+// ATUALIZAÇÃO 50 — RECUPERAÇÃO DE PERSONAGENS
+// Procura personagens em backups automáticos, cópias anteriores, batalha atual, histórico de
+// desfazer, chaves antigas do navegador e arquivos. Nunca restaura sozinho: o usuário confirma.
+// ==========================================
+const CE_KNOWN_KEYS = new Set(['m7state','m7charlib','m7bestiary','m7undo','m7theme','m7sfx','m7collapsed','m7quests','ce_panel_collapse_v50','ce_panel_collapse_v48']);
+function ceDupKey(c) {
+  const n = (v) => String(v || '').trim().toLowerCase();
+  return n(c.name) + '|' + n(c.race) + '|' + n(c.className);
+}
+function ceLooksLikeChar(c) {
+  return c && typeof c === 'object' && !Array.isArray(c) && typeof c.name === 'string' && c.name.trim() &&
+    (c.kind === undefined || c.kind === 'Personagem') &&
+    ['hp', 'maxHp', 'str', 'magic', 'level', 'className', 'race'].some(k => c[k] !== undefined);
+}
+function ceFmtDate(ts) { try { return new Date(ts).toLocaleString('pt-BR'); } catch (e) { return ''; } }
+
+// Procura candidatos. Devolve { cands:[{rec,source,fromUnit}], report:[{source,found,note}] }
+function scanRecoverableCharacters(extra) {
+  const cands = [], report = [];
+  const seen = new Set();
+  // já existentes na biblioteca atual (por id e por nome+raça+classe)
+  const haveIds = new Set(charLib.map(c => c.id));
+  const haveKeys = new Set(charLib.map(ceDupKey));
+  // Fontes de Biblioteca têm prioridade sobre fichas vindas de batalhas (que podem estar mais incompletas)
+  const queue = [];
+  const addList = (list, source, opts) => queue.push({ list, source, opts });
+  const processList = ({ list, source, opts }) => {
+    let found = 0, already = 0;
+    (Array.isArray(list) ? list : []).forEach(item => {
+      if (!ceLooksLikeChar(item)) return;
+      found++;
+      const k = ceDupKey(item);
+      if ((item.id && haveIds.has(item.id)) || haveKeys.has(k)) { already++; return; }
+      if (seen.has(k)) return;
+      seen.add(k);
+      cands.push({ rec: item, source, fromUnit: !!(opts && opts.fromUnit) });
+    });
+    report.push({ source, found, note: already ? `${already} já na Biblioteca` : '' });
+  };
+  // 1) backups automáticos
+  CEStore.listBackups().forEach(b => {
+    const src = `Backup automático de ${ceFmtDate(b.ts)}`;
+    const cl = CEStore.parseList(b.data.m7charlib);
+    if (b.data.m7charlib) { if (cl.ok) addList(cl.list, src + ' (Biblioteca)'); else report.push({ source: src + ' (Biblioteca)', found: 0, note: 'ilegível' }); }
+    const st = b.data.m7state ? CEStore.parseObj(b.data.m7state) : null;
+    if (st && Array.isArray(st.units)) addList(st.units, src + ' (batalha)', { fromUnit: true });
+  });
+  // 2) cópia anterior (um passo atrás)
+  const prev = CEStore.parseList(CEStore.rawGet('ce_prev_m7charlib'));
+  if (CEStore.rawGet('ce_prev_m7charlib')) { if (prev.ok) addList(prev.list, 'Cópia anterior da Biblioteca'); else report.push({ source: 'Cópia anterior da Biblioteca', found: 0, note: 'ilegível' }); }
+  // 3) batalha atual
+  addList(state.units, 'Participantes da batalha atual', { fromUnit: true });
+  // 4) histórico de desfazer
+  try {
+    const undo = JSON.parse(localStorage.getItem('m7undo') || '[]');
+    if (Array.isArray(undo)) { const all = []; undo.forEach(sn => { if (sn && Array.isArray(sn.units)) all.push(...sn.units); }); addList(all, 'Histórico de desfazer', { fromUnit: true }); }
+  } catch (e) {}
+  // 5) conteúdo ilegível guardado na abertura / quarentena
+  CEStore.keys().filter(k => k && (k.indexOf('ce_corrupt_') === 0 || k.indexOf('ce_quarantine_') === 0)).forEach(k => {
+    const raw = CEStore.rawGet(k);
+    const p = CEStore.parseList(raw);
+    if (p.ok) addList(p.list, `Quarentena (${k})`);
+    else {
+      // tentativa tolerante: extrai objetos {...} completos de um texto parcialmente corrompido
+      const salv = ceSalvageObjects(raw);
+      if (salv.length) addList(salv, `Texto danificado (${k}) — trechos legíveis`);
+      else report.push({ source: `Texto danificado (${k})`, found: 0, note: (raw || '').length + ' caracteres, sem fichas legíveis' });
+    }
+  });
+  // 6) outras chaves antigas do navegador que pareçam conter personagens
+  CEStore.keys().forEach(k => {
+    if (!k || CE_KNOWN_KEYS.has(k) || /^ce_(backup|prev|corrupt|quarantine)/.test(k)) return;
+    if (!/m7|cron|char|person|biblio|ether|eter|mundo|rpg/i.test(k)) return;
+    const o = CEStore.parseObj(CEStore.rawGet(k));
+    if (!o) return;
+    if (Array.isArray(o)) addList(o, `Chave antiga "${k}"`, { fromUnit: false });
+    else ['units', 'charLib', 'characters', 'personagens', 'library'].forEach(f => { if (Array.isArray(o[f])) addList(o[f], `Chave antiga "${k}" › ${f}`, { fromUnit: f === 'units' }); });
+  });
+  // 7) fontes adicionais (arquivo importado)
+  (extra || []).forEach(e => addList(e.list, e.source, { fromUnit: !!e.fromUnit }));
+  queue.filter(q => !(q.opts && q.opts.fromUnit)).concat(queue.filter(q => q.opts && q.opts.fromUnit)).forEach(processList);
+  return { cands, report };
+}
+// Recupera objetos JSON completos de um texto cortado/corrompido (somente leitura)
+function ceSalvageObjects(raw) {
+  const out = [];
+  if (typeof raw !== 'string') return out;
+  let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{') { if (depth === 0) start = i; depth++; }
+    else if (ch === '}') { depth--; if (depth === 0 && start >= 0) { try { const o = JSON.parse(raw.slice(start, i + 1)); if (ceLooksLikeChar(o)) out.push(o); } catch (e) {} start = -1; } if (depth < 0) depth = 0; }
+  }
+  return out;
+}
+// Converte o candidato em um registro de Biblioteca, preservando propriedades desconhecidas
+function ceCandidateToLibRecord(cand) {
+  let rec;
+  if (cand.fromUnit) { rec = Object.assign(deepClone(cand.rec), snapshotUnitForStorage(deepClone(cand.rec))); }
+  else rec = deepClone(cand.rec);
+  delete rec.fromCharLib; delete rec.fromBestiary; delete rec.syncToLib;
+  rec.kind = 'Personagem';
+  if (!rec.id || charLib.some(c => c.id === rec.id)) rec.id = newId('char');
+  return rec;
+}
+function openRecoveryDialog(extraSources) {
+  const extra = extraSources || [];
+  const { cands, report } = scanRecoverableCharacters(extra);
+  const backups = CEStore.listBackups();
+  const errs = Object.keys(CEStore.loadErrors).filter(k => CEStore.loadErrors[k]);
+  const repHtml = report.length
+    ? `<ul class="small" style="margin:6px 0 0 18px">${report.map(r => `<li>${esc(r.source)}: <b>${r.found}</b> ficha(s)${r.note ? ' — ' + esc(r.note) : ''}</li>`).join('')}</ul>`
+    : '<div class="small muted">Nenhuma fonte de dados antiga encontrada neste navegador.</div>';
+  const list = cands.map((c, i) => `<label class="check-label" style="align-items:flex-start;gap:8px">
+      <input type="checkbox" data-rec-i="${i}" checked>
+      <span><b>${esc(c.rec.name)}</b> <span class="tiny muted">${esc([c.rec.race, c.rec.className].filter(Boolean).join(' · '))}${c.rec.level ? ' · Nv. ' + esc(c.rec.level) : ''}</span><br><span class="tiny muted">Fonte: ${esc(c.source)}</span></span>
+    </label>`).join('');
+  modal('Recuperar dados', `<div class="formstack" id="ceRecoveryBox">
+    <div class="notice">Esta ferramenta <b>só lê</b> os dados guardados neste navegador. Nada é restaurado sem a sua confirmação, e personagens que já estão na Biblioteca não são duplicados nem alterados.</div>
+    <div class="small">Biblioteca atual: <b>${charLib.length}</b> personagem(ns) · Backups automáticos: <b>${backups.length}</b>${errs.length ? ` · <span style="color:var(--danger,#e66)">Atenção: dados ilegíveis em ${esc(errs.join(', '))} (guardados em segurança; gravação protegida)</span>` : ''}</div>
+    <details open><summary><b>Fontes verificadas</b></summary>${repHtml}</details>
+    <div id="ceRecList">${cands.length ? `<b>${cands.length} personagem(ns) recuperável(is) ainda não presente(s) na Biblioteca:</b><div class="formstack" style="margin-top:6px">${list}</div>` : '<div class="notice">Nenhum personagem recuperável encontrado (todos os registros legíveis já estão na Biblioteca, ou não existem dados antigos neste navegador).</div>'}</div>
+    ${cands.length ? '<button id="ceRestoreBtn">Restaurar selecionados</button>' : ''}
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <div class="small"><b>Tem um arquivo?</b> Importe um backup completo (.json) ou uma ficha (.m7char / .json) exportada antes. As fichas encontradas aparecem na lista acima para você confirmar.</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <button class="secondary" id="ceBackupFileBtn">Importar arquivo…</button>
+      <button class="secondary" id="ceExportAllBtn">Exportar backup completo</button>
+      <input type="file" id="ceBackupFile" accept=".json,.m7char,application/json" style="display:none">
+    </div>
+    <div id="ceRecResult" class="small" role="status"></div>
+    <button class="secondary" id="ceRecClose">Fechar</button>
+  </div>`);
+  $('#ceRecClose').onclick = close;
+  $('#ceExportAllBtn').onclick = () => {
+    try {
+      const data = {};
+      CEStore.keys().forEach(k => { if (k && (CE_KNOWN_KEYS.has(k) || /^ce_(backup|prev)/.test(k) || /shop|quest|map|m7/i.test(k))) data[k] = CEStore.rawGet(k); });
+      const blob = new Blob([JSON.stringify({ format: 'ce-backup', version: 1, exportedAt: new Date().toISOString(), data })], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Cronicas_do_Eter_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      $('#ceRecResult').textContent = 'Backup completo exportado.';
+    } catch (e) { $('#ceRecResult').textContent = 'Não foi possível exportar: ' + e.message; }
+  };
+  $('#ceBackupFileBtn').onclick = () => $('#ceBackupFile').click();
+  $('#ceBackupFile').onchange = (ev) => {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const o = JSON.parse(String(rd.result || ''));
+        const ex = [], src = 'Arquivo ' + f.name;
+        const push = (list, label, fromUnit) => { if (Array.isArray(list)) ex.push({ list, source: src + (label ? ' › ' + label : ''), fromUnit }); };
+        if (Array.isArray(o)) push(o, '', false);
+        else if (o && o.format === 'm7char' && o.character) push([o.character], '', false);
+        else if (o && o.format === 'ce-backup' && o.data) {
+          const cl = CEStore.parseList(o.data.m7charlib); if (cl.ok) push(cl.list, 'Biblioteca', false);
+          const st = o.data.m7state ? CEStore.parseObj(o.data.m7state) : null; if (st) push(st.units, 'batalha', true);
+        } else if (o && typeof o === 'object') { ['charLib', 'characters', 'personagens', 'library'].forEach(k => push(o[k], k, false)); push(o.units, 'units', true); if (ceLooksLikeChar(o)) push([o], '', false); }
+        if (!ex.length) { $('#ceRecResult').textContent = 'O arquivo não contém fichas reconhecíveis.'; return; }
+        openRecoveryDialog([...extra, ...ex]);
+      } catch (e) { $('#ceRecResult').textContent = 'Arquivo ilegível: ' + e.message; }
+    };
+    rd.readAsText(f);
+  };
+  if (cands.length) $('#ceRestoreBtn').onclick = () => {
+    const chosen = [...document.querySelectorAll('[data-rec-i]')].filter(x => x.checked).map(x => cands[+x.dataset.recI]);
+    const out = $('#ceRecResult');
+    if (!chosen.length) { out.textContent = 'Selecione ao menos um personagem.'; return; }
+    const before = charLib.slice();
+    const backupKey = CEStore.makeBackup('antes de restaurar personagens');
+    try {
+      const recs = chosen.map(ceCandidateToLibRecord);
+      charLib = charLib.concat(recs);
+      CEStore.loadErrors.m7charlib = false;
+      const ok = saveCharLib();
+      // valida: o que está gravado precisa conter todos os restaurados e todos os anteriores
+      const stored = CEStore.parseList(CEStore.rawGet('m7charlib'));
+      const ids = new Set(stored.list.map(c => c && c.id));
+      const good = ok && stored.ok && recs.every(r => ids.has(r.id)) && before.every(b => ids.has(b.id));
+      if (!good) {
+        charLib = before; renderCharLib();
+        out.innerHTML = '<b>Problema:</b> não foi possível gravar a restauração com segurança (provável falta de espaço no navegador). Nada foi alterado.' + (backupKey ? ' Um backup foi mantido.' : '');
+        return;
+      }
+      renderCharLib();
+      out.innerHTML = `<b>Recuperação concluída:</b> ${recs.length} personagem(ns) restaurado(s) e verificado(s) na Biblioteca (agora ${charLib.length} no total).`;
+      document.querySelectorAll('[data-rec-i]').forEach(x => { if (x.checked) { x.disabled = true; x.checked = false; } });
+      $('#ceRestoreBtn').disabled = true;
+    } catch (e) {
+      charLib = before; renderCharLib();
+      out.textContent = 'Problema ao restaurar: ' + e.message + '. Nada foi alterado.';
+    }
+  };
 }
 
 function openStoredInventory(kind, id) {
@@ -6513,7 +6833,7 @@ function renderCharLib() {
   grid.innerHTML = list.map(c => `
     <div class="char-card" data-char-id="${esc(c.id)}"${validColor(c.panelColor) ? ` data-pcolor="${esc(c.panelColor)}"` : ''}>
       ${c.image ? `<img class="char-img" src="${esc(c.image)}" alt="${esc(c.name)}" onerror="this.remove()">` : ''}
-      <h3>${esc(c.name)}</h3>
+      <h3>${esc(c.name || '(sem nome)')}</h3>
       <div class="meta">${esc(c.race || '—')} · ${esc(c.className || '—')} · Nv. ${c.level || 1}</div>
       <div class="stat">HP ${c.maxHp || 0} · Mana ${c.maxMana || 0}</div>
       <div class="stat">For ${c.str || 0} · Mag ${c.magic || 0} · Def ${c.def || 0}</div>
@@ -6538,6 +6858,7 @@ function renderCharLib() {
     const id = b.dataset.charlibDel;
     const c = charLib.find(x => x.id === id);
     if (!c || !confirm(`Excluir permanentemente "${c.name}" da Biblioteca?\\n\\nParticipantes já em batalha NÃO serão afetados.`)) return;
+    CEStore.allowEmpty.m7charlib = true;
     charLib = charLib.filter(x => x.id !== id);
     saveCharLib();
     renderCharLib();
@@ -6860,7 +7181,8 @@ function sanitizeImportedCharacter(raw) {
     // Cap very large strings
     if (c.image.length > 900000) c.image = '';
   } else c.image = '';
-  c.skills = Array.isArray(c.skills) ? c.skills.slice(0, 40).map(s => ({
+  c.skills = Array.isArray(c.skills) ? c.skills.slice(0, 80).filter(s => s && typeof s === 'object').map(s => ({
+    ...s,
     name: String(s.name || '').slice(0, 60),
     description: String(s.description || '').slice(0, 500),
     type: s.type === 'magic' ? 'magic' : 'physical',
@@ -6885,14 +7207,11 @@ function sanitizeImportedCharacter(raw) {
     effectDesc: String(s.effectDesc || '').slice(0, 300),
     effectTurns: Math.max(0, Math.floor(Number(s.effectTurns) || 0))
   })).filter(s => s.name) : [];
-  c.passives = Array.isArray(c.passives) ? c.passives.slice(0, 30).map(p => ({
-    id: newId('pas'),
-    name: String(p.name || '').slice(0, 60),
-    desc: String(p.desc || p.description || '').slice(0, 500),
-    max: Math.max(1, Math.floor(Number(p.max) || 1)),
-    used: 0,
-    canAttr: !!p.canAttr
-  })).filter(p => p.name) : [];
+  c.passives = Array.isArray(c.passives) ? c.passives.slice(0, 60).filter(p => p && typeof p === 'object').map(p => {
+    // Atualização 50: mantém toda a configuração da habilidade (efeitos, alvos, etc.) e propriedades extras
+    const np = normalizePassive({ ...p, id: newId('pas'), used: 0 });
+    return { ...p, ...np, used: 0, name: String(p.name || '').slice(0, 60), desc: String(p.desc || p.description || '').slice(0, 500) };
+  }).filter(p => p.name) : [];
   c.inventory = Array.isArray(c.inventory) ? c.inventory.slice(0, 80).map(it => {
     const turnFx = {};
     const srcFx = it.turnFx && typeof it.turnFx === 'object' ? it.turnFx : {};
@@ -7208,9 +7527,16 @@ try {
   bestiary = JSON.parse(localStorage.getItem('m7bestiary') || '[]') || [];
   if (!Array.isArray(bestiary)) bestiary = [];
 } catch (e) { bestiary = []; }
+(function sanitizeLoadedBestiary50() {
+  const L = bestiary;
+  const bad = L.filter(c => !c || typeof c !== 'object' || Array.isArray(c));
+  if (bad.length) { try { localStorage.setItem('ce_quarantine_bestiary_' + Date.now(), JSON.stringify(bad)); } catch (e) {} }
+  bestiary = L.filter(c => c && typeof c === 'object' && !Array.isArray(c));
+  bestiary.forEach(c => { if (!c.id) c.id = newId('bst'); });
+})();
 
 function saveBestiary() {
-  try { localStorage.setItem('m7bestiary', JSON.stringify(bestiary)); } catch (e) {}
+  try { return CEStore.write('m7bestiary', JSON.stringify(bestiary)); } catch (e) { return false; }
 }
 
 function renderBestiary() {
@@ -7256,6 +7582,7 @@ function renderBestiary() {
     const id = b.dataset.bestiaryDel;
     const c = bestiary.find(x => x.id === id);
     if (!c || !confirm(`Excluir permanentemente "${c.name}" do Biblioteca de Inimigos?\n\nCópias já presentes em batalhas NÃO serão afetadas.`)) return;
+    CEStore.allowEmpty.m7bestiary = true;
     bestiary = bestiary.filter(x => x.id !== id);
     saveBestiary();
     renderBestiary();
@@ -7699,6 +8026,7 @@ if ($('#bestiarySearch')) $('#bestiarySearch').oninput = renderBestiary;
 // Wire character library
 if ($('#addCharLibBtn')) $('#addCharLibBtn').onclick = () => openCharLibEditor();
 if ($('#importCharLibBtn')) $('#importCharLibBtn').onclick = () => document.getElementById('importCharFile')?.click();
+$('#recoverCharsBtn').onclick = () => openRecoveryDialog();
 if ($('#importCharFile')) $('#importCharFile').onchange = (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -9372,64 +9700,7 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
   }
 
-  // 3+6) Recolher/Expandir painéis (cabeçalho sempre visível) — Atualização 48
-  function addPanelToggles47() {
-    const candidates = [...document.querySelectorAll('main .panel, main .card, main .section')];
-    candidates.forEach((panel) => {
-      if (panel.dataset.ceToggle47 || panel.closest('.modal,.overlay,#shopOverlay,#mapsOverlay,#questsOverlay')) return;
-      const head = panel.querySelector(':scope > h2, :scope > h3, :scope > .panel-title, :scope > .row');
-      if (!head) return;
-      panel.dataset.ceToggle47 = '1';
-      // Recuperar painéis ocultos pela v47
-      panel.classList.remove('ce-panel-hidden');
-      head.classList.add('ce-panel-head');
-      const existing = head.querySelector('.ce-panel-toggle');
-      if (existing) existing.remove();
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'secondary ce-panel-toggle';
-      btn.textContent = '▲';
-      btn.setAttribute('aria-expanded', 'true');
-      btn.title = 'Recolher painel';
-      btn.setAttribute('aria-label', 'Recolher painel');
-      // Botão no canto do painel (não só no header)
-      panel.style.position = panel.style.position || 'relative';
-      btn.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const collapsed = panel.classList.toggle('ce-panel-collapsed');
-        btn.textContent = collapsed ? '▼' : '▲';
-        btn.title = collapsed ? 'Expandir painel' : 'Recolher painel';
-        btn.setAttribute('aria-label', collapsed ? 'Expandir painel' : 'Recolher painel');
-        btn.setAttribute('aria-expanded', String(!collapsed));
-        try {
-          const key = 'ce_panel_collapse_v48';
-          const map = JSON.parse(localStorage.getItem(key) || '{}') || {};
-          const id = panel.id || (head.textContent || '').slice(0, 40).trim();
-          if (id) { map[id] = collapsed; localStorage.setItem(key, JSON.stringify(map)); }
-        } catch (e) {}
-      });
-      panel.appendChild(btn);
-      // Restaurar estado salvo
-      try {
-        const key = 'ce_panel_collapse_v48';
-        const map = JSON.parse(localStorage.getItem(key) || '{}') || {};
-        const id = panel.id || (head.textContent || '').slice(0, 40).trim();
-        if (id && map[id]) {
-          panel.classList.add('ce-panel-collapsed');
-          btn.textContent = '▼';
-          btn.title = 'Expandir painel';
-          btn.setAttribute('aria-expanded', 'false');
-        }
-      } catch (e) {}
-    });
-    // Limpar qualquer painel ainda com display:none da v47
-    document.querySelectorAll('.ce-panel-hidden').forEach(p => {
-      p.classList.remove('ce-panel-hidden');
-      p.classList.add('ce-panel-collapsed');
-    });
-  }
-  addPanelToggles47();
+  // Recolher/Expandir painéis: reescrito na Atualização 50 (initPanels50)
 
   // 4) Animações de abertura em opções e seções expansíveis.
   document.addEventListener('toggle', e => {
@@ -9518,6 +9789,56 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
 renderBestiary();
 renderCharLib();
 render();
+
+// ========== ATUALIZAÇÃO 50 — RECOLHER/EXPANDIR PAINÉIS (padrão único) ==========
+// Um único mecanismo para todos os painéis de <main>. Recolhido = só o título + botão.
+// O conteúdo apenas fica oculto por CSS (display:none): nada é removido nem reiniciado.
+(function initPanels50() {
+  const KEY = 'ce_panel_collapse_v50';
+  const readMap = () => { try { const m = JSON.parse(localStorage.getItem(KEY) || '{}'); return (m && typeof m === 'object') ? m : {}; } catch (e) { return {}; } };
+  const writeMap = (m) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} };
+  const slug = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function setCollapsed(panel, btn, collapsed) {
+    panel.classList.toggle('ce-panel-collapsed', collapsed);
+    btn.textContent = collapsed ? '▼' : '▲';
+    btn.title = collapsed ? 'Expandir painel' : 'Recolher painel';
+    btn.setAttribute('aria-label', btn.title);
+    btn.setAttribute('aria-expanded', String(!collapsed));
+  }
+  document.querySelectorAll('main > section.panel').forEach(panel => {
+    if (panel.dataset.cePanel50) return;
+    const title = panel.querySelector('h2');
+    if (!title) return;
+    let head = title;
+    while (head.parentElement && head.parentElement !== panel) head = head.parentElement;
+    panel.dataset.cePanel50 = '1';
+    head.classList.add('ce-head');
+    title.classList.add('ce-title');
+    // Dentro do cabeçalho, tudo que não é o título (nem um ancestral dele) só aparece expandido
+    head.classList.add('ce-keep');
+    for (let n = title.parentElement; n && n !== panel; n = n.parentElement) n.classList.add('ce-keep');
+    if (head !== title) {
+      head.querySelectorAll('*').forEach(el => {
+        if (el === title || el.classList.contains('ce-keep') || title.contains(el)) return;
+        el.classList.add('ce-only-expanded');
+      });
+    }
+    const id = panel.id || ('panel-' + slug(title.textContent));
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary ce-panel-toggle';
+    btn.dataset.panelKey = id;
+    panel.appendChild(btn);
+    setCollapsed(panel, btn, !!readMap()[id]);
+    btn.addEventListener('click', ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const c = !panel.classList.contains('ce-panel-collapsed');
+      setCollapsed(panel, btn, c);
+      const m = readMap(); m[id] = c; writeMap(m);
+      try { playSfx('ui'); } catch (e) {}
+    });
+  });
+})();
 
 </script>
 <script>
@@ -9803,7 +10124,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   if (modalRoot && !modalRoot.dataset.ceAnim49) {
     modalRoot.dataset.ceAnim49 = '1';
     const mo = new MutationObserver(() => {
-      if (modalRoot.classList.contains('open')) {
+      // Atualização 50: só mexe na classe se ela existir. classList.remove() de uma classe ausente
+      // ainda regrava o atributo, o que reacionava este observador em laço infinito (página travada).
+      if (modalRoot.classList.contains('open') && modalRoot.classList.contains('ce-modal-leave')) {
         modalRoot.classList.remove('ce-modal-leave');
       }
     });
