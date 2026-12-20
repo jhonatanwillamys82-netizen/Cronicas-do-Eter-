@@ -955,6 +955,9 @@ footer {
   color: var(--text);
 }
 #shopOverlay.open { display: block; }
+#shopOverlay.ce-ov-animating {
+  display: block !important;
+}
 .shop-wrap { max-width: 1000px; margin: 0 auto; }
 .shop-grid {
   display: grid;
@@ -1077,6 +1080,9 @@ footer {
   overflow: auto; color: var(--text); padding: 12px 12px 40px;
 }
 #mapsOverlay.open, #questsOverlay.open { display: block; }
+#mapsOverlay.ce-ov-animating, #questsOverlay.ce-ov-animating {
+  display: block !important;
+}
 .maps-wrap, .quests-wrap { max-width: 1100px; margin: 0 auto; }
 .map-list-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 12px; margin-top: 12px; }
 .map-card { background: var(--panel-grad); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
@@ -1513,17 +1519,7 @@ body.a11y-large button { min-height: 44px; }
 
 /* Atualização 47 — animações, navegação e apresentação */
 :root { --ce-motion-fast: 160ms; --ce-motion: 260ms; }
-#shopOverlay, #mapsOverlay, #questsOverlay {
-  opacity: 0; transition: opacity 220ms ease, visibility 220ms ease;
-}
-#shopOverlay.open, #mapsOverlay.open, #questsOverlay.open { opacity: 1; }
-#shopOverlay > .shop-wrap, #mapsOverlay > .maps-wrap, #questsOverlay > .quests-wrap {
-  transform: translateY(12px) scale(.99);
-  transition: transform 260ms cubic-bezier(.2,.75,.25,1);
-}
-#shopOverlay.open > .shop-wrap, #mapsOverlay.open > .maps-wrap, #questsOverlay.open > .quests-wrap {
-  transform: translateY(0) scale(1);
-}
+/* overlay motion consolidado na Atualização 49 */
 .ce-animated-bar { transition: width 520ms cubic-bezier(.2,.75,.25,1), background-color 250ms ease; }
 .ce-panel-hidden { display:none !important; }
 .ce-panel-toggle { margin: 0 0 8px auto; font-size: .78rem; padding: 5px 9px; }
@@ -1600,29 +1596,7 @@ body.a11y-large button { min-height: 44px; }
   from { opacity: 0; transform: translateY(14px) scale(.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-#shopOverlay, #mapsOverlay, #questsOverlay {
-  transition: opacity 320ms ease, transform 320ms cubic-bezier(.22,.7,.25,1);
-}
-#shopOverlay:not(.open), #mapsOverlay:not(.open), #questsOverlay:not(.open) {
-  opacity: 0; pointer-events: none;
-  transform: translateX(28px);
-}
-#shopOverlay.open, #mapsOverlay.open, #questsOverlay.open {
-  opacity: 1; pointer-events: auto;
-  transform: translateX(0);
-}
-#shopOverlay.ce-slide-back:not(.open),
-#mapsOverlay.ce-slide-back:not(.open),
-#questsOverlay.ce-slide-back:not(.open) {
-  transform: translateX(-28px);
-}
-#shopOverlay > .shop-wrap, #mapsOverlay > .maps-wrap, #questsOverlay > .quests-wrap {
-  transform: translateX(18px);
-  transition: transform 340ms cubic-bezier(.22,.7,.25,1);
-}
-#shopOverlay.open > .shop-wrap, #mapsOverlay.open > .maps-wrap, #questsOverlay.open > .quests-wrap {
-  transform: translateX(0);
-}
+/* regras v48 de overlay substituídas na 49 */
 .ce-particles {
   position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
   border-radius: inherit;
@@ -1675,6 +1649,217 @@ body.a11y-large button { min-height: 44px; }
   #shopOverlay > .shop-wrap, #mapsOverlay > .maps-wrap, #questsOverlay > .quests-wrap {
     transition: none !important; transform: none !important;
   }
+}
+
+
+/* ===== Atualização 49 — overlays sem travamento ===== */
+#shopOverlay, #mapsOverlay, #questsOverlay {
+  opacity: 1;
+}
+#shopOverlay.ce-ov-animating,
+#mapsOverlay.ce-ov-animating,
+#questsOverlay.ce-ov-animating {
+  display: block !important;
+}
+#shopOverlay .shop-wrap,
+#mapsOverlay .maps-wrap,
+#questsOverlay .quests-wrap {
+  will-change: transform, opacity;
+  transition: transform 280ms cubic-bezier(.22,.7,.25,1), opacity 240ms ease;
+}
+#shopOverlay.ce-ov-enter .shop-wrap,
+#mapsOverlay.ce-ov-enter .maps-wrap,
+#questsOverlay.ce-ov-enter .quests-wrap {
+  animation: ceSlideIn 300ms cubic-bezier(.22,.7,.25,1) both;
+}
+#shopOverlay.ce-ov-leave .shop-wrap,
+#mapsOverlay.ce-ov-leave .maps-wrap,
+#questsOverlay.ce-ov-leave .quests-wrap {
+  animation: ceSlideOut 220ms ease both;
+}
+@keyframes ceSlideIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes ceSlideOut {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-18px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shopOverlay .shop-wrap,
+  #mapsOverlay .maps-wrap,
+  #questsOverlay .quests-wrap {
+    animation: none !important; transition: none !important;
+  }
+}
+
+/* 2) Botão recolher no canto */
+.ce-panel-toggle {
+  position: absolute !important;
+  top: 8px; right: 8px;
+  z-index: 5;
+  margin: 0 !important;
+  font-size: .72rem !important;
+  padding: 4px 8px !important;
+  opacity: .85;
+  min-width: auto;
+}
+.panel, .card { position: relative; }
+.ce-panel-head, .panel > h2:first-child, .panel > h3:first-child {
+  padding-right: 72px;
+  position: relative;
+  z-index: 2;
+}
+.ce-panel-collapsed {
+  overflow: hidden !important;
+  min-height: 0 !important;
+  padding-bottom: 10px !important;
+}
+.ce-panel-collapsed > *:not(h2):not(h3):not(.panel-title):not(.ce-panel-head):not(.ce-panel-toggle) {
+  display: none !important;
+}
+.ce-panel-collapsed > h2,
+.ce-panel-collapsed > h3,
+.ce-panel-collapsed > .panel-title,
+.ce-panel-collapsed > .ce-panel-head {
+  display: block !important;
+  margin-bottom: 0 !important;
+}
+.ce-panel-collapsed .ce-panel-toggle {
+  display: inline-block !important;
+}
+
+/* 3) Pulsação HP / Mana */
+.hp-fill, .bar > i.hp-like, [data-bar="hp"] {
+  animation: ceHpPulse 2.2s ease-in-out infinite;
+  filter: saturate(1.05);
+}
+.mana-fill, .bar > i.mana-like, [data-bar="mana"] {
+  animation: ceManaPulse 2.6s ease-in-out infinite;
+  filter: saturate(1.08);
+}
+@keyframes ceHpPulse {
+  0%, 100% { filter: brightness(1) saturate(1.05); box-shadow: inset 0 0 0 transparent; }
+  50% { filter: brightness(1.18) saturate(1.2); box-shadow: inset 0 0 8px rgba(255,120,100,.35); }
+}
+@keyframes ceManaPulse {
+  0%, 100% { filter: brightness(1) saturate(1.08); box-shadow: inset 0 0 0 transparent; }
+  50% { filter: brightness(1.22) saturate(1.25); box-shadow: inset 0 0 8px rgba(100,180,255,.4); }
+}
+.ce-bar-shine::after {
+  animation: ceShine 2.4s ease-in-out infinite;
+}
+
+/* 4) Mais partículas */
+.ce-particles span { opacity: .42; }
+.ce-bg-particles {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.ce-bg-particles span {
+  position: absolute; border-radius: 50%;
+  background: var(--gold, #d7ad62);
+  opacity: .18;
+  animation: ceBgFloat linear infinite;
+  box-shadow: 0 0 8px var(--gold, #d7ad62);
+}
+@keyframes ceBgFloat {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  20% { opacity: .22; }
+  80% { opacity: .12; }
+  100% { transform: translateY(-100vh) scale(1.2); opacity: 0; }
+}
+main, header { position: relative; z-index: 1; }
+
+/* 5) Espaçamento mais compacto */
+.panel {
+  padding: 12px 14px !important;
+  margin-bottom: 10px;
+}
+.panel h2 { margin: 0 0 8px !important; font-size: 1.15rem; }
+.panel .row { gap: 6px; }
+.actions { gap: 6px !important; }
+.formstack { gap: 8px !important; }
+.grid2, .grid3 { gap: 8px !important; }
+.unit-card, .participant-card { padding: 10px 12px !important; }
+.notice { padding: 8px 10px !important; margin: 6px 0 !important; }
+.tiny { line-height: 1.35; }
+
+/* 6) Tema M. Aranha (Gwen) reforçado */
+:root[data-theme="gwen"], [data-pcolor="gwen"], [data-bcolor="gwen"],
+:root[data-theme="m-aranha-gwen"], [data-pcolor="m-aranha-gwen"], [data-bcolor="m-aranha-gwen"] {
+  color-scheme: light;
+  --bg: #fff5fb;
+  --bg-grad: radial-gradient(ellipse at 20% 0%, #fce7f3 0%, #fff5fb 45%, #fdf2f8 100%);
+  --header-bg: #fdf2f8ee;
+  --panel: #ffffff;
+  --panel-grad: linear-gradient(145deg, #ffffff, #fce7f3 70%, #fff 100%);
+  --panel2: #fbcfe8;
+  --unit-bg: #fff0f7;
+  --input-bg: #ffffff;
+  --line: #f9a8d4;
+  --gold: #db2777;
+  --gold-shadow: #f472b655;
+  --btn-bg: #ec4899;
+  --btn-border: #f9a8d4;
+  --btn-text: #ffffff;
+  --danger-bg: #ffe4e6;
+  --danger-border: #e11d48;
+  --danger-text: #9f1239;
+  --notice-bg: #fce7f3;
+  --notice-border: #f9a8d4;
+  --notice-text: #9d174d;
+  --text: #1f1220;
+  --muted: #9d174d;
+  --bar-bg: #fbcfe8;
+  --green: #059669;
+  --red: #e11d48;
+  --blue: #db2777;
+  --shadow: 0 8px 24px rgba(190, 24, 93, .12);
+  --modal-backdrop: rgba(40, 10, 30, .45);
+}
+
+/* 7) Decorações */
+.ce-decor {
+  opacity: .2 !important;
+  font-size: 1.25rem !important;
+}
+.ce-decor-edge {
+  position: absolute; pointer-events: none; z-index: 0; opacity: .16;
+  font-size: .9rem; color: var(--gold);
+}
+.ce-decor-edge.tl { top: 6px; left: 8px; }
+.ce-decor-edge.tr { top: 6px; right: 76px; }
+.ce-decor-edge.bl { bottom: 6px; left: 8px; }
+.ce-decor-edge.br { bottom: 6px; right: 10px; }
+
+/* 8) Animações de painéis e modais */
+.panel.ce-panel-open-anim {
+  animation: cePanelIn 360ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes cePanelIn {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal.open .dialog, .modal.open #dialogBox {
+  animation: ceModalIn 280ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes ceModalIn {
+  from { opacity: 0; transform: translateY(16px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal.ce-modal-leave .dialog, .modal.ce-modal-leave #dialogBox {
+  animation: ceModalOut 180ms ease both;
+}
+@keyframes ceModalOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.96) translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-fill, .mana-fill, .bar > i, [data-bar],
+  .panel.ce-panel-open-anim, .modal.open .dialog {
+    animation: none !important;
+  }
+  .ce-bg-particles { display: none !important; }
 }
 
 </style>
@@ -1764,7 +1949,7 @@ body.a11y-large button { min-height: 44px; }
         <option value="azul-neon">Azul neon</option>
       
         <option value="spider">Aranha (Azul e Vermelho)</option>
-        <option value="gwen">Gwen (Rosa e Branco)</option>
+        <option value="gwen">M. Aranha (Gwen)</option>
         <option value="arco-iris">Arco-Íris</option>
 </select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
@@ -2056,7 +2241,7 @@ const THEME_COLORS = {
   'azul-branco': '#f0f9ff', 'azul-preto': '#00040a', 'azul-dourado': '#0a1220', 'azul-prata': '#0f1419', 'azul-neon': '#000014'
 };
 
-const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon', 'spider', 'gwen', 'arco-iris'];
+const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon', 'spider', 'gwen', 'm-aranha-gwen', 'arco-iris'];
 
 // ==========================================
 // ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
@@ -2141,6 +2326,7 @@ const NEW_THEMES = [
 
 
 function applyTheme(theme) {
+  if (theme === 'm-aranha-gwen') theme = 'gwen';
   const valid = BUILTIN_THEMES.includes(theme) ? theme : 'default';
   document.documentElement.setAttribute('data-theme', valid);
   // Clear any leftover custom style from previous version
@@ -8078,17 +8264,52 @@ function shopBuy(productId) {
   }
 }
 
+
+/** Abre/fecha overlays com slide sem travar a UI (Atualização 49). */
+function animateOverlayOpen(ov, focusSelector) {
+  if (!ov) return;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ov.classList.remove('ce-ov-leave', 'ce-slide-back');
+  ov.classList.add('ce-ov-animating');
+  if (typeof setOverlayOpen === 'function') setOverlayOpen(ov, true, focusSelector);
+  else { ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false'); }
+  if (!reduced) {
+    ov.classList.add('ce-ov-enter');
+    setTimeout(() => {
+      ov.classList.remove('ce-ov-enter', 'ce-ov-animating');
+    }, 320);
+  } else {
+    ov.classList.remove('ce-ov-animating');
+  }
+}
+function animateOverlayClose(ov) {
+  if (!ov) return;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    if (typeof setOverlayOpen === 'function') setOverlayOpen(ov, false);
+    else { ov.classList.remove('open'); }
+    return;
+  }
+  ov.classList.add('ce-ov-animating', 'ce-ov-leave');
+  setTimeout(() => {
+    if (typeof setOverlayOpen === 'function') setOverlayOpen(ov, false);
+    else { ov.classList.remove('open'); }
+    ov.classList.remove('ce-ov-animating', 'ce-ov-leave', 'ce-ov-enter');
+  }, 230);
+}
+
 function openShop() {
   ensureShopStock();
   const ov = document.getElementById('shopOverlay');
-  if (ov) { ov.classList.add('open'); try { bringPanelToFront(ov); } catch(e) {} }
+  try { bringPanelToFront(ov); } catch(e) {}
+  animateOverlayOpen(ov, null);
   renderShopAvailable();
   startShopTimer();
   try { playSfx('open'); } catch (e) {}
 }
 function closeShop() {
   const ov = document.getElementById('shopOverlay');
-  if (ov) ov.classList.remove('open');
+  animateOverlayClose(ov);
   try { playSfx('ui'); } catch (e) {}
 }
 
@@ -8508,12 +8729,12 @@ function setOverlayOpen(ov, open, focusSelector) {
 // ========== MAPS ==========
 function openMaps() {
   const ov = document.getElementById('mapsOverlay');
-  setOverlayOpen(ov, true, '#mapsTitle');
+  animateOverlayOpen(ov, '#mapsTitle');
   showMapsList();
   try { playSfx('open'); } catch (e) {}
 }
 function closeMaps() {
-  setOverlayOpen(document.getElementById('mapsOverlay'), false);
+  animateOverlayClose(document.getElementById('mapsOverlay'));
   currentMapId = null;
 }
 function showMapsList() {
@@ -8918,12 +9139,12 @@ function openLegendEditor() {
 
 // ========== QUESTS ==========
 function openQuests() {
-  setOverlayOpen(document.getElementById('questsOverlay'), true, '#questsTitle');
+  animateOverlayOpen(document.getElementById('questsOverlay'), '#questsTitle');
   renderQuests();
   try { playSfx('open'); } catch (e) {}
 }
 function closeQuests() {
-  setOverlayOpen(document.getElementById('questsOverlay'), false);
+  animateOverlayClose(document.getElementById('questsOverlay'));
 }
 function allKnownCharacters() {
   const byId = new Map();
@@ -9167,14 +9388,19 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'secondary ce-panel-toggle';
-      btn.textContent = '▲ Recolher';
+      btn.textContent = '▲';
       btn.setAttribute('aria-expanded', 'true');
-      btn.title = 'Recolher ou expandir este painel';
+      btn.title = 'Recolher painel';
+      btn.setAttribute('aria-label', 'Recolher painel');
+      // Botão no canto do painel (não só no header)
+      panel.style.position = panel.style.position || 'relative';
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         const collapsed = panel.classList.toggle('ce-panel-collapsed');
-        btn.textContent = collapsed ? '▼ Expandir' : '▲ Recolher';
+        btn.textContent = collapsed ? '▼' : '▲';
+        btn.title = collapsed ? 'Expandir painel' : 'Recolher painel';
+        btn.setAttribute('aria-label', collapsed ? 'Expandir painel' : 'Recolher painel');
         btn.setAttribute('aria-expanded', String(!collapsed));
         try {
           const key = 'ce_panel_collapse_v48';
@@ -9183,7 +9409,7 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
           if (id) { map[id] = collapsed; localStorage.setItem(key, JSON.stringify(map)); }
         } catch (e) {}
       });
-      head.appendChild(btn);
+      panel.appendChild(btn);
       // Restaurar estado salvo
       try {
         const key = 'ce_panel_collapse_v48';
@@ -9191,7 +9417,8 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
         const id = panel.id || (head.textContent || '').slice(0, 40).trim();
         if (id && map[id]) {
           panel.classList.add('ce-panel-collapsed');
-          btn.textContent = '▼ Expandir';
+          btn.textContent = '▼';
+          btn.title = 'Expandir painel';
           btn.setAttribute('aria-expanded', 'false');
         }
       } catch (e) {}
@@ -9316,26 +9543,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (!reduced) p.style.animationDelay = (i % 6) * 40 + 'ms';
   });
 
-  // 2) Transições laterais ao abrir/fechar áreas
-  function wireSlideOverlay(id, openFnName) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const obs = new MutationObserver(() => {
-      if (el.classList.contains('open')) {
-        el.classList.remove('ce-slide-back');
-      }
-    });
-    obs.observe(el, { attributes: true, attributeFilter: ['class'] });
-  }
-  ['shopOverlay','mapsOverlay','questsOverlay'].forEach(id => wireSlideOverlay(id));
-
-  // Fechar com slide de volta
-  document.addEventListener('click', e => {
-    const closeBtn = e.target.closest('#closeShopBtn, #closeMapsBtn, #closeQuestsBtn, [data-close-overlay]');
-    if (!closeBtn) return;
-    const ov = closeBtn.closest('#shopOverlay, #mapsOverlay, #questsOverlay');
-    if (ov) ov.classList.add('ce-slide-back');
-  }, true);
+  // 2) Transições: usam animateOverlayOpen/Close (sem MutationObserver)
 
   // 3) Estilos sonoros — UI no header perto do volume
   const volLabel = document.querySelector('label.tiny[title="Volume"], #sfxVolume')?.closest('label') || document.getElementById('sfxVolume')?.parentElement;
@@ -9374,15 +9582,19 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const layer = document.createElement('div');
     layer.className = 'ce-particles';
     layer.setAttribute('aria-hidden', 'true');
-    const n = 7;
+    const n = 16;
     for (let i = 0; i < n; i++) {
       const s = document.createElement('span');
-      s.style.left = (8 + Math.random() * 84) + '%';
-      s.style.bottom = (Math.random() * 30) + '%';
-      s.style.animationDuration = (4 + Math.random() * 5) + 's';
-      s.style.animationDelay = (Math.random() * 3) + 's';
+      const size = 2 + Math.random() * 4;
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (2 + Math.random() * 96) + '%';
+      s.style.bottom = (Math.random() * 70) + '%';
+      s.style.animationDuration = (3 + Math.random() * 6) + 's';
+      s.style.animationDelay = (Math.random() * 4) + 's';
       s.style.background = particleColor();
-      s.style.boxShadow = '0 0 6px ' + particleColor();
+      s.style.boxShadow = '0 0 8px ' + particleColor();
+      s.style.opacity = String(0.25 + Math.random() * 0.35);
       layer.appendChild(s);
     }
     panel.insertBefore(layer, panel.firstChild);
@@ -9473,8 +9685,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
             localStorage.removeItem(key);
           } catch (e) {}
           forceReadyQuestRefresh();
-          alert('Missões prontas renovadas. Feche e abra Missões se a lista não atualizar.');
-          try { openQuests(); } catch (e) {}
+          alert('Missões prontas renovadas.');
+          try { if (typeof renderQuests === 'function') renderQuests(); } catch (e) {}
         };
         // Auto refresh if interval passed
         const c = loadQuestTimerCfg();
@@ -9553,7 +9765,51 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     };
   }
 
-  console.info('[Crônicas do Éter] Atualização 48 carregada');
+
+  // Fundo com partículas globais
+  if (!reduced && !document.querySelector('.ce-bg-particles')) {
+    const bg = document.createElement('div');
+    bg.className = 'ce-bg-particles';
+    bg.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      const size = 2 + Math.random() * 5;
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.bottom = (-10 - Math.random() * 20) + '%';
+      s.style.animationDuration = (12 + Math.random() * 18) + 's';
+      s.style.animationDelay = (Math.random() * 10) + 's';
+      bg.appendChild(s);
+    }
+    document.body.insertBefore(bg, document.body.firstChild);
+  }
+
+  // Decorações nas bordas dos painéis
+  const edgeSym = ['⟡', '✦', '⬡', '◈', '✧', '◉'];
+  document.querySelectorAll('main .panel').forEach((p, i) => {
+    if (p.querySelector('.ce-decor-edge')) return;
+    ['tl','tr','bl','br'].forEach((pos, j) => {
+      const e = document.createElement('span');
+      e.className = 'ce-decor-edge ' + pos;
+      e.setAttribute('aria-hidden', 'true');
+      e.textContent = edgeSym[(i + j) % edgeSym.length];
+      p.appendChild(e);
+    });
+  });
+
+  // Animar modais ao abrir
+  const modalRoot = document.getElementById('modal');
+  if (modalRoot && !modalRoot.dataset.ceAnim49) {
+    modalRoot.dataset.ceAnim49 = '1';
+    const mo = new MutationObserver(() => {
+      if (modalRoot.classList.contains('open')) {
+        modalRoot.classList.remove('ce-modal-leave');
+      }
+    });
+    mo.observe(modalRoot, { attributes: true, attributeFilter: ['class'] });
+  }
+  console.info('[Crônicas do Éter] Atualização 49 carregada');
 })();
 
 </script>
