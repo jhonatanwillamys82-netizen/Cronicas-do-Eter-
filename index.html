@@ -1541,10 +1541,140 @@ body.a11y-large button { min-height: 44px; }
  background:radial-gradient(circle,#d7ad6233,transparent 68%); animation:ceGlow 2.1s ease-in-out infinite alternate; }
 @keyframes ceLogoIn { from {opacity:0;transform:scale(.86);filter:blur(7px) drop-shadow(0 0 0 transparent)} to {opacity:1;transform:scale(1);filter:drop-shadow(0 0 18px #d7ad6288)} }
 @keyframes ceGlow { from {transform:scale(.8);opacity:.45} to {transform:scale(1.12);opacity:1} }
-[data-theme="spider"] { --bg:#101a2b; --bg-grad:radial-gradient(ellipse at top,#253d65 0,#101a2b 60%); --panel:#172944; --panel-grad:linear-gradient(145deg,#203b60,#15253d); --gold:#e34b52; --btn-bg:#173d70; --btn-border:#e34b52; --text:#f5f7ff; --line:#38577e; }
-[data-theme="gwen"] { --bg:#211b2a; --bg-grad:radial-gradient(ellipse at top,#47334f 0,#211b2a 60%); --panel:#30263a; --panel-grad:linear-gradient(145deg,#49364f,#2a2232); --gold:#f2a9d1; --btn-bg:#754c78; --btn-border:#f2a9d1; --text:#fff5fb; --line:#795b78; }
+:root[data-theme="spider"], [data-pcolor="spider"], [data-bcolor="spider"] {
+  color-scheme: dark;
+  --bg:#101a2b; --bg-grad:radial-gradient(ellipse at top,#253d65 0,#101a2b 60%);
+  --header-bg:#0c1524e8; --panel:#172944; --panel-grad:linear-gradient(145deg,#203b60,#15253d);
+  --panel2:#1e3558; --unit-bg:#121f33; --input-bg:#0b1320; --line:#38577e;
+  --gold:#e34b52; --gold-shadow:#e34b5244; --btn-bg:#173d70; --btn-border:#e34b52; --btn-text:#f5f7ff;
+  --danger-bg:#4a1820; --danger-border:#e34b52; --danger-text:#ffe0e5;
+  --notice-bg:#152840; --notice-border:#e34b52; --notice-text:#f5f7ff;
+  --text:#f5f7ff; --muted:#a8b8d0; --bar-bg:#1e3558; --green:#4ade80; --red:#e34b52; --blue:#3b82f6;
+  --shadow:0 8px 24px rgba(0,10,30,.55); --modal-backdrop:rgba(5,10,25,.85);
+}
+:root[data-theme="gwen"], [data-pcolor="gwen"], [data-bcolor="gwen"] {
+  color-scheme: dark;
+  --bg:#211b2a; --bg-grad:radial-gradient(ellipse at top,#47334f 0,#211b2a 60%);
+  --header-bg:#1a1522e8; --panel:#30263a; --panel-grad:linear-gradient(145deg,#49364f,#2a2232);
+  --panel2:#40304a; --unit-bg:#251e30; --input-bg:#16121c; --line:#795b78;
+  --gold:#f2a9d1; --gold-shadow:#f2a9d144; --btn-bg:#754c78; --btn-border:#f2a9d1; --btn-text:#fff5fb;
+  --danger-bg:#4a2030; --danger-border:#f2a9d1; --danger-text:#ffe8f4;
+  --notice-bg:#30263a; --notice-border:#f2a9d1; --notice-text:#fff5fb;
+  --text:#fff5fb; --muted:#d4b8c8; --bar-bg:#40304a; --green:#86efac; --red:#fb7185; --blue:#c084fc;
+  --shadow:0 8px 24px rgba(20,10,30,.5); --modal-backdrop:rgba(15,10,20,.85);
+}
+:root[data-theme="arco-iris"], [data-pcolor="arco-iris"], [data-bcolor="arco-iris"] {
+  color-scheme: dark;
+  --bg:#12081c;
+  --bg-grad:radial-gradient(ellipse at 15% 20%, #ef444466 0%, transparent 40%),
+            radial-gradient(ellipse at 85% 15%, #3b82f666 0%, transparent 40%),
+            radial-gradient(ellipse at 50% 90%, #22c55e44 0%, transparent 45%),
+            radial-gradient(ellipse at 70% 50%, #a855f744 0%, transparent 40%),
+            linear-gradient(160deg,#12081c,#1a1030 50%,#0f172a);
+  --header-bg:#1a0f28ee; --panel:#1e1435; --panel-grad:linear-gradient(145deg,#2d1b4e,#1a2040 40%,#143528);
+  --panel2:#2a2050; --unit-bg:#181028; --input-bg:#10081c; --line:#a78bfa;
+  --gold:#fbbf24; --gold-shadow:#f472b655; --btn-bg:#7c3aed; --btn-border:#22d3ee; --btn-text:#faf5ff;
+  --danger-bg:#4c0519; --danger-border:#f43f5e; --danger-text:#ffe4e6;
+  --notice-bg:#1e1b4b; --notice-border:#fbbf24; --notice-text:#fef3c7;
+  --text:#f8fafc; --muted:#c4b5fd; --bar-bg:#312e81; --green:#4ade80; --red:#fb7185; --blue:#38bdf8;
+  --shadow:0 8px 28px rgba(76,29,149,.4); --modal-backdrop:rgba(10,5,20,.88);
+}
 @media (prefers-reduced-motion: reduce) {
  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+
+
+/* ===== Atualização 48 ===== */
+.ce-panel-collapsed > *:not(.ce-panel-head):not(.ce-panel-toggle):not(h2):not(h3):not(.panel-title):not(.row:first-child) {
+  display: none !important;
+}
+.ce-panel-collapsed { overflow: hidden; }
+.ce-panel-collapsed .ce-panel-toggle { margin-left: auto; }
+.panel, .card {
+  transition: transform 320ms cubic-bezier(.2,.75,.25,1), opacity 280ms ease, box-shadow 280ms ease;
+}
+.panel.ce-panel-open-anim, .card.ce-panel-open-anim {
+  animation: cePanelIn 380ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes cePanelIn {
+  from { opacity: 0; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#shopOverlay, #mapsOverlay, #questsOverlay {
+  transition: opacity 320ms ease, transform 320ms cubic-bezier(.22,.7,.25,1);
+}
+#shopOverlay:not(.open), #mapsOverlay:not(.open), #questsOverlay:not(.open) {
+  opacity: 0; pointer-events: none;
+  transform: translateX(28px);
+}
+#shopOverlay.open, #mapsOverlay.open, #questsOverlay.open {
+  opacity: 1; pointer-events: auto;
+  transform: translateX(0);
+}
+#shopOverlay.ce-slide-back:not(.open),
+#mapsOverlay.ce-slide-back:not(.open),
+#questsOverlay.ce-slide-back:not(.open) {
+  transform: translateX(-28px);
+}
+#shopOverlay > .shop-wrap, #mapsOverlay > .maps-wrap, #questsOverlay > .quests-wrap {
+  transform: translateX(18px);
+  transition: transform 340ms cubic-bezier(.22,.7,.25,1);
+}
+#shopOverlay.open > .shop-wrap, #mapsOverlay.open > .maps-wrap, #questsOverlay.open > .quests-wrap {
+  transform: translateX(0);
+}
+.ce-particles {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+  border-radius: inherit;
+}
+.ce-particles span {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: var(--gold, #d7ad62); opacity: .35;
+  animation: ceFloat linear infinite;
+  box-shadow: 0 0 6px var(--gold, #d7ad62);
+}
+@keyframes ceFloat {
+  0% { transform: translateY(8px) scale(.7); opacity: 0; }
+  15% { opacity: .45; }
+  85% { opacity: .3; }
+  100% { transform: translateY(-40px) scale(1.1); opacity: 0; }
+}
+.panel, .card { position: relative; }
+.panel > *:not(.ce-particles), .card > *:not(.ce-particles) { position: relative; z-index: 1; }
+.ce-bar-shine {
+  position: relative; overflow: hidden;
+}
+.ce-bar-shine::after {
+  content: ''; position: absolute; top: 0; left: -40%; width: 40%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+  animation: ceShine 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes ceShine {
+  0% { left: -40%; }
+  60%, 100% { left: 120%; }
+}
+.hp-fill.ce-bar-shine::after, .bar > i.ce-bar-shine.hp-like::after {
+  background: linear-gradient(90deg, transparent, rgba(255,200,180,.35), transparent);
+}
+.mana-fill.ce-bar-shine::after {
+  background: linear-gradient(90deg, transparent, rgba(160,220,255,.4), transparent);
+}
+.ce-decor {
+  pointer-events: none; opacity: .14; font-size: 1.1rem;
+  position: absolute; right: 10px; bottom: 8px; z-index: 0;
+  filter: grayscale(.2);
+}
+.ce-sfx-style {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.ce-sfx-style select { max-width: 140px; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) {
+  .ce-particles, .ce-bar-shine::after, .ce-decor { display: none !important; }
+  #shopOverlay, #mapsOverlay, #questsOverlay,
+  #shopOverlay > .shop-wrap, #mapsOverlay > .maps-wrap, #questsOverlay > .quests-wrap {
+    transition: none !important; transform: none !important;
+  }
 }
 
 </style>
@@ -1635,6 +1765,7 @@ body.a11y-large button { min-height: 44px; }
       
         <option value="spider">Aranha (Azul e Vermelho)</option>
         <option value="gwen">Gwen (Rosa e Branco)</option>
+        <option value="arco-iris">Arco-Íris</option>
 </select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
@@ -1925,7 +2056,7 @@ const THEME_COLORS = {
   'azul-branco': '#f0f9ff', 'azul-preto': '#00040a', 'azul-dourado': '#0a1220', 'azul-prata': '#0f1419', 'azul-neon': '#000014'
 };
 
-const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon'];
+const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon', 'spider', 'gwen', 'arco-iris'];
 
 // ==========================================
 // ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
@@ -2037,16 +2168,17 @@ $('#themeSelect').onchange = e => applyTheme(e.target.value);
 
 // ========== ATUALIZAÇÃO 14 — SONS DE TECLA + TOPO RECOLHÍVEL ==========
 const SFX_KEY = 'm7sfx';
-let sfxCfg = { enabled: true, volume: 0.7 };
+let sfxCfg = { enabled: true, volume: 0.7, style: 'ether' };
 try {
   const raw = JSON.parse(localStorage.getItem(SFX_KEY) || 'null');
   if (raw && typeof raw === 'object') {
     sfxCfg.enabled = raw.enabled !== false;
     sfxCfg.volume = Math.max(0, Math.min(1, Number(raw.volume) || 0.7));
+    if (raw.style === 'crystal' || raw.style === 'soft' || raw.style === 'classic' || raw.style === 'ether') sfxCfg.style = raw.style;
   }
 } catch (e) {}
 function saveSfxCfg() {
-  try { localStorage.setItem(SFX_KEY, JSON.stringify({ enabled: sfxCfg.enabled, volume: sfxCfg.volume })); } catch (e) {}
+  try { localStorage.setItem(SFX_KEY, JSON.stringify({ enabled: sfxCfg.enabled, volume: sfxCfg.volume, style: sfxCfg.style || 'ether' })); } catch (e) {}
 }
 let audioCtx = null;
 function ensureAudio() {
@@ -2113,15 +2245,25 @@ function _tone(freq, dur, type, gainMul, delay, slideTo) {
 /** Clique curto de teclado — um pouco mais alto que a v13, sem exagero. */
 function playKeyClick(variant) {
   if (!sfxCfg.enabled) return;
-  // Cliques suaves e naturais
-  if (variant === 2) {
-    _tone(520, 0.04, 'sine', 0.07);
-    _tone(380, 0.035, 'triangle', 0.04, 0.02);
-  } else if (variant === 3) {
-    _tone(460, 0.045, 'sine', 0.06);
+  const st = sfxCfg.style || 'ether';
+  if (st === 'crystal') {
+    _tone(880 + (variant||1)*40, 0.05, 'sine', 0.05);
+    _tone(1320, 0.06, 'triangle', 0.03, 0.02);
+  } else if (st === 'classic') {
+    _tone(700, 0.03, 'square', 0.08);
+  } else if (st === 'soft') {
+    _tone(420, 0.05, 'sine', 0.05);
   } else {
-    _tone(500, 0.038, 'sine', 0.07);
-    _tone(340, 0.03, 'triangle', 0.035, 0.015);
+    // ether — mágico suave
+    if (variant === 2) {
+      _tone(540, 0.045, 'sine', 0.06);
+      _tone(810, 0.05, 'triangle', 0.035, 0.025);
+    } else if (variant === 3) {
+      _tone(480, 0.05, 'sine', 0.055);
+    } else {
+      _tone(500, 0.04, 'sine', 0.06);
+      _tone(360, 0.035, 'triangle', 0.03, 0.018);
+    }
   }
 }
 function playSfx(kind) {
@@ -9009,23 +9151,55 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
   }
 
-  // 3) Controles para recolher painéis independentes do conteúdo.
+  // 3+6) Recolher/Expandir painéis (cabeçalho sempre visível) — Atualização 48
   function addPanelToggles47() {
-    const candidates = [...document.querySelectorAll('main .panel, main .card, main .section, main details')];
-    candidates.forEach((panel, i) => {
-      if (panel.dataset.ceToggle47 || panel.closest('.modal,.overlay')) return;
+    const candidates = [...document.querySelectorAll('main .panel, main .card, main .section')];
+    candidates.forEach((panel) => {
+      if (panel.dataset.ceToggle47 || panel.closest('.modal,.overlay,#shopOverlay,#mapsOverlay,#questsOverlay')) return;
       const head = panel.querySelector(':scope > h2, :scope > h3, :scope > .panel-title, :scope > .row');
       if (!head) return;
       panel.dataset.ceToggle47 = '1';
+      // Recuperar painéis ocultos pela v47
+      panel.classList.remove('ce-panel-hidden');
+      head.classList.add('ce-panel-head');
+      const existing = head.querySelector('.ce-panel-toggle');
+      if (existing) existing.remove();
       const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'secondary ce-panel-toggle'; btn.textContent = 'Ocultar painel';
-      btn.setAttribute('aria-expanded','true');
-      btn.addEventListener('click', () => {
-        const hidden = panel.classList.toggle('ce-panel-hidden');
-        btn.textContent = hidden ? 'Mostrar painel' : 'Ocultar painel';
-        btn.setAttribute('aria-expanded', String(!hidden));
+      btn.type = 'button';
+      btn.className = 'secondary ce-panel-toggle';
+      btn.textContent = '▲ Recolher';
+      btn.setAttribute('aria-expanded', 'true');
+      btn.title = 'Recolher ou expandir este painel';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const collapsed = panel.classList.toggle('ce-panel-collapsed');
+        btn.textContent = collapsed ? '▼ Expandir' : '▲ Recolher';
+        btn.setAttribute('aria-expanded', String(!collapsed));
+        try {
+          const key = 'ce_panel_collapse_v48';
+          const map = JSON.parse(localStorage.getItem(key) || '{}') || {};
+          const id = panel.id || (head.textContent || '').slice(0, 40).trim();
+          if (id) { map[id] = collapsed; localStorage.setItem(key, JSON.stringify(map)); }
+        } catch (e) {}
       });
       head.appendChild(btn);
+      // Restaurar estado salvo
+      try {
+        const key = 'ce_panel_collapse_v48';
+        const map = JSON.parse(localStorage.getItem(key) || '{}') || {};
+        const id = panel.id || (head.textContent || '').slice(0, 40).trim();
+        if (id && map[id]) {
+          panel.classList.add('ce-panel-collapsed');
+          btn.textContent = '▼ Expandir';
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      } catch (e) {}
+    });
+    // Limpar qualquer painel ainda com display:none da v47
+    document.querySelectorAll('.ce-panel-hidden').forEach(p => {
+      p.classList.remove('ce-panel-hidden');
+      p.classList.add('ce-panel-collapsed');
     });
   }
   addPanelToggles47();
@@ -9048,15 +9222,7 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
     const options = [...themeSelect.options].sort((a,b) => a.textContent.localeCompare(b.textContent,'pt-BR',{sensitivity:'base'}));
     themeSelect.replaceChildren(...options);
     themeSelect.value = current;
-    const search = document.createElement('input');
-    search.type = 'search'; search.id = 'ceThemeSearch47'; search.placeholder = 'Filtrar temas...';
-    search.setAttribute('aria-label','Filtrar temas pelo nome');
-    search.style.cssText = 'max-width:170px;min-width:115px';
-    themeSelect.parentElement.insertBefore(search, themeSelect.nextSibling);
-    search.addEventListener('input', () => {
-      const q = search.value.trim().toLocaleLowerCase('pt-BR');
-      [...themeSelect.options].forEach(o => { o.hidden = !!q && !o.textContent.toLocaleLowerCase('pt-BR').includes(q); });
-    });
+    /* filtro de temas removido na Atualização 48 */
   }
 
   // 6) Missões prontas, sem interferir nas missões criadas pelo usuário.
@@ -9137,6 +9303,259 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     });
   });
 }
+
+
+// ========== ATUALIZAÇÃO 48 ==========
+(function initUpdate48() {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r=document) => r.querySelector(s);
+
+  // 1) Animações de painéis mais elaboradas
+  document.querySelectorAll('main .panel, main .card').forEach((p, i) => {
+    p.classList.add('ce-panel-open-anim');
+    if (!reduced) p.style.animationDelay = (i % 6) * 40 + 'ms';
+  });
+
+  // 2) Transições laterais ao abrir/fechar áreas
+  function wireSlideOverlay(id, openFnName) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const obs = new MutationObserver(() => {
+      if (el.classList.contains('open')) {
+        el.classList.remove('ce-slide-back');
+      }
+    });
+    obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+  }
+  ['shopOverlay','mapsOverlay','questsOverlay'].forEach(id => wireSlideOverlay(id));
+
+  // Fechar com slide de volta
+  document.addEventListener('click', e => {
+    const closeBtn = e.target.closest('#closeShopBtn, #closeMapsBtn, #closeQuestsBtn, [data-close-overlay]');
+    if (!closeBtn) return;
+    const ov = closeBtn.closest('#shopOverlay, #mapsOverlay, #questsOverlay');
+    if (ov) ov.classList.add('ce-slide-back');
+  }, true);
+
+  // 3) Estilos sonoros — UI no header perto do volume
+  const volLabel = document.querySelector('label.tiny[title="Volume"], #sfxVolume')?.closest('label') || document.getElementById('sfxVolume')?.parentElement;
+  if (volLabel && !document.getElementById('ceSfxStyle48')) {
+    const wrap = document.createElement('label');
+    wrap.className = 'tiny ce-sfx-style';
+    wrap.title = 'Estilo sonoro';
+    wrap.innerHTML = `Som <select id="ceSfxStyle48" aria-label="Estilo sonoro">
+      <option value="ether">Éter</option>
+      <option value="crystal">Cristal</option>
+      <option value="soft">Suave</option>
+      <option value="classic">Clássico</option>
+    </select>`;
+    volLabel.parentElement.insertBefore(wrap, volLabel.nextSibling);
+    const sel = document.getElementById('ceSfxStyle48');
+    if (sel) {
+      sel.value = (typeof sfxCfg !== 'undefined' && sfxCfg.style) || 'ether';
+      sel.onchange = () => {
+        if (typeof sfxCfg === 'undefined') return;
+        sfxCfg.style = sel.value;
+        if (typeof saveSfxCfg === 'function') saveSfxCfg();
+        try { playSfx('ui'); } catch (e) {}
+      };
+    }
+  }
+
+  // 4) Partículas nos painéis
+  function particleColor() {
+    try {
+      const cs = getComputedStyle(document.documentElement);
+      return cs.getPropertyValue('--gold').trim() || cs.getPropertyValue('--blue').trim() || '#d7ad62';
+    } catch (e) { return '#d7ad62'; }
+  }
+  function addParticles(panel) {
+    if (reduced || panel.querySelector('.ce-particles')) return;
+    const layer = document.createElement('div');
+    layer.className = 'ce-particles';
+    layer.setAttribute('aria-hidden', 'true');
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      s.style.left = (8 + Math.random() * 84) + '%';
+      s.style.bottom = (Math.random() * 30) + '%';
+      s.style.animationDuration = (4 + Math.random() * 5) + 's';
+      s.style.animationDelay = (Math.random() * 3) + 's';
+      s.style.background = particleColor();
+      s.style.boxShadow = '0 0 6px ' + particleColor();
+      layer.appendChild(s);
+    }
+    panel.insertBefore(layer, panel.firstChild);
+  }
+  function refreshParticles() {
+    document.querySelectorAll('.ce-particles span').forEach(s => {
+      s.style.background = particleColor();
+      s.style.boxShadow = '0 0 6px ' + particleColor();
+    });
+  }
+  document.querySelectorAll('main .panel').forEach(addParticles);
+  const themeSel = document.getElementById('themeSelect');
+  if (themeSel) {
+    themeSel.addEventListener('change', () => setTimeout(refreshParticles, 50));
+  }
+
+  // 5) Temporizador de missões prontas + botão Atualizar
+  const QUEST_TIMER_KEY = 'ce_ready_quests_timer_v48';
+  function loadQuestTimerCfg() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(QUEST_TIMER_KEY) || '{}');
+      return {
+        intervalMin: Math.max(5, Math.min(24 * 60, Number(raw.intervalMin) || 24 * 60)),
+        lastRefresh: Number(raw.lastRefresh) || 0
+      };
+    } catch (e) {
+      return { intervalMin: 24 * 60, lastRefresh: 0 };
+    }
+  }
+  function saveQuestTimerCfg(cfg) {
+    try { localStorage.setItem(QUEST_TIMER_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+  function forceReadyQuestRefresh() {
+    const key = 'ce_ready_quests_rotation_v47';
+    try {
+      const templatesLen = 5;
+      const order = [0,1,2,3,4].sort(() => Math.random() - 0.5).slice(0, 3);
+      localStorage.setItem(key, JSON.stringify({ day: -1, order, forced: Date.now() }));
+    } catch (e) {}
+    const cfg = loadQuestTimerCfg();
+    cfg.lastRefresh = Date.now();
+    saveQuestTimerCfg(cfg);
+  }
+  // Patch ready quests UI when quests open
+  const origOpenQuests = window.openQuests;
+  if (typeof openQuests === 'function') {
+    const _oq = openQuests;
+    window.openQuests = openQuests = function() {
+      _oq.apply(this, arguments);
+      setTimeout(() => {
+        const box = document.getElementById('ceReadyQuests47');
+        if (!box || box.dataset.ceTimer48) return;
+        box.dataset.ceTimer48 = '1';
+        const cfg = loadQuestTimerCfg();
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.style.cssText = 'flex-wrap:wrap;gap:8px;margin-top:8px;align-items:end';
+        row.innerHTML = `
+          <label class="tiny">Intervalo (min)
+            <input type="number" id="ceQuestInterval48" min="5" max="10080" step="5" value="${cfg.intervalMin}" style="width:90px">
+          </label>
+          <button type="button" class="secondary small-btn" id="ceQuestSaveInterval48">Salvar intervalo</button>
+          <button type="button" class="small-btn" id="ceQuestForceRefresh48">Atualizar</button>
+          <span class="tiny muted" id="ceQuestTimerHint48"></span>`;
+        box.appendChild(row);
+        const updateHint = () => {
+          const c = loadQuestTimerCfg();
+          const left = Math.max(0, c.lastRefresh + c.intervalMin * 60000 - Date.now());
+          const m = Math.floor(left / 60000);
+          const s = Math.floor((left % 60000) / 1000);
+          const el = document.getElementById('ceQuestTimerHint48');
+          if (el) el.textContent = c.lastRefresh ? `Próxima renovação automática em ~${m}m ${s}s` : 'Renovação automática pelo intervalo';
+        };
+        updateHint();
+        document.getElementById('ceQuestSaveInterval48').onclick = () => {
+          const v = Math.max(5, Math.min(10080, Number(document.getElementById('ceQuestInterval48').value) || 1440));
+          const c = loadQuestTimerCfg();
+          c.intervalMin = v;
+          saveQuestTimerCfg(c);
+          updateHint();
+          alert('Intervalo salvo: ' + v + ' minutos.');
+        };
+        document.getElementById('ceQuestForceRefresh48').onclick = () => {
+          forceReadyQuestRefresh();
+          // Re-render ready grid by simulating day change
+          try {
+            const key = 'ce_ready_quests_rotation_v47';
+            localStorage.removeItem(key);
+          } catch (e) {}
+          forceReadyQuestRefresh();
+          alert('Missões prontas renovadas. Feche e abra Missões se a lista não atualizar.');
+          try { openQuests(); } catch (e) {}
+        };
+        // Auto refresh if interval passed
+        const c = loadQuestTimerCfg();
+        if (c.lastRefresh && Date.now() - c.lastRefresh > c.intervalMin * 60000) {
+          forceReadyQuestRefresh();
+        }
+        if (!c.lastRefresh) {
+          c.lastRefresh = Date.now();
+          saveQuestTimerCfg(c);
+        }
+      }, 200);
+    };
+  }
+
+  // 8) Som na animação de entrada
+  const intro = document.getElementById('ceIntro');
+  if (intro && !intro.dataset.sfx48) {
+    intro.dataset.sfx48 = '1';
+    const playIntro = () => {
+      try {
+        if (typeof sfxCfg !== 'undefined' && !sfxCfg.enabled) return;
+        if (typeof ensureAudio === 'function') ensureAudio();
+        if (typeof _tone === 'function') {
+          _tone(320, 0.2, 'sine', 0.05);
+          _tone(480, 0.25, 'triangle', 0.04, 0.12);
+          _tone(720, 0.3, 'sine', 0.035, 0.28);
+          _tone(1080, 0.35, 'sine', 0.025, 0.45);
+        }
+      } catch (e) {}
+    };
+    // Tentar no primeiro gesto do usuário se autoplay bloquear
+    playIntro();
+    const once = () => { playIntro(); document.removeEventListener('pointerdown', once); };
+    document.addEventListener('pointerdown', once, { once: true });
+  }
+
+  // 9) Brilho nas barras de HP/Mana
+  function enhanceBars() {
+    document.querySelectorAll('#units .hp-fill, #units .mana-fill, #units .bar > i, #units [data-bar]').forEach(el => {
+      el.classList.add('ce-animated-bar', 'ce-bar-shine');
+      if (el.classList.contains('hp-fill') || /hp/i.test(el.className)) el.classList.add('hp-like');
+    });
+  }
+  enhanceBars();
+  const _r = render;
+  if (typeof render === 'function') {
+    render = function() {
+      const out = _r.apply(this, arguments);
+      requestAnimationFrame(enhanceBars);
+      return out;
+    };
+  }
+
+  // 10) Detalhes decorativos em painéis
+  const decorSymbols = ['✦', '✧', '⟡', '◈', '⬡', '◉'];
+  document.querySelectorAll('main .panel').forEach((p, i) => {
+    if (p.querySelector('.ce-decor')) return;
+    const d = document.createElement('span');
+    d.className = 'ce-decor';
+    d.setAttribute('aria-hidden', 'true');
+    d.textContent = decorSymbols[i % decorSymbols.length];
+    p.appendChild(d);
+  });
+
+  // Re-aplicar partículas/cores ao mudar tema
+  const origApply = window.applyTheme;
+  if (typeof applyTheme === 'function') {
+    const _at = applyTheme;
+    applyTheme = function(theme) {
+      const r = _at.apply(this, arguments);
+      setTimeout(() => {
+        refreshParticles();
+        enhanceBars();
+      }, 30);
+      return r;
+    };
+  }
+
+  console.info('[Crônicas do Éter] Atualização 48 carregada');
+})();
+
 </script>
 </body>
 </html>
