@@ -1,16 +1,14 @@
-const CACHE = 'cronicas-eter-v51-quests-themes';
+const CACHE = 'cronicas-eter-v52-missions-defeat-sell';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
   './icon.png', './icon-192.png', './icon-512.png', './icon-180.png',
   './favicon-32.png', './favicon-16.png'
 ];
-
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
 });
-
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
@@ -18,7 +16,6 @@ self.addEventListener('activate', e => {
     ).then(() => self.clients.claim())
   );
 });
-
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);

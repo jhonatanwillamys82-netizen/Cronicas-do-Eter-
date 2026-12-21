@@ -2052,7 +2052,8 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
     </section>
     <div class="row between" style="margin-top:12px">
       <h3 style="margin:0">Produtos disponíveis</h3>
-      <button type="button" class="secondary small-btn" id="shopForceRefreshBtn" title="Renovar agora (teste)">Renovar agora</button>
+      <button type="button" class="secondary small-btn" id="shopForceRefreshBtn" title="Renovar agora">Renovar agora</button>
+      <button type="button" class="secondary small-btn" id="shopSellBtn" title="Vender itens">Vender itens</button>
     </div>
     <div id="shopAvailableGrid" class="shop-grid"></div>
   </div>
@@ -2844,6 +2845,7 @@ function ensureBaseStats(u) {
   if (u.fromCharLib === undefined) u.fromCharLib = null;
   if (u.fromBestiary === undefined) u.fromBestiary = null;
   if (u.syncToLib === undefined) u.syncToLib = !!(u.fromCharLib || u.fromBestiary);
+  if (u.defeated === undefined) u.defeated = (Number(u.hp) || 0) <= 0;
   if (u.regenHp === undefined || u.regenHp === null) u.regenHp = 0;
   if (u.regenMana === undefined || u.regenMana === null) u.regenMana = 0;
   u.regenHp = Number(u.regenHp) || 0;
@@ -2976,7 +2978,11 @@ function snapshotUnitForStorage(u) {
     effects: deepClone(u.effects || []),
     inventory: deepClone(u.inventory || []),
     equipment: deepClone(u.equipment || emptyEquipment()),
-    team: u.team || ''
+    team: u.team || '',
+    turnSlots: Math.max(1, Math.floor(Number(u.turnSlots) || 1)),
+    turnsLeft: Math.max(0, Math.floor(Number(u.turnsLeft) ?? Math.max(1, Number(u.turnSlots) || 1))),
+    defeated: !!u.defeated || (Number(u.hp) || 0) <= 0,
+    // skill effects preserved via deepClone(u.skills)
   };
 }
 
@@ -3021,6 +3027,11 @@ function unitFromStoredRecord(rec, opts) {
     def: Number(snap.def) || 0,
     regenHp: Number(snap.regenHp) || 0,
     regenMana: Number(snap.regenMana) || 0,
+    turnSlots: Math.max(1, Math.floor(Number(snap.turnSlots) || 1)),
+    turnsLeft: restoreAll
+      ? Math.max(1, Math.floor(Number(snap.turnSlots) || 1))
+      : Math.max(0, Math.floor(Number(snap.turnsLeft) ?? Math.max(1, Number(snap.turnSlots) || 1))),
+    defeated: restoreAll ? false : (!!snap.defeated || (Number(snap.hp) || 0) <= 0),
     baseStats: snap.baseStats && typeof snap.baseStats === 'object'
       ? deepClone(snap.baseStats)
       : { maxHp, maxMana, str: Number(snap.str) || 0, magic: Number(snap.magic) || 0, def: Number(snap.def) || 0 },
@@ -3287,6 +3298,7 @@ function render() {
       </div>
       ${turnLineHtml(u)}
       ${(Number(u.turnSlots) || 1) > 1 ? `<div class="tiny muted" style="margin-top:3px">Turnos: ${Number(u.turnsLeft) || 0}/${Number(u.turnSlots) || 1} neste ciclo</div>` : ''}
+      ${u.defeated || (Number(u.hp)||0)<=0 ? `<div class="tiny" style="margin-top:3px;color:var(--red);font-weight:700">💀 Derrotado — regeneração de HP suspensa</div>` : ''}
       <div style="margin-top:5px">${(u.effects || []).map(e => {
         const mod = e.attrMod ? (() => { const m = normalizeAttrMod(e.attrMod); return m ? ` ${m.stat} ${attrOpLabel(m.op)}${m.value}` : ''; })() : '';
         const dur = e.permanent ? '∞' : `${e.turns}t`;
@@ -3542,13 +3554,13 @@ function useOffensiveItem(unitIndex, itemIndex) {
     const details = hits.map(i => {
       const t = state.units[i];
       const amount = useDef ? Math.max(0, dmg - (Number(effectiveStats(t).def) || 0)) : dmg;
-      t.hp = Math.max(0, t.hp - amount);
+      t.hp = Math.max(0, t.hp - amount); markDefeatedIfNeeded(t);
       return `${t.name}${i === unitIndex ? ' (si mesmo)' : ''}: ${amount} dano → HP ${t.hp}/${t.maxHp}`;
     });
     let recLog = '';
     if ((+it.hp || 0) || (+it.mana || 0)) {
       const oh = u.hp, om = u.mana;
-      u.hp = Math.min(u.maxHp, u.hp + (+it.hp || 0));
+      applyHpRecovery(u, (+it.hp || 0), { canResurrect: !!(it.canResurrect || it.resurrect) });
       u.mana = Math.min(u.maxMana, u.mana + (+it.mana || 0));
       recLog = ` Recuperação do usuário: +${u.hp - oh} HP e +${u.mana - om} Mana.`;
     }
@@ -4218,6 +4230,7 @@ function openUnit(index = null, opts = {}) {
         useMagic,
         aoeEnemies: !!(el.querySelector('[data-s=aoeEnemies]') && el.querySelector('[data-s=aoeEnemies]').checked),
         recoverHp: !!(el.querySelector('[data-s=recoverHp]') && el.querySelector('[data-s=recoverHp]').checked),
+        canResurrect: !!(el.querySelector('[data-s=canResurrect]') && el.querySelector('[data-s=canResurrect]').checked),
         recoverMana: !!(el.querySelector('[data-s=recoverMana]') && el.querySelector('[data-s=recoverMana]').checked),
         ignoreDefense: !!el.querySelector('[data-s=ignoreDefense]')?.checked,
         ignoreDefenseMode: el.querySelector('[data-s=ignoreDefenseMode]')?.value || 'all',
@@ -4381,6 +4394,7 @@ function skillEditor(s, i) {
       <div style="margin-top:8px">
         <div class="tiny" style="margin-bottom:4px">RECUPERAÇÃO / MANA (OPCIONAL — PODE COMBINAR COM DANO):</div>
         <label class="check-label"><input data-s="recoverHp" type="checkbox" ${s.recoverHp || s.canHealHp ? 'checked' : ''}> Recupera HP</label>
+        <label class="check-label" style="margin-top:6px"><input data-s="canResurrect" type="checkbox" ${s.canResurrect || s.resurrect ? 'checked' : ''}> Pode ressuscitar derrotados</label>
         <label class="check-label" style="margin-top:6px"><input data-s="recoverMana" type="checkbox" ${s.recoverMana || s.canHealMana ? 'checked' : ''}> Recupera Mana</label>
         <label class="check-label" style="margin-top:6px"><input data-s="drainMana" type="checkbox" ${s.drainMana || s.canDrainMana ? 'checked' : ''}> Diminui Mana</label>
         <div class="tiny muted" style="margin-top:4px">As quantidades são definidas na hora de usar a habilidade.</div>
@@ -4850,7 +4864,7 @@ function finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaVal
   const logs = [];
   Object.entries(hpValues || {}).forEach(([key, amount]) => {
     const u = state.units[Number(key)]; if (!u) return;
-    const before = u.hp; u.hp = Math.min(u.maxHp, u.hp + amount);
+    const before = u.hp; applyHpRecovery(u, amount, { canResurrect: !!(data && (data.canResurrect || data.resurrect)) });
     const gained = u.hp - before; if (gained > 0) { logs.push(`${esc(u.name)} +${gained} HP`); try{playSfx('heal');}catch(e){} }
   });
   Object.entries(manaValues || {}).forEach(([key, amount]) => {
@@ -5185,7 +5199,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill, damageMap) {
     const first = state.units[firstIdx];
     const dmg = first ? criticalFailDamageFrom(first) : 0;
     const attrLab = first ? criticalFailAttrLabel(first) : 'Força';
-    actor.hp = Math.max(0, actor.hp - dmg);
+    actor.hp = Math.max(0, actor.hp - dmg); markDefeatedIfNeeded(actor);
     const msg = `${esc(actor.name)} errou criticamente ${esc(data.name)} em vários alvos e recebeu ${dmg} de dano${first ? ` (${attrLab} de ${esc(first.name)})` : ' (sem outro participante para fornecer atributo)'}. Mana gasta: ${data.cost}. HP: ${actor.hp}/${actor.maxHp}.`;
     
     close(); save(); render();
@@ -5308,7 +5322,7 @@ function resolveAttack(result, actor, target, targetIndex, data, skill) {
     if (result === 'criticalFail') {
       const damage = criticalFailDamageFrom(target);
       const attrLab = criticalFailAttrLabel(target);
-      actor.hp = Math.max(0, (Number(actor.hp) || 0) - damage);
+      actor.hp = Math.max(0, (Number(actor.hp) || 0) - damage); markDefeatedIfNeeded(actor);
       failMsg = `${esc(actor.name)} teve erro crítico ao usar ${esc(data.name)} contra ${esc(target.name)} e recebeu ${damage} de dano (${attrLab} de ${esc(target.name)}, sem descontar Defesa). Mana gasta: ${cost}.`;
       
     } else {
@@ -5378,7 +5392,7 @@ function manualDamage(actor, target, targetIndex, data, result, base, strBonus, 
       const cost = Math.max(0, Number(data.cost) || 0);
       actor.mana = Math.max(0, (Number(actor.mana) || 0) - cost);
       amount = Math.max(0, Math.floor(Number(amount) || 0));
-      target.hp = Math.max(0, (Number(target.hp) || 0) - amount);
+      target.hp = Math.max(0, (Number(target.hp) || 0) - amount); markDefeatedIfNeeded(target);
       grantEnemyRewardsIfDefeated(target);
       if (skill && Number(data.cooldown) > 0) skill.cooldownLeft = Number(data.cooldown) || 0;
 
@@ -5680,9 +5694,58 @@ function turnBreakdown(u) {
   return res;
 }
 
+
+/** Marca derrota quando HP chega a 0. */
+function markDefeatedIfNeeded(u) {
+  if (!u) return;
+  if ((Number(u.hp) || 0) <= 0) {
+    u.hp = 0;
+    u.defeated = true;
+  }
+}
+/**
+ * Aplica cura de HP respeitando derrota.
+ * canResurrect=true permite trazer de volta um derrotado.
+ * Cura comum em derrotado é ignorada.
+ */
+function applyHpRecovery(u, amount, opts) {
+  if (!u) return 0;
+  const canRes = !!(opts && opts.canResurrect);
+  amount = Math.max(0, Math.floor(Number(amount) || 0));
+  if (amount <= 0) return 0;
+  if ((u.defeated || (Number(u.hp) || 0) <= 0) && !canRes) {
+    return 0; // cura comum não ressuscita
+  }
+  const before = Number(u.hp) || 0;
+  if (u.defeated && canRes) {
+    u.defeated = false;
+  }
+  u.hp = Math.min(Number(u.maxHp) || 0, before + amount);
+  if (u.hp <= 0) {
+    u.hp = 0;
+    u.defeated = true;
+  } else {
+    u.defeated = false;
+  }
+  return u.hp - before;
+}
+
 function applyTurnRegen(u) {
   if (!u) return;
   ensureBaseStats(u);
+  // Derrotado: suspende regeneração automática de HP (regen comum / itens / passivas de turno)
+  if (u.defeated || (Number(u.hp) || 0) <= 0) {
+    u.defeated = true;
+    u.hp = 0;
+    // Ainda permite regeneração de Mana se configurada
+    const bOnly = turnBreakdown(u);
+    const rMana = bOnly.mana;
+    if (rMana.parts.length) {
+      const before = u.mana;
+      u.mana = Math.max(0, Math.min(u.maxMana, before + rMana.net));
+    }
+    return;
+  }
   const b = turnBreakdown(u);
   [['hp', 'hp', 'maxHp', 'HP'], ['mana', 'mana', 'maxMana', 'Mana']].forEach(([k, field, maxField, label]) => {
     const r = b[k];
@@ -10436,19 +10499,19 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     // UI estilo Loja
     if (!document.getElementById('ceReadyTimerDisplay51')) {
       box.innerHTML =
-        '<div class="row between" style="flex-wrap:wrap;gap:8px;align-items:flex-start">' +
-          '<div><b>Missões prontas</b><div class="tiny muted">Ofertas automáticas · não alteram missões manuais ou em andamento</div></div>' +
+        '<div class="row between" style="flex-wrap:wrap;gap:8px;align-items:center">' +
+          '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' +
+            '<h3 style="margin:0">Missões prontas</h3>' +
+            '<button type="button" class="secondary small-btn" id="ceReadyRefresh51" title="Renovar agora">Renovar agora</button>' +
+            '<button type="button" class="secondary small-btn" id="ceReadySettings51" title="Configurações">⚙ Configurações</button>' +
+          '</div>' +
           '<div style="text-align:right">' +
+            '<div class="tiny muted">Próxima renovação</div>' +
             '<div class="shop-timer" id="ceReadyTimerDisplay51">--:--</div>' +
             '<div class="tiny muted" id="ceReadyTimerHint51">Intervalo</div>' +
           '</div>' +
         '</div>' +
-        '<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:end">' +
-          '<label class="tiny">Intervalo<select id="ceReadyInterval51" style="display:block;min-width:140px"></select></label>' +
-          '<label class="tiny" id="ceReadyCustomWrap51" style="display:none">Minutos<input id="ceReadyCustomMin51" type="number" min="1" step="1" style="width:90px"></label>' +
-          '<button type="button" class="secondary small-btn" id="ceReadySaveInterval51">Salvar intervalo</button>' +
-          '<button type="button" class="small-btn" id="ceReadyRefresh51">Atualizar</button>' +
-        '</div>' +
+        '<p class="tiny muted" style="margin:8px 0 0">Ofertas automáticas. Não alteram missões manuais, aceitas ou concluídas.</p>' +
         '<div id="ceReadyQuestGrid51" class="grid2" style="margin-top:12px"></div>';
       // also alias old grid id for compatibility
       const g = document.getElementById('ceReadyQuestGrid51');
@@ -10505,6 +10568,50 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         try { playSfx('confirm'); } catch (e) {}
       };
     }
+
+    const settingsBtn = document.getElementById('ceReadySettings51');
+    if (settingsBtn && !settingsBtn.dataset.bound) {
+      settingsBtn.dataset.bound = '1';
+      settingsBtn.onclick = () => {
+        const opts = INTERVALS.map(x => '<option value="' + x.ms + '"' +
+          (x.ms && x.ms === readyQuestState.intervalMs ? ' selected' : '') + '>' + x.label + '</option>').join('');
+        modal('Configurações das missões prontas', '<div class="formstack">' +
+          '<label>Intervalo de renovação<select id="rqInterval52">' + opts + '</select></label>' +
+          '<label id="rqCustomWrap52" style="display:none">Minutos personalizados<input id="rqCustomMin52" type="number" min="1" step="1" value="' + Math.round(readyQuestState.intervalMs/60000) + '"></label>' +
+          '<label>Quantidade de missões em cada oferta<input id="rqSlots52" type="number" min="1" max="8" value="' + readyQuestState.slotCount + '"></label>' +
+          '<div class="tiny muted">A renovação só altera as ofertas automáticas. Missões manuais e em andamento não são afetadas.</div>' +
+          '<button type="button" id="rqSave52">Salvar</button>' +
+          '<button type="button" class="secondary" id="rqClose52">Cancelar</button></div>');
+        const sync = () => {
+          const w = document.getElementById('rqCustomWrap52');
+          if (w) w.style.display = Number(document.getElementById('rqInterval52').value) === 0 ? '' : 'none';
+        };
+        document.getElementById('rqInterval52').onchange = sync; sync();
+        document.getElementById('rqClose52').onclick = () => { try { close(); } catch(e) {} };
+        document.getElementById('rqSave52').onclick = () => {
+          let ms = Number(document.getElementById('rqInterval52').value);
+          if (ms === 0) {
+            const mins = Math.max(1, Math.floor(Number(document.getElementById('rqCustomMin52').value) || 60));
+            ms = mins * 60 * 1000;
+          }
+          readyQuestState.intervalMs = Math.max(60 * 1000, ms);
+          readyQuestState.slotCount = Math.max(1, Math.min(8, Math.floor(Number(document.getElementById('rqSlots52').value) || 3)));
+          if (readyQuestState.nextRefreshAt - Date.now() > readyQuestState.intervalMs) {
+            readyQuestState.nextRefreshAt = Date.now() + readyQuestState.intervalMs;
+          }
+          // Ajusta quantidade da oferta atual
+          if ((readyQuestState.order || []).length !== readyQuestState.slotCount) {
+            refreshReadyQuests(true);
+          }
+          saveReadyState();
+          try { close(); } catch(e) {}
+          renderReadyQuestGrid51();
+          updateReadyTimerUi();
+          alert('Configurações de missões salvas.');
+        };
+      };
+    }
+
     // limpar UI legada incompleta da v48 se existir fora
     const legacyTimer = document.getElementById('ceQuestInterval48');
     if (legacyTimer) {
@@ -10542,6 +10649,140 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
 
   console.info('[Crônicas do Éter] Atualização 51 carregada');
+
+// ========== ATUALIZAÇÃO 52 — Venda de itens + derrota ==========
+(function initUpdate52() {
+  function estimateSellPrice(it) {
+    if (!it) return 1;
+    if (Number(it.sellPrice) > 0) return Math.floor(Number(it.sellPrice));
+    if (Number(it.price) > 0) return Math.max(1, Math.floor(Number(it.price) * 0.5));
+    if (Number(it.buyPrice) > 0) return Math.max(1, Math.floor(Number(it.buyPrice) * 0.5));
+    // Heurística por categoria / bônus
+    let base = 5;
+    const cat = String(it.category || it.kind || '').toLowerCase();
+    if (/arma|weapon/.test(cat)) base = 20;
+    else if (/armadura|armor/.test(cat)) base = 18;
+    else if (/acess/.test(cat)) base = 15;
+    else if (/po[cç][aã]o|consum/.test(cat)) base = 8;
+    const bonus = Math.abs(Number(it.str)||0) + Math.abs(Number(it.magic)||0) + Math.abs(Number(it.def)||0) +
+      Math.abs(Number(it.hp)||0) + Math.abs(Number(it.mana)||0) + Math.abs(Number(it.maxHp)||0) + Math.abs(Number(it.maxMana)||0);
+    return Math.max(1, base + Math.floor(bonus * 2));
+  }
+
+  function isItemEquipped(u, itemId) {
+    if (!u || !u.equipment || !itemId) return false;
+    return Object.values(u.equipment).some(id => id === itemId);
+  }
+
+  function openSellItems() {
+    const chars = [];
+    if (typeof charLib !== 'undefined') {
+      charLib.forEach(c => chars.push({ id: c.id, name: c.name, source: 'lib', ref: c }));
+    }
+    (state.units || []).filter(u => u.kind === 'Personagem').forEach(u => {
+      if (u.fromCharLib && chars.some(c => c.id === u.fromCharLib)) return;
+      chars.push({ id: u.id || u.name, name: u.name, source: 'battle', ref: u });
+    });
+    if (!chars.length) {
+      alert('Nenhum personagem disponível para venda.');
+      return;
+    }
+    const opts = chars.map((c, i) => '<option value="' + i + '">' + (c.name || '?') + (c.source === 'battle' ? ' (batalha)' : '') + '</option>').join('');
+    modal('Vender itens', '<div class="formstack">' +
+      '<label>Personagem<select id="sellChar52">' + opts + '</select></label>' +
+      '<div id="sellInv52" class="tiny muted">Selecione um personagem.</div>' +
+      '<button type="button" class="secondary" id="sellClose52">Fechar</button></div>');
+    document.getElementById('sellClose52').onclick = () => { try { close(); } catch(e) {} };
+    const sel = document.getElementById('sellChar52');
+    const renderInv = () => {
+      const c = chars[Number(sel.value)];
+      const box = document.getElementById('sellInv52');
+      if (!c || !box) return;
+      const inv = Array.isArray(c.ref.inventory) ? c.ref.inventory : [];
+      if (!inv.length) {
+        box.innerHTML = '<p class="muted">Inventário vazio.</p>';
+        return;
+      }
+      box.innerHTML = inv.map((it, idx) => {
+        const eq = isItemEquipped(c.ref, it.id);
+        const auto = estimateSellPrice(it);
+        const qty = Math.max(0, Number(it.qty) || 1);
+        return '<article style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0">' +
+          '<b>' + (it.name || 'Item') + '</b> · <span class="tiny muted">' + (it.category || it.kind || 'item') + '</span>' +
+          (eq ? ' <span class="tag">Equipado</span>' : '') +
+          '<div class="tiny">Qtd: ' + qty + (it.desc ? ' · ' + it.desc : '') + '</div>' +
+          '<div class="tiny">Valor automático: <b>' + auto + '</b> moedas</div>' +
+          (eq ? '<div class="tiny muted">Desequipe antes de vender.</div>' :
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">' +
+            '<label class="tiny">Qtd<input type="number" min="1" max="' + qty + '" value="1" data-sell-qty="' + idx + '" style="width:70px"></label>' +
+            '<label class="tiny">Preço un.<input type="number" min="0" value="' + auto + '" data-sell-price="' + idx + '" style="width:90px"></label>' +
+            '<button type="button" class="small-btn" data-sell-do="' + idx + '">Vender</button>' +
+          '</div>') +
+          '</article>';
+      }).join('');
+      box.querySelectorAll('[data-sell-do]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.sellDo);
+          const it = inv[idx];
+          if (!it) return;
+          if (isItemEquipped(c.ref, it.id)) {
+            alert('Desequipe o item antes de vender.');
+            return;
+          }
+          const qtyEl = box.querySelector('[data-sell-qty="' + idx + '"]');
+          const priceEl = box.querySelector('[data-sell-price="' + idx + '"]');
+          const qty = Math.max(1, Math.min(Number(it.qty) || 1, Math.floor(Number(qtyEl && qtyEl.value) || 1)));
+          const price = Math.max(0, Math.floor(Number(priceEl && priceEl.value) || estimateSellPrice(it)));
+          const total = qty * price;
+          if (!confirm('Vender ' + qty + 'x "' + (it.name || 'Item') + '" de ' + c.name + ' por ' + total + ' moedas?')) return;
+          it.qty = (Number(it.qty) || 1) - qty;
+          if (it.qty <= 0) {
+            c.ref.inventory = c.ref.inventory.filter(x => x !== it);
+          }
+          c.ref.coins = Math.max(0, Number(c.ref.coins) || 0) + total;
+          // Sync battle unit if same
+          if (c.source === 'lib' && typeof state !== 'undefined') {
+            (state.units || []).forEach(u => {
+              if (u.kind === 'Personagem' && (u.fromCharLib === c.id || u.name === c.name)) {
+                // refresh from lib? better update coins on matching unit
+                u.coins = Math.max(0, Number(u.coins) || 0) + total;
+              }
+            });
+          }
+          if (c.source === 'lib' && typeof saveCharLib === 'function') saveCharLib();
+          if (typeof save === 'function') save();
+          if (typeof syncUnitToLibrary === 'function' && c.source === 'battle') {
+            try { syncUnitToLibrary(c.ref); } catch(e) {}
+          }
+          try { playSfx('confirm'); } catch(e) {}
+          alert('Venda concluída: +' + total + ' moedas para ' + c.name + '.');
+          renderInv();
+        };
+      });
+    };
+    sel.onchange = renderInv;
+    renderInv();
+  }
+
+  document.getElementById('shopSellBtn')?.addEventListener('click', openSellItems);
+
+  // Garantir markDefeated após clamp genérico
+  if (typeof render === 'function') {
+    const _r = render;
+    render = function() {
+      try {
+        (state.units || []).forEach(u => {
+          if ((Number(u.hp) || 0) <= 0) { u.hp = 0; u.defeated = true; }
+          else if (u.defeated && (Number(u.hp) || 0) > 0) { u.defeated = false; }
+        });
+      } catch (e) {}
+      return _r.apply(this, arguments);
+    };
+  }
+
+  console.info('[Crônicas do Éter] Atualização 52 carregada');
+})();
+
 })();
 
 })();
