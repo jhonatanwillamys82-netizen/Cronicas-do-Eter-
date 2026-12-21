@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v55-efeitos-comparacao';
+const CACHE = 'cronicas-eter-v56-compare-help-shadow';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',

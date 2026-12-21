@@ -2011,6 +2011,100 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
 .cmp-na { color: var(--muted); font-style: italic; }
 .cmp-sub { display: block; font-size: .78rem; color: var(--muted); font-weight: 400; }
 @media (max-width: 640px) { .cmp-pickers { grid-template-columns: 1fr; } .cmp-table { font-size: .84rem; } }
+
+/* ===== Atualização 56 ===== */
+/* HP com o mesmo padrão de brilho da Mana (sem “segmentos”) */
+.hp-fill.ce-bar-shine::after, .bar > i.ce-bar-shine.hp-like::after,
+.bar:not(.mana) > i.ce-bar-shine::after {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.32), transparent) !important;
+  width: 42% !important;
+}
+.mana-fill.ce-bar-shine::after, .bar.mana > i.ce-bar-shine::after {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.32), transparent) !important;
+  width: 42% !important;
+}
+/* Partículas: poucos brilhos intensos */
+.ce-particles span, .ce-bg-particles span {
+  width: 2px !important; height: 2px !important;
+  border-radius: 50% !important;
+  opacity: .55 !important;
+  box-shadow: 0 0 10px currentColor, 0 0 18px currentColor !important;
+}
+.ce-bg-particles span { opacity: .4 !important; }
+/* Tamanhos de texto */
+html[data-text-size="menor"] { font-size: 12px; }
+html[data-text-size="pequeno"] { font-size: 13.5px; }
+html[data-text-size="padrao"] { font-size: 15px; }
+html[data-text-size="maior"] { font-size: 17px; }
+html[data-text-size="grande"] { font-size: 19px; }
+html[data-text-size="menor"] .tiny,
+html[data-text-size="pequeno"] .tiny { font-size: .85em; }
+html[data-text-size="maior"] .tiny,
+html[data-text-size="grande"] .tiny { font-size: .92em; }
+html[data-text-size="grande"] .panel,
+html[data-text-size="maior"] .panel { padding: 11px 12px; }
+.ce-text-size-menu {
+  display: none; position: absolute; z-index: 20000;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px; box-shadow: var(--shadow); min-width: 160px;
+}
+.ce-text-size-menu.open { display: block; }
+.ce-text-size-menu button {
+  display: block; width: 100%; text-align: left; margin: 2px 0;
+  background: transparent; border: 1px solid transparent; color: var(--text);
+  padding: 6px 10px; border-radius: 8px; cursor: pointer;
+}
+.ce-text-size-menu button:hover, .ce-text-size-menu button.active {
+  border-color: var(--gold); background: var(--panel2);
+}
+#helpOverlay {
+  display: none; position: fixed; inset: 0; z-index: 13000;
+  background: var(--bg-grad); background-color: var(--bg);
+  overflow: auto; color: var(--text); padding: 12px 12px 40px;
+}
+#helpOverlay.open { display: block; }
+.help-wrap { max-width: 900px; margin: 0 auto; }
+.help-sec { margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-grad); }
+.help-sec h3 { margin: 0 0 8px; color: var(--gold); }
+.help-sec h4 { margin: 10px 0 4px; }
+.help-sec ul { margin: 4px 0 4px 18px; padding: 0; }
+.help-sec li { margin: 3px 0; }
+.cmp-mode-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.cmp-mode-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+/* Tema Shadow */
+:root[data-theme="shadow"], [data-pcolor="shadow"], [data-bcolor="shadow"] {
+  color-scheme: dark;
+  --bg: #050505;
+  --bg-grad: radial-gradient(ellipse at 30% 0%, #3f0a0a 0%, transparent 40%),
+             linear-gradient(165deg, #000 0%, #0a0a0a 40%, #120808 100%);
+  --header-bg: #0a0a0aee;
+  --panel: #121212;
+  --panel-grad: linear-gradient(145deg, #1a0a0a, #0e0e0e 55%, #080808);
+  --panel2: #2a0f0f;
+  --unit-bg: #0c0c0c;
+  --input-bg: #0a0a0a;
+  --line: #7f1d1d;
+  --gold: #ef4444;
+  --gold-shadow: #ef444455;
+  --btn-bg: #7f1d1d;
+  --btn-border: #ef4444;
+  --btn-text: #fef2f2;
+  --danger-bg: #450a0a;
+  --danger-border: #f87171;
+  --danger-text: #fecaca;
+  --notice-bg: #1a0a0a;
+  --notice-border: #b91c1c;
+  --notice-text: #fecaca;
+  --text: #f5f5f5;
+  --muted: #a8a29e;
+  --bar-bg: #1c0a0a;
+  --green: #4ade80;
+  --red: #f87171;
+  --blue: #ef4444;
+  --shadow: 0 8px 28px rgba(0,0,0,.65);
+  --modal-backdrop: rgba(0,0,0,.88);
+}
+
 </style>
 </head>
 <body>
@@ -2102,6 +2196,7 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
         <option value="arco-iris">Arco-Íris</option>
         <option value="sonic">Sonic</option>
         <option value="ravena">Ravena</option>
+        <option value="shadow">Shadow</option>
 </select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
@@ -2111,7 +2206,8 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
       <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos" aria-label="Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
       <button type="button" class="secondary small-btn" id="openMapsBtn" title="Mapas" aria-label="Abrir Mapas">🗺️ Mapas</button>
       <button type="button" class="secondary small-btn" id="openQuestsBtn" title="Diário de Missões" aria-label="Abrir Diário de Missões">📜 Missões</button>
-      <button type="button" class="secondary small-btn" id="a11yTextBtn" title="Aumentar ou reduzir texto" aria-label="Alternar tamanho do texto" aria-pressed="false">🔤 Texto</button>
+      <button type="button" class="secondary small-btn" id="a11yTextBtn" title="Tamanho do texto" aria-label="Tamanho do texto" aria-haspopup="true">🔤 Texto</button>
+      <button type="button" class="secondary small-btn" id="openHelpBtn" title="Central de Ajuda" aria-label="Abrir Central de Ajuda">❔</button>
       <button type="button" class="secondary small-btn" id="openShopBtn" title="Abrir Loja">🏪 Loja</button>
       <button type="button" class="secondary small-btn" id="openCompareBtn" title="Comparar duas fichas" aria-label="Abrir Comparação de Fichas">⚖ Comparar</button>
     </div>
@@ -2234,6 +2330,11 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
       <div class="cmp-pick"><label for="cmpSelA"><span class="cmp-badge a">1ª ficha (referência)</span></label><select id="cmpSelA" aria-label="Primeira ficha"></select><div class="tiny muted" id="cmpInfoA" aria-live="polite"></div></div>
       <div class="cmp-pick"><label for="cmpSelB"><span class="cmp-badge b">2ª ficha</span></label><select id="cmpSelB" aria-label="Segunda ficha"></select><div class="tiny muted" id="cmpInfoB" aria-live="polite"></div></div>
     </section>
+    <div class="cmp-mode-row panel" style="padding:8px 12px">
+      <span class="tiny" style="font-weight:700">Modo de comparação:</span>
+      <label class="tiny"><input type="radio" name="cmpMode56" id="cmpModeBase" value="base" checked> Básica (sem equipamentos)</label>
+      <label class="tiny"><input type="radio" name="cmpMode56" id="cmpModeFull" value="full"> Completa (com equipamentos)</label>
+    </div>
     <div id="cmpLegend" class="tiny muted cmp-legend"><span class="cmp-d pos">▲ +N</span> 1ª ficha tem mais · <span class="cmp-d neg">▼ -N</span> 1ª ficha tem menos · <span class="cmp-d zero">＝ 0</span> valores iguais</div>
     <div id="cmpBody"></div>
   </div>
@@ -2439,7 +2540,7 @@ const THEME_COLORS = {
   'azul-branco': '#f0f9ff', 'azul-preto': '#00040a', 'azul-dourado': '#0a1220', 'azul-prata': '#0f1419', 'azul-neon': '#000014'
 };
 
-const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon', 'spider', 'gwen', 'm-aranha-gwen', 'arco-iris', 'sonic', 'ravena'];
+const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 'gold', 'crimson', 'ruby', 'cyan', 'orange', 'pink', 'emerald', 'navy', 'wine', 'galaxy', 'ocean', 'infernal', 'nature', 'electric', 'arcane', 'frost', 'verde-dourado', 'azul-roxo-preto', 'azul-marinho-profundo', 'azul-celeste', 'azul-claro', 'azul-escuro', 'azul-eletrico', 'azul-gelo', 'azul-royal', 'azul-turquesa', 'vermelho-escuro', 'vermelho-vivo', 'vermelho-vinho', 'vermelho-rubi', 'vermelho-escarlate', 'vermelho-carmesim', 'vermelho-neon', 'vermelho-branco', 'vermelho-preto', 'vermelho-dourado', 'vermelho-cinza', 'azul-branco', 'azul-preto', 'azul-dourado', 'azul-prata', 'azul-neon', 'spider', 'gwen', 'm-aranha-gwen', 'arco-iris', 'sonic', 'ravena', 'shadow'];
 
 // ==========================================
 // ATUALIZAÇÃO 15 — NOVOS TEMAS DE COR (registro extensível, sem imagens)
@@ -2584,7 +2685,7 @@ function _noiseBurst(dur, gainMul, delay, filterFreq) {
   const src = ctx.createBufferSource();
   src.buffer = buf;
   const g = ctx.createGain();
-  const vol = sfxCfg.volume * (gainMul == null ? 0.08 : gainMul);
+  const vol = sfxCfg.volume * (gainMul == null ? 0.18 : gainMul) * 1.35;
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -2620,7 +2721,7 @@ function _tone(freq, dur, type, gainMul, delay, slideTo) {
   o.frequency.setValueAtTime(freq, t0);
   if (slideTo) o.frequency.linearRampToValueAtTime(slideTo, t0 + dur * 0.9);
   g.gain.setValueAtTime(0.0001, t0);
-  const vol = sfxCfg.volume * (gainMul == null ? 0.12 : gainMul);
+  const vol = sfxCfg.volume * (gainMul == null ? 0.22 : gainMul) * 1.35;
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(ctx.destination);
@@ -10441,7 +10542,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const layer = document.createElement('div');
     layer.className = 'ce-particles';
     layer.setAttribute('aria-hidden', 'true');
-    const n = 16;
+    const n = 5;
     for (let i = 0; i < n; i++) {
       const s = document.createElement('span');
       const size = 2 + Math.random() * 4;
@@ -10630,7 +10731,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const bg = document.createElement('div');
     bg.className = 'ce-bg-particles';
     bg.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 6; i++) {
       const s = document.createElement('span');
       const size = 2 + Math.random() * 5;
       s.style.width = size + 'px';
@@ -11539,7 +11640,396 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   init();
   console.info('[Crônicas do Éter] Atualização 55 carregada');
+
+// ========== ATUALIZAÇÃO 56 ==========
+(function initUpdate56() {
+  // --- 1) Comparação completa com equipamentos ---
+  const cmpBody = document.getElementById('cmpBody');
+  let cmpMode = 'base';
+  try { cmpMode = localStorage.getItem('ce_cmp_mode_v56') || 'base'; } catch (e) {}
+  const modeBase = document.getElementById('cmpModeBase');
+  const modeFull = document.getElementById('cmpModeFull');
+  if (modeBase && modeFull) {
+    if (cmpMode === 'full') modeFull.checked = true; else modeBase.checked = true;
+    const onMode = () => {
+      cmpMode = modeFull.checked ? 'full' : 'base';
+      try { localStorage.setItem('ce_cmp_mode_v56', cmpMode); } catch (e) {}
+      try { if (window.ceCompare55 && window.ceCompare55.render) window.ceCompare55.render(); } catch (e) {}
+    };
+    modeBase.onchange = onMode; modeFull.onchange = onMode;
+  }
+
+  // Patch effective values for comparison via monkey-patch of build path
+  // We wrap ceCompare55.render to inject equip-aware stats display
+  function finalStats(rec) {
+    if (!rec) return { str: 0, magic: 0, def: 0, maxHp: 0, maxMana: 0 };
+    // Prefer effectiveStats when unit-like
+    try {
+      if (typeof effectiveStats === 'function') {
+        const st = effectiveStats(rec);
+        return {
+          str: Number(st.str) || 0,
+          magic: Number(st.magic) || 0,
+          def: Number(st.def) || 0,
+          maxHp: Number(rec.maxHp) || 0,
+          maxMana: Number(rec.maxMana) || 0
+        };
+      }
+    } catch (e) {}
+    // Manual: base + equipment bonuses
+    const out = {
+      str: Number(rec.str) || 0,
+      magic: Number(rec.magic) || 0,
+      def: Number(rec.def) || 0,
+      maxHp: Number(rec.maxHp) || 0,
+      maxMana: Number(rec.maxMana) || 0
+    };
+    const inv = Array.isArray(rec.inventory) ? rec.inventory : [];
+    const eq = (rec.equipment && typeof rec.equipment === 'object') ? rec.equipment : {};
+    Object.values(eq).forEach(id => {
+      if (!id) return;
+      let item = null;
+      if (typeof id === 'object' && id.bonus) item = id;
+      else item = inv.find(x => x && x.id === id);
+      if (!item) return;
+      const b = item.bonus || {};
+      out.str += Number(b.str) || 0;
+      out.magic += Number(b.magic) || 0;
+      out.def += Number(b.def) || 0;
+      out.maxHp += Number(b.maxHp) || Number(item.maxHp) || 0;
+      out.maxMana += Number(b.maxMana) || Number(item.maxMana) || 0;
+    });
+    return out;
+  }
+
+  function enhanceCompareTable() {
+    if (cmpMode !== 'full') return;
+    const table = document.getElementById('cmpTable');
+    if (!table || !window.ceCompare55) return;
+    // Re-read selected records
+    const sa = document.getElementById('cmpSelA');
+    const sb = document.getElementById('cmpSelB');
+    if (!sa || !sb || !sa.value || !sb.value) return;
+    // Find records via option labels is hard; use render path by patching numbers in place if data-attrs exist
+    // Instead: append a section with final stats
+    if (document.getElementById('cmpFullSection56')) return;
+    // Pull from last render by reading displayed names - better approach: store on render
+  }
+
+  // Override render55 to support full mode
+  const waitCmp = setInterval(() => {
+    if (!window.ceCompare55 || !window.ceCompare55.render) return;
+    clearInterval(waitCmp);
+    const orig = window.ceCompare55.render;
+    window.ceCompare55.render = function() {
+      orig.apply(this, arguments);
+      if (cmpMode !== 'full') {
+        const note = document.querySelector('#cmpBody .tiny.muted');
+        return;
+      }
+      // After basic table, rewrite attribute rows with equipment-inclusive values
+      try {
+        const selA = document.getElementById('cmpSelA');
+        const selB = document.getElementById('cmpSelB');
+        if (!selA || !selB || !selA.value || !selB.value) return;
+        // Access sources the same way as v55: from option values like lib:id / best:id / battle:idx
+        function resolve(key) {
+          if (!key) return null;
+          if (key.startsWith('char:')) {
+            const id = key.slice(5);
+            return (typeof charLib !== 'undefined' ? charLib.find(c => c.id === id) : null);
+          }
+          if (key.startsWith('best:')) {
+            const id = key.slice(5);
+            return (typeof bestiary !== 'undefined' ? bestiary.find(c => c.id === id) : null);
+          }
+          if (key.startsWith('unit:')) {
+            const i = Number(key.slice(5));
+            return (state.units || [])[i] || null;
+          }
+          // try match any format used
+          if (typeof charLib !== 'undefined') {
+            const c = charLib.find(x => ('char:' + x.id) === key || x.id === key);
+            if (c) return c;
+          }
+          if (typeof bestiary !== 'undefined') {
+            const c = bestiary.find(x => ('best:' + x.id) === key || x.id === key);
+            if (c) return c;
+          }
+          return null;
+        }
+        // Parse keys from select values as-is; v55 uses custom keys
+        function findRec(key) {
+          // brute: search all known sources used in fillSelects
+          const pools = [];
+          if (typeof charLib !== 'undefined') charLib.forEach(c => pools.push({ key: 'L:' + c.id, rec: c }));
+          if (typeof bestiary !== 'undefined') bestiary.forEach(c => pools.push({ key: 'B:' + c.id, rec: c }));
+          (state.units || []).forEach((u, i) => pools.push({ key: 'U:' + i, rec: u }));
+          // also try exact key match by scanning option dataset - fall back: iterate get from option text matching
+          let found = pools.find(p => p.key === key);
+          if (found) return found.rec;
+          // v55 keys often include full key string - match endsWith id
+          found = pools.find(p => key.endsWith(p.rec.id) || key.indexOf(p.rec.id) >= 0);
+          if (found) return found.rec;
+          found = pools.find(p => p.rec.name && key.indexOf(p.rec.name) >= 0);
+          return found ? found.rec : null;
+        }
+        // Better: re-query using same get functions if exposed - parse from select by reusing fill
+        // Simplest robust way: temporarily set mode and rebuild rows for str/magic/def/maxHp/maxMana
+        const aKey = selA.value, bKey = selB.value;
+        // Get records by evaluating option groups labels - use global lists + battle
+        function recFromSelect(sel) {
+          const opt = sel.selectedOptions[0];
+          if (!opt || !opt.value) return null;
+          const v = opt.value;
+          if (v.startsWith('lib:') && typeof charLib !== 'undefined') {
+            return charLib.find(c => c.id === v.slice(4)) || null;
+          }
+          if (v.startsWith('bes:') && typeof bestiary !== 'undefined') {
+            return bestiary.find(c => c.id === v.slice(4)) || null;
+          }
+          if (v.startsWith('bat:')) {
+            const parts = v.split(':');
+            const idx = Number(parts[1]);
+            if (Number.isFinite(idx) && state.units && state.units[idx]) return state.units[idx];
+            const name = parts.slice(2).join(':');
+            return (state.units || []).find(u => u.name === name) || null;
+          }
+          const name = (opt.textContent || '').split('(')[0].trim();
+          let r = (typeof charLib !== 'undefined' && charLib.find(c => c.name === name));
+          if (r) return r;
+          r = (typeof bestiary !== 'undefined' && bestiary.find(c => c.name === name));
+          if (r) return r;
+          return (state.units || []).find(u => u.name === name) || null;
+        }
+        const ra = recFromSelect(selA), rb = recFromSelect(selB);
+        if (!ra || !rb) return;
+        const fa = finalStats(ra), fb = finalStats(rb);
+        const tbody = document.querySelector('#cmpTable tbody');
+        if (!tbody) return;
+        // Update numeric cells for Força, Magia, Defesa by label
+        function setRow(label, va, vb) {
+          const rows = tbody.querySelectorAll('tr');
+          for (const tr of rows) {
+            const th = tr.querySelector('th.cmp-f');
+            if (!th || th.textContent.trim() !== label) continue;
+            const tds = tr.querySelectorAll('td');
+            if (tds.length < 3) return;
+            tds[0].textContent = String(va);
+            tds[1].textContent = String(vb);
+            const d = va - vb;
+            const dtd = tds[2];
+            if (d > 0) dtd.innerHTML = '<span class="cmp-d pos">▲ +' + d + '</span>';
+            else if (d < 0) dtd.innerHTML = '<span class="cmp-d neg">▼ ' + d + '</span>';
+            else dtd.innerHTML = '<span class="cmp-d zero">＝ 0</span>';
+            return;
+          }
+        }
+        setRow('Força', fa.str, fb.str);
+        setRow('Magia', fa.magic, fb.magic);
+        setRow('Defesa', fa.def, fb.def);
+        // Note under table
+        let note = document.getElementById('cmpFullNote56');
+        if (!note) {
+          note = document.createElement('div');
+          note.id = 'cmpFullNote56';
+          note.className = 'notice';
+          note.style.marginTop = '8px';
+          document.getElementById('cmpBody').appendChild(note);
+        }
+        note.innerHTML = '<b>Modo completo:</b> Força, Magia e Defesa incluem bônus dos equipamentos equipados. As fichas originais não foram alteradas.';
+      } catch (err) {
+        console.warn('Comparação completa:', err);
+      }
+    };
+  }, 200);
+
+  // --- 6) Text size 5 options ---
+  const TEXT_KEY = 'ce_text_size_v56';
+  const sizes = [
+    { id: 'menor', label: 'Menor' },
+    { id: 'pequeno', label: 'Pequeno' },
+    { id: 'padrao', label: 'Padrão' },
+    { id: 'maior', label: 'Maior' },
+    { id: 'grande', label: 'Grande' }
+  ];
+  let textSize = 'padrao';
+  try { textSize = localStorage.getItem(TEXT_KEY) || 'padrao'; } catch (e) {}
+  if (!sizes.some(s => s.id === textSize)) textSize = 'padrao';
+  document.documentElement.setAttribute('data-text-size', textSize);
+
+  const textBtn = document.getElementById('a11yTextBtn');
+  if (textBtn) {
+    // Remove old toggle behavior by cloning
+    const nb = textBtn.cloneNode(true);
+    textBtn.parentNode.replaceChild(nb, textBtn);
+    const menu = document.createElement('div');
+    menu.className = 'ce-text-size-menu';
+    menu.id = 'ceTextSizeMenu56';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = sizes.map(s =>
+      '<button type="button" role="menuitem" data-size="' + s.id + '"' +
+      (s.id === textSize ? ' class="active"' : '') + '>' + s.label + '</button>'
+    ).join('');
+    document.body.appendChild(menu);
+    const place = () => {
+      const r = nb.getBoundingClientRect();
+      menu.style.top = (r.bottom + 6 + window.scrollY) + 'px';
+      menu.style.left = Math.min(r.left, window.innerWidth - 180) + 'px';
+    };
+    nb.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      place();
+      menu.classList.toggle('open');
+      try { playSfx('ui'); } catch (err) {}
+    });
+    menu.querySelectorAll('[data-size]').forEach(b => {
+      b.onclick = () => {
+        textSize = b.dataset.size;
+        document.documentElement.setAttribute('data-text-size', textSize);
+        try { localStorage.setItem(TEXT_KEY, textSize); } catch (err) {}
+        menu.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.size === textSize));
+        menu.classList.remove('open');
+        try { playSfx('confirm'); } catch (err) {}
+      };
+    });
+    document.addEventListener('click', () => menu.classList.remove('open'));
+  }
+
+  // --- 7) Central de Ajuda ---
+  const helpContent = document.getElementById('helpContent');
+  if (helpContent) {
+    helpContent.innerHTML = `
+<section class="help-sec"><h3>Visão geral</h3>
+<p>O <b>Crônicas do Éter</b> é um simulador de RPG para gerenciar personagens, inimigos, combate, inventário, loja, missões e mapas. Tudo é salvo no dispositivo (armazenamento local) e funciona offline como PWA.</p>
+</section>
+<section class="help-sec"><h3>Cabeçalho e botões superiores</h3>
+<ul>
+<li><b>Tema</b> — troca a aparência do aplicativo. A escolha é salva.</li>
+<li><b>Som / Volume</b> — liga/desliga efeitos sonoros e ajusta o volume.</li>
+<li><b>Biblioteca</b> — personagens salvos permanentemente.</li>
+<li><b>Biblioteca de Inimigos</b> — fichas de monstros e inimigos.</li>
+<li><b>Mapas</b> — mapas e pins da campanha.</li>
+<li><b>Missões</b> — diário de missões e ofertas automáticas.</li>
+<li><b>Loja</b> — comprar e vender itens com moedas dos personagens.</li>
+<li><b>Comparar</b> — compara duas fichas lado a lado.</li>
+<li><b>Texto</b> — tamanho do texto (Menor até Grande).</li>
+<li><b>❔</b> — esta Central de Ajuda.</li>
+</ul>
+</section>
+<section class="help-sec"><h3>Simulador e combate</h3>
+<ul>
+<li>Adicione participantes (personagens ou inimigos) à batalha.</li>
+<li>Use <b>turno anterior/próximo</b>, ataques básicos e habilidades.</li>
+<li><b>Desfazer ação</b> reverte a última ação de combate quando disponível.</li>
+<li>HP ≤ 0 marca o participante como <b>derrotado</b>; regeneração de HP automática fica suspensa até uma cura que possa ressuscitar.</li>
+<li>Armazene participantes na Biblioteca para guardar o estado completo (habilidades, efeitos, turnos).</li>
+</ul>
+</section>
+<section class="help-sec"><h3>Personagens e fichas</h3>
+<ul>
+<li>Crie e edite atributos, raça, classe, sub-raça, subclasse, HP, Mana e regeneração.</li>
+<li>Configure <b>habilidades de combate</b>, <b>ativas</b> e <b>passivas</b>.</li>
+<li>Exporte/importe fichas pelos botões da Biblioteca.</li>
+</ul>
+</section>
+<section class="help-sec"><h3>Inventário, equipamentos e Loja</h3>
+<ul>
+<li>Itens ficam no inventário do personagem; equipamentos ocupam espaços de arma, armadura e acessórios.</li>
+<li>Na <b>Loja</b>, compre produtos (usa moedas do personagem) ou use <b>Vender itens</b>.</li>
+<li>Produtos da loja renovam conforme o temporizador e as configurações da loja.</li>
+</ul>
+</section>
+<section class="help-sec"><h3>Missões</h3>
+<ul>
+<li><b>Missões prontas</b> são ofertas automáticas com temporizador, botão <b>Renovar agora</b> e ⚙ Configurações.</li>
+<li>Missões manuais, aceitas e concluídas <b>não</b> são apagadas na renovação.</li>
+<li>Ao concluir, XP e moedas são distribuídos aos participantes selecionados.</li>
+</ul>
+</section>
+<section class="help-sec"><h3>Comparação de fichas</h3>
+<ul>
+<li>Escolha a 1ª ficha (referência) e a 2ª ficha.</li>
+<li><b>Diferença = 1ª − 2ª</b>.</li>
+<li>Modo <b>Básica</b>: atributos salvos sem equipamentos.</li>
+<li>Modo <b>Completa</b>: inclui bônus dos equipamentos equipados.</li>
+</ul>
+</section>
+<section class="help-sec"><h3>Dicas</h3>
+<ul>
+<li>Os dados ficam no navegador do aparelho; faça exportações se quiser backup.</li>
+<li>Em celulares, use a instalação PWA para uso offline.</li>
+<li>Preferência “reduzir movimento” do sistema diminui animações e partículas.</li>
+</ul>
+</section>`;
+  }
+  function openHelp() {
+    const ov = document.getElementById('helpOverlay');
+    if (!ov) return;
+    ov.classList.add('open');
+    ov.setAttribute('aria-hidden', 'false');
+    try { document.getElementById('helpTitle').focus(); } catch (e) {}
+    try { playSfx('open'); } catch (e) {}
+  }
+  function closeHelp() {
+    const ov = document.getElementById('helpOverlay');
+    if (!ov) return;
+    ov.classList.remove('open');
+    ov.setAttribute('aria-hidden', 'true');
+    try { playSfx('ui'); } catch (e) {}
+  }
+  document.getElementById('openHelpBtn')?.addEventListener('click', openHelp);
+  document.getElementById('helpBackBtn')?.addEventListener('click', closeHelp);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('helpOverlay')?.classList.contains('open')) closeHelp();
+  });
+
+  // --- 5) Mais sons (mapeamento ampliado, sem quebrar existentes) ---
+  if (typeof playSfx === 'function') {
+    const _ps = playSfx;
+    window.playSfx = playSfx = function(kind) {
+      // aliases para variedade
+      const map = {
+        attack: 'hit', physical: 'hit', magic: 'skill', skill: 'skill',
+        miss: 'fail', fail: 'fail', crit: 'crit', special: 'crit',
+        open: 'open', close: 'ui', menu: 'ui', click: 'ui',
+        confirm: 'confirm', cancel: 'cancel', turn: 'turn', heal: 'heal', damage: 'hit'
+      };
+      const k = map[kind] || kind;
+      return _ps(k);
+    };
+  }
+
+  // --- Sort themes including Shadow ---
+  const themeSelect = document.getElementById('themeSelect');
+  if (themeSelect) {
+    const current = themeSelect.value;
+    const options = [...themeSelect.options].sort((a, b) =>
+      a.textContent.localeCompare(b.textContent, 'pt-BR', { sensitivity: 'base' })
+    );
+    themeSelect.replaceChildren(...options);
+    if ([...themeSelect.options].some(o => o.value === current)) themeSelect.value = current;
+  }
+
+  console.info('[Crônicas do Éter] Atualização 56 carregada');
+})();
+
 })();
 </script>
+
+<div id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true">
+  <div class="help-wrap">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
+      <div>
+        <div class="kicker">SUPORTE</div>
+        <h2 id="helpTitle" style="margin:2px 0" tabindex="-1">Central de Ajuda</h2>
+        <div class="tiny muted">Guia das áreas e botões do Crônicas do Éter. Nada é alterado ao consultar esta tela.</div>
+      </div>
+      <button type="button" id="helpBackBtn">Voltar ao Simulador</button>
+    </div>
+    <div id="helpContent"></div>
+  </div>
+</div>
+
 </body>
 </html>
