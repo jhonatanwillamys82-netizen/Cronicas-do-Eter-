@@ -2126,9 +2126,30 @@ main > .panel { margin-bottom: 0 !important; align-self: start; }
       </div>
       <div class="row" style="flex-wrap:wrap;gap:6px">
         <button type="button" class="secondary small-btn" id="questsNewBtn">+ Nova missão</button>
+        <button type="button" class="secondary small-btn" id="questsReadySettingsBtn" title="Configurações das missões prontas">⚙ Configurações</button>
         <button type="button" id="questsBackBtn">Voltar ao Simulador</button>
       </div>
     </div>
+
+    <section class="panel wide" id="ceReadyQuestsPanel" style="margin-bottom:14px">
+      <div class="row between" style="flex-wrap:wrap;gap:8px">
+        <div>
+          <div class="tiny">OFERTAS AUTOMÁTICAS</div>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+            <h3 style="margin:0">Missões prontas</h3>
+            <button type="button" class="secondary small-btn" id="questsReadyRefreshBtn" title="Renovar agora">Renovar agora</button>
+          </div>
+          <div class="tiny muted">Não altera missões manuais, aceitas ou concluídas.</div>
+        </div>
+        <div style="text-align:right">
+          <div class="tiny">PRÓXIMA RENOVAÇÃO</div>
+          <div class="shop-timer" id="questsReadyTimerDisplay">--:--</div>
+          <div class="tiny muted" id="questsReadyTimerHint">Intervalo padrão: 24 horas</div>
+        </div>
+      </div>
+      <div id="questsReadyGrid" class="grid2" style="margin-top:12px"></div>
+    </section>
+
     <h3>Pendentes</h3>
     <div id="questsPending" role="list"></div>
     <h3 style="margin-top:16px">Concluídas</h3>
@@ -2972,7 +2993,9 @@ function snapshotUnitForStorage(u) {
     regenHp: Number(u.regenHp) || 0,
     regenMana: Number(u.regenMana) || 0,
     baseStats: deepClone(u.baseStats || {}),
-    skills: deepClone(u.skills || []),
+    skills: (u.skills || []).map(s => {
+      try { return JSON.parse(JSON.stringify(s)); } catch (e) { return deepClone(s); }
+    }),
     passives: deepClone(u.passives || []),
     lorePassives: deepClone(u.lorePassives || []),
     effects: deepClone(u.effects || []),
@@ -3035,10 +3058,18 @@ function unitFromStoredRecord(rec, opts) {
     baseStats: snap.baseStats && typeof snap.baseStats === 'object'
       ? deepClone(snap.baseStats)
       : { maxHp, maxMana, str: Number(snap.str) || 0, magic: Number(snap.magic) || 0, def: Number(snap.def) || 0 },
-    skills: (snap.skills || []).map(s => ({
-      ...deepClone(s),
-      cooldownLeft: restoreAll ? 0 : (Number(s.cooldownLeft) || 0)
-    })),
+    skills: (snap.skills || []).map(s => {
+      let full;
+      try { full = JSON.parse(JSON.stringify(s)); } catch (e) { full = deepClone(s); }
+      full.cooldownLeft = restoreAll ? 0 : (Number(full.cooldownLeft) || 0);
+      // Garantir campos de efeito e configuração
+      if (full.effectName === undefined && s.effectName) full.effectName = s.effectName;
+      if (full.effectTurns === undefined && s.effectTurns != null) full.effectTurns = s.effectTurns;
+      if (full.effectDesc === undefined && s.effectDesc) full.effectDesc = s.effectDesc;
+      if (full.attrMods === undefined && s.attrMods) full.attrMods = deepClone(s.attrMods);
+      if (full.effects === undefined && s.effects) full.effects = deepClone(s.effects);
+      return full;
+    }),
     lorePassives: Array.isArray(snap.lorePassives) ? snap.lorePassives.map(p => ({
       id: p.id || newId('lp'),
       name: String(p.name || '').slice(0, 80),
@@ -9605,6 +9636,242 @@ function openQuests() {
   renderQuests();
   try { playSfx('open'); } catch (e) {}
 }
+
+// ========== ATUALIZAÇÃO 53 — Missões prontas VISÍVEIS (HTML estático + lógica da Loja) ==========
+(function initQuestsReady53() {
+  const READY_KEY = 'ce_ready_quests_v51';
+  const TEMPLATES = [
+    {title:'Ecos da Floresta',difficulty:'Fácil',desc:'Investigue os sinais estranhos que surgiram em uma região florestal.',rewardXp:80,rewardCoins:35},
+    {title:'Rastro dos Saqueadores',difficulty:'Normal',desc:'Siga as pistas deixadas por um grupo de saqueadores e recupere os bens perdidos.',rewardXp:140,rewardCoins:65},
+    {title:'Ruínas Esquecidas',difficulty:'Difícil',desc:'Explore ruínas antigas e descubra o que está escondido em seu interior.',rewardXp:220,rewardCoins:100},
+    {title:'O Guardião Adormecido',difficulty:'Épica',desc:'Encontre uma passagem protegida por uma criatura ancestral.',rewardXp:350,rewardCoins:160},
+    {title:'O Selo do Éter',difficulty:'Lendária',desc:'Investigue uma ruptura misteriosa ligada à energia do Éter.',rewardXp:500,rewardCoins:250},
+    {title:'Névoa do Vale',difficulty:'Normal',desc:'Atravessse a névoa e descubra o que está afetando os viajantes.',rewardXp:160,rewardCoins:70},
+    {title:'Cristal Quebrado',difficulty:'Difícil',desc:'Recupere fragmentos de um cristal de Éter antes que caia em mãos erradas.',rewardXp:260,rewardCoins:120},
+    {title:'Chamado das Sombras',difficulty:'Épica',desc:'Uma presença sombria ameaça a região. Investigue e contenha o perigo.',rewardXp:400,rewardCoins:180}
+  ];
+  const INTERVALS = [
+    { ms: 15*60*1000, label: '15 minutos' },
+    { ms: 30*60*1000, label: '30 minutos' },
+    { ms: 45*60*1000, label: '45 minutos' },
+    { ms: 60*60*1000, label: '1 hora' },
+    { ms: 3*60*60*1000, label: '3 horas' },
+    { ms: 6*60*60*1000, label: '6 horas' },
+    { ms: 12*60*60*1000, label: '12 horas' },
+    { ms: 24*60*60*1000, label: '24 horas' },
+    { ms: 'custom', label: 'Personalizado (minutos)…' }
+  ];
+
+  function loadState() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(READY_KEY) || 'null'); } catch (e) {}
+    if (!data || typeof data !== 'object') {
+      data = { intervalMs: 24*60*60*1000, nextRefreshAt: Date.now() + 24*60*60*1000, order: null, slotCount: 3 };
+    }
+    data.intervalMs = Math.max(60*1000, Number(data.intervalMs) || 24*60*60*1000);
+    data.nextRefreshAt = Number(data.nextRefreshAt) || (Date.now() + data.intervalMs);
+    data.slotCount = Math.max(1, Math.min(8, Number(data.slotCount) || 3));
+    if (!Array.isArray(data.order) || !data.order.length) {
+      data.order = shuffle(TEMPLATES.length).slice(0, data.slotCount);
+    }
+    return data;
+  }
+  function saveState() {
+    try { localStorage.setItem(READY_KEY, JSON.stringify(rqState)); } catch (e) {}
+  }
+  function shuffle(n) {
+    const a = Array.from({length:n}, (_,i)=>i);
+    for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+  function refreshOffers(preferDifferent) {
+    const n = Math.min(rqState.slotCount, TEMPLATES.length);
+    let pool = shuffle(TEMPLATES.length);
+    if (preferDifferent && rqState.order && rqState.order.length) {
+      const prev = new Set(rqState.order);
+      const others = pool.filter(i => !prev.has(i));
+      if (others.length >= n) pool = others.concat(pool.filter(i => prev.has(i)));
+    }
+    rqState.order = pool.slice(0, n);
+    rqState.nextRefreshAt = Date.now() + rqState.intervalMs;
+    saveState();
+  }
+  function ensureStock() {
+    const now = Date.now();
+    if (!rqState.order || !rqState.order.length) { refreshOffers(false); return; }
+    let g = 0;
+    while (rqState.nextRefreshAt <= now && g < 40) { refreshOffers(true); g++; }
+    if (rqState.nextRefreshAt <= now) {
+      rqState.nextRefreshAt = now + rqState.intervalMs;
+      saveState();
+    }
+  }
+  function fmt(ms) {
+    const t = Math.max(0, Math.floor(ms/1000));
+    const h = Math.floor(t/3600), m = Math.floor((t%3600)/60), s = t%60;
+    if (h > 0) return h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+  function esc(s) {
+    return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  let rqState = loadState();
+  let timerHandle = null;
+
+  function updateTimerUi() {
+    ensureStock();
+    const el = document.getElementById('questsReadyTimerDisplay');
+    const hint = document.getElementById('questsReadyTimerHint');
+    if (el) {
+      const left = rqState.nextRefreshAt - Date.now();
+      el.textContent = fmt(left);
+      if (left <= 0) renderGrid();
+    }
+    if (hint) {
+      const mins = Math.round(rqState.intervalMs / 60000);
+      hint.textContent = 'Intervalo: ' + mins + ' min · ' + (rqState.order||[]).length + ' missões em oferta';
+    }
+  }
+  function startTimer() {
+    if (timerHandle) clearInterval(timerHandle);
+    updateTimerUi();
+    timerHandle = setInterval(updateTimerUi, 1000);
+  }
+  function renderGrid() {
+    const grid = document.getElementById('questsReadyGrid');
+    if (!grid) return;
+    ensureStock();
+    grid.innerHTML = (rqState.order||[]).map(i => {
+      const t = TEMPLATES[i];
+      if (!t) return '';
+      return '<article style="padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2,transparent)">' +
+        '<b>' + esc(t.title) + '</b>' +
+        '<div class="tiny muted">' + esc(t.difficulty) + ' · ' + t.rewardXp + ' XP · ' + t.rewardCoins + ' moedas</div>' +
+        '<p class="tiny">' + esc(t.desc) + '</p>' +
+        '<button type="button" class="small-btn" data-rq-add="' + i + '">Adicionar missão</button></article>';
+    }).join('');
+    grid.querySelectorAll('[data-rq-add]').forEach(btn => {
+      btn.onclick = () => acceptReady(Number(btn.dataset.rqAdd));
+    });
+  }
+  function acceptReady(idx) {
+    const t = TEMPLATES[idx];
+    if (!t) return;
+    if (typeof allKnownCharacters !== 'function') { alert('Personagens indisponíveis.'); return; }
+    const chars = allKnownCharacters();
+    if (!chars.length) { alert('Cadastre ou adicione um personagem antes de aceitar uma missão.'); return; }
+    const checks = chars.map(c =>
+      '<label style="display:block;margin:6px 0"><input type="checkbox" data-rq-id="' + esc(c.id) +
+      '" data-rq-name="' + esc(c.name) + '"> ' + esc(c.name) + '</label>'
+    ).join('');
+    if (typeof modal !== 'function') return;
+    modal('Adicionar missão pronta', '<div class="formstack"><p>' + esc(t.desc) + '</p>' +
+      '<b>Participantes:</b><div style="max-height:190px;overflow:auto">' + checks + '</div>' +
+      '<button type="button" id="rqAccept53">Adicionar à minha lista</button>' +
+      '<button type="button" class="secondary" id="rqCancel53">Cancelar</button></div>');
+    document.getElementById('rqCancel53').onclick = () => { try { close(); } catch(e) {} };
+    document.getElementById('rqAccept53').onclick = () => {
+      const ids=[], names=[];
+      document.querySelectorAll('[data-rq-id]:checked').forEach(el => {
+        ids.push(el.dataset.rqId); names.push(el.dataset.rqName);
+      });
+      if (!ids.length) { alert('Selecione ao menos um participante.'); return; }
+      if (typeof questsState === 'undefined' || !Array.isArray(questsState.quests)) {
+        alert('Lista de missões indisponível.'); return;
+      }
+      questsState.quests.push({
+        id: (typeof newId === 'function' ? newId('quest') : ('q'+Date.now())),
+        title: t.title, desc: t.desc, difficulty: t.difficulty,
+        participantIds: ids, participantNames: names,
+        rewardXp: t.rewardXp, rewardCoins: t.rewardCoins,
+        completed: false, rewardsGranted: false, completedAt: null, fromReadyTemplate: true
+      });
+      if (typeof saveQuestsState === 'function') saveQuestsState();
+      try { close(); } catch(e) {}
+      if (typeof renderQuests === 'function') renderQuests();
+      try { playSfx('confirm'); } catch(e) {}
+      alert('Missão adicionada. Ela não será afetada pela renovação automática.');
+    };
+  }
+  function openSettings() {
+    if (typeof modal !== 'function') return;
+    const opts = INTERVALS.map(x => {
+      const sel = (x.ms !== 'custom' && x.ms === rqState.intervalMs) ? ' selected' : '';
+      return '<option value="' + x.ms + '"' + sel + '>' + x.label + '</option>';
+    }).join('');
+    modal('Configurações das missões prontas', '<div class="formstack">' +
+      '<label>Intervalo de renovação<select id="rqInt53">' + opts + '</select></label>' +
+      '<label id="rqCustWrap53" style="display:none">Minutos personalizados<input id="rqCust53" type="number" min="1" step="1" value="' + Math.round(rqState.intervalMs/60000) + '"></label>' +
+      '<label>Quantidade de missões em cada oferta<input id="rqSlots53" type="number" min="1" max="8" value="' + rqState.slotCount + '"></label>' +
+      '<div class="tiny muted">Só as ofertas automáticas mudam. Missões manuais e em andamento permanecem.</div>' +
+      '<button type="button" id="rqSave53">Salvar</button>' +
+      '<button type="button" class="secondary" id="rqClose53">Cancelar</button></div>');
+    const sync = () => {
+      const w = document.getElementById('rqCustWrap53');
+      if (w) w.style.display = document.getElementById('rqInt53').value === 'custom' ? '' : 'none';
+    };
+    document.getElementById('rqInt53').onchange = sync; sync();
+    document.getElementById('rqClose53').onclick = () => { try { close(); } catch(e) {} };
+    document.getElementById('rqSave53').onclick = () => {
+      let ms = document.getElementById('rqInt53').value;
+      if (ms === 'custom') {
+        const mins = Math.max(1, Math.floor(Number(document.getElementById('rqCust53').value)||60));
+        ms = mins * 60 * 1000;
+      } else ms = Number(ms);
+      rqState.intervalMs = Math.max(60*1000, ms);
+      rqState.slotCount = Math.max(1, Math.min(8, Math.floor(Number(document.getElementById('rqSlots53').value)||3)));
+      if (rqState.nextRefreshAt - Date.now() > rqState.intervalMs) {
+        rqState.nextRefreshAt = Date.now() + rqState.intervalMs;
+      }
+      if ((rqState.order||[]).length !== rqState.slotCount) refreshOffers(true);
+      saveState();
+      try { close(); } catch(e) {}
+      renderGrid();
+      updateTimerUi();
+      alert('Configurações salvas.');
+      try { playSfx('confirm'); } catch(e) {}
+    };
+  }
+
+  // Wire buttons (static HTML)
+  document.getElementById('questsReadyRefreshBtn')?.addEventListener('click', () => {
+    if (!confirm('Renovar as missões prontas agora?')) return;
+    refreshOffers(true);
+    renderGrid();
+    updateTimerUi();
+    try { playSfx('confirm'); } catch(e) {}
+  });
+  document.getElementById('questsReadySettingsBtn')?.addEventListener('click', openSettings);
+
+  // Hide/remove legacy dynamic boxes that conflict
+  function cleanupLegacy() {
+    const leg = document.getElementById('ceReadyQuests47');
+    if (leg && leg.id !== 'ceReadyQuestsPanel') leg.style.display = 'none';
+  }
+
+  // Hook openQuests
+  const _openQ = typeof openQuests === 'function' ? openQuests : null;
+  if (_openQ) {
+    window.openQuests = openQuests = function() {
+      _openQ.apply(this, arguments);
+      cleanupLegacy();
+      renderGrid();
+      startTimer();
+    };
+  }
+
+  // Init stock on load (catch-up after closed app)
+  try { ensureStock(); saveState(); } catch(e) {}
+  // If panel already in DOM, prepare grid
+  if (document.getElementById('questsReadyGrid')) {
+    cleanupLegacy();
+    renderGrid();
+  }
+
+  console.info('[Crônicas do Éter] Missões prontas v53 ativas');
+})();
+
 function closeQuests() {
   animateOverlayClose(document.getElementById('questsOverlay'));
 }
@@ -9857,9 +10124,8 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
     /* filtro de temas removido na Atualização 48 */
   }
 
-  // 6) Missões prontas, sem interferir nas missões criadas pelo usuário.
-  const questHead = $47('#questsOverlay .quests-wrap > .row');
-  if (questHead && $47('#ceReadyQuests47') === null) {
+  // 6) Missões prontas — DESATIVADO (substituído pelo painel estático v53)
+  if (false && $47('#questsOverlay .quests-wrap > .row') && $47('#ceReadyQuests47') === null) {
     const box = document.createElement('section');
     box.id = 'ceReadyQuests47';
     box.className = 'ce-appear';

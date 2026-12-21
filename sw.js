@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v52-missions-defeat-sell';
+const CACHE = 'cronicas-eter-v53-missions-ui';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
