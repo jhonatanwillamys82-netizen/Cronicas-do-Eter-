@@ -2105,6 +2105,79 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   --modal-backdrop: rgba(0,0,0,.88);
 }
 
+
+/* ===== Atualização 57 — correções visuais ===== */
+#helpOverlay {
+  display: none !important;
+  position: fixed; inset: 0; z-index: 14000;
+  background: var(--bg-grad); background-color: var(--bg);
+  overflow: auto; color: var(--text); padding: 12px 12px 48px;
+}
+#helpOverlay.open { display: block !important; }
+.help-wrap { max-width: 920px; margin: 0 auto; }
+.help-sec { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-grad); }
+.help-sec h3 { margin: 0 0 8px; color: var(--gold); font-size: 1.05rem; }
+.help-sec h4 { margin: 10px 0 4px; font-size: .95rem; }
+.help-sec ul { margin: 4px 0 4px 1.2em; padding: 0; }
+.help-sec li { margin: 4px 0; line-height: 1.45; }
+.help-nav-btn { font-size: .82rem; }
+
+/* HP: eliminar qualquer brilho segmentado — mesmo padrão contínuo da Mana */
+.bar > i,
+.hp-fill, .mana-fill,
+.bar > i.ce-bar-shine,
+.hp-fill.ce-bar-shine, .mana-fill.ce-bar-shine {
+  background-image: none !important;
+  /* remove repeating patterns */
+}
+.bar > i.ce-bar-shine::before,
+.hp-fill.ce-bar-shine::before,
+.mana-fill.ce-bar-shine::before {
+  content: none !important;
+  display: none !important;
+}
+.bar > i.ce-bar-shine::after,
+.hp-fill.ce-bar-shine::after,
+.mana-fill.ce-bar-shine::after,
+.bar > i.ce-bar-shine.hp-like::after,
+.bar:not(.mana) > i.ce-bar-shine::after,
+.bar.mana > i.ce-bar-shine::after {
+  content: '' !important;
+  position: absolute !important;
+  top: 0 !important; left: -45% !important;
+  width: 42% !important; height: 100% !important;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.34), transparent) !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  animation: ceShine 2.2s ease-in-out infinite !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  /* zero spacing stripes */
+  filter: none !important;
+}
+/* Partículas: forçar poucos pontos pequenos */
+.ce-particles span,
+.ce-bg-particles span,
+.ce-fx-layer span {
+  width: 2px !important;
+  height: 2px !important;
+  min-width: 2px !important;
+  min-height: 2px !important;
+  max-width: 4px !important;
+  max-height: 4px !important;
+  border-radius: 50% !important;
+  opacity: .5 !important;
+  box-shadow: 0 0 8px currentColor !important;
+}
+.ce-fx-layer span.orb,
+.ce-fx-layer span.spark,
+.ce-fx-layer span.streak {
+  width: 2px !important;
+  height: 2px !important;
+  border-radius: 50% !important;
+}
+
 </style>
 </head>
 <body>
@@ -10542,10 +10615,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const layer = document.createElement('div');
     layer.className = 'ce-particles';
     layer.setAttribute('aria-hidden', 'true');
-    const n = 5;
+    const n = 3;
     for (let i = 0; i < n; i++) {
       const s = document.createElement('span');
-      const size = 2 + Math.random() * 4;
+      const size = 2 + Math.random() * 1.5;
       s.style.width = size + 'px';
       s.style.height = size + 'px';
       s.style.left = (2 + Math.random() * 96) + '%';
@@ -10731,7 +10804,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     const bg = document.createElement('div');
     bg.className = 'ce-bg-particles';
     bg.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       const s = document.createElement('span');
       const size = 2 + Math.random() * 5;
       s.style.width = size + 'px';
@@ -11324,16 +11397,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   function fill(layer) {
     layer.textContent = '';
     const bg = layer._kind === 'bg';
-    const base = bg ? 44 : (layer._kind === 'modal' ? 30 : 36);
-    const n = Math.max(8, Math.round(base * fxState.scale));
+    const base = bg ? 8 : (layer._kind === 'modal' ? 5 : 6);
+    const n = Math.max(3, Math.min(10, Math.round(base * (fxState.scale || 1))));
     const frag = document.createDocumentFragment();
     for (let i = 0; i < n; i++) {
       const r = Math.random();
-      const type = r < 0.46 ? 'dot' : r < 0.70 ? 'spark' : r < 0.86 ? 'orb' : 'streak';
+      const type = 'dot';
       const s = document.createElement('span');
       s.className = type + ' ' + pick(['c1', 'c1', 'c2', 'c3']);
-      let size = type === 'orb' ? R(14, 34) : type === 'spark' ? R(7, 14) : R(3, 7);
-      if (type === 'streak') { s.style.height = R(26, 60) + 'px'; size = 2; }
+      let size = R(2, 3);
+      /* v57: somente brilhos pequenos */
       else s.style.height = size + 'px';
       s.style.width = size + 'px';
       s.style.left = R(1, 98) + '%';
@@ -12014,19 +12087,246 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   console.info('[Crônicas do Éter] Atualização 56 carregada');
 })();
 
+// ========== ATUALIZAÇÃO 57 — Ajuda funcional + visuais ==========
+(function initUpdate57() {
+  const HELP_SECTIONS = [
+    { id: 'inicio', title: 'Início e navegação', html: `
+      <h3>Tela inicial e cabeçalho</h3>
+      <p>O topo do aplicativo reúne os controles principais da campanha. Tudo é salvo no dispositivo (armazenamento local) e pode funcionar offline como PWA.</p>
+      <h4>Botões do cabeçalho</h4>
+      <ul>
+        <li><b>Tema</b> — troca a aparência (cores de painéis, botões e partículas). A escolha fica salva.</li>
+        <li><b>Som / Volume</b> — liga ou silencia efeitos sonoros e ajusta o volume.</li>
+        <li><b>Biblioteca</b> — personagens permanentes (criar, editar, importar/exportar, adicionar à batalha).</li>
+        <li><b>Biblioteca de Inimigos</b> — fichas de monstros e chefes.</li>
+        <li><b>Mapas</b> — mapas da campanha e pins de locais.</li>
+        <li><b>Missões</b> — diário de missões e ofertas automáticas com temporizador.</li>
+        <li><b>Loja</b> — comprar produtos e vender itens do inventário.</li>
+        <li><b>Comparar</b> — comparação lado a lado de duas fichas.</li>
+        <li><b>Texto</b> — tamanho do texto (Menor, Pequeno, Padrão, Maior, Grande).</li>
+        <li><b>❔</b> — esta Central de Ajuda.</li>
+      </ul>` },
+    { id: 'simulador', title: 'Simulador e combate', html: `
+      <h3>Simulador</h3>
+      <p>Área principal de batalha: participantes, turnos, HP, Mana, habilidades e histórico de ações.</p>
+      <h4>Participantes</h4>
+      <ul>
+        <li>Adicione personagens ou inimigos à batalha a partir das bibliotecas ou com cadastro rápido.</li>
+        <li>Cada card mostra HP, Mana, atributos, efeitos, regeneração e botões de inventário/habilidades.</li>
+        <li>É possível recolher/expandir informações de cada participante.</li>
+        <li><b>Armazenar</b> envia o participante à Biblioteca (cópia ou retirar da batalha), preservando habilidades, efeitos e turnos.</li>
+      </ul>
+      <h4>Turnos e ações</h4>
+      <ul>
+        <li><b>Turno anterior / próximo</b> — navega entre participantes no ciclo.</li>
+        <li><b>Desfazer ação</b> — reverte a última ação de combate quando disponível.</li>
+        <li>Ataque básico e habilidades de combate gastam Mana (quando configurado) e aplicam dano/cura/efeitos.</li>
+        <li>Rolagem de dados aparece nas ações que exigem teste (acerto, crítico, falha).</li>
+      </ul>
+      <h4>Derrota e ressurreição</h4>
+      <ul>
+        <li>Com HP em 0 o participante fica <b>derrotado</b>.</li>
+        <li>Regeneração automática de HP fica suspensa até uma recuperação autorizada a ressuscitar.</li>
+        <li>Habilidades com a opção “Pode ressuscitar derrotados” (ou itens equivalentes) podem trazer o participante de volta.</li>
+      </ul>` },
+    { id: 'fichas', title: 'Personagens e inimigos', html: `
+      <h3>Fichas</h3>
+      <ul>
+        <li><b>Personagens</b> — raça, sub-raça, classe, subclasse, nível, XP, moedas, pontos, atributos, regeneração, turnos por ciclo.</li>
+        <li><b>Inimigos</b> — mesmos fundamentos de combate, com recompensas de XP e moedas ao derrotar.</li>
+        <li>Habilidades de combate, habilidades ativas (com usos) e passivas de lore ficam na ficha.</li>
+        <li>Exportar/importar ficha pela Biblioteca preserva a configuração completa.</li>
+      </ul>
+      <h4>Atributos e modificadores</h4>
+      <ul>
+        <li>Força, Magia e Defesa entram nos cálculos de combate.</li>
+        <li>Equipamentos e efeitos ativos podem modificar atributos.</li>
+        <li>A comparação de fichas pode mostrar valores básicos ou com bônus de equipamentos.</li>
+      </ul>` },
+    { id: 'itens', title: 'Inventário e Loja', html: `
+      <h3>Inventário e equipamentos</h3>
+      <ul>
+        <li>Itens ficam no inventário do personagem (ou no baú compartilhado).</li>
+        <li>Espaços de arma, armadura e acessórios concedem bônus enquanto equipados.</li>
+        <li>Poções e consumíveis recuperam HP/Mana ou aplicam efeitos ao usar.</li>
+      </ul>
+      <h3>Loja</h3>
+      <ul>
+        <li>Escolha o personagem comprador; o preço sai das moedas dele e o item vai ao inventário.</li>
+        <li><b>Renovar agora</b> e ⚙ Configurações controlam a oferta automática de produtos.</li>
+        <li><b>Vender itens</b> remove quantidades do inventário e credita moedas (itens equipados precisam ser desequipados).</li>
+        <li>É possível criar/editar produtos personalizados no catálogo.</li>
+      </ul>` },
+    { id: 'missoes', title: 'Missões e Mapas', html: `
+      <h3>Missões</h3>
+      <ul>
+        <li><b>Missões prontas</b> — ofertas automáticas com contagem regressiva, botão <b>Renovar agora</b> e ⚙ Configurações (intervalo e quantidade).</li>
+        <li>Renovação altera só as ofertas automáticas; missões manuais, aceitas e concluídas permanecem.</li>
+        <li>Ao concluir, XP e moedas são distribuídos aos participantes escolhidos.</li>
+      </ul>
+      <h3>Mapas</h3>
+      <ul>
+        <li>Crie mapas com imagem de fundo e pins personalizados (ícone, cor, nome, descrição).</li>
+        <li>Pins podem ser editados e reposicionados; os dados ficam salvos no dispositivo.</li>
+      </ul>` },
+    { id: 'ferramentas', title: 'Ferramentas e ajustes', html: `
+      <h3>Comparação de fichas</h3>
+      <ul>
+        <li>Escolha a 1ª ficha (referência) e a 2ª.</li>
+        <li>Diferença = valor da 1ª − valor da 2ª.</li>
+        <li>Modo <b>Básica</b>: atributos salvos. Modo <b>Completa</b>: inclui bônus de equipamentos.</li>
+      </ul>
+      <h3>Temas, texto e sons</h3>
+      <ul>
+        <li>Dezenas de temas, inclusive <b>Shadow</b> (preto e vermelho).</li>
+        <li>Tamanho do texto em cinco níveis, salvo automaticamente.</li>
+        <li>Sons de interface e combate respeitam o volume e o silenciar.</li>
+      </ul>
+      <h3>Dicas</h3>
+      <ul>
+        <li>Faça exportações se quiser backup fora do navegador.</li>
+        <li>A preferência do sistema “reduzir movimento” diminui animações e partículas.</li>
+        <li>Nada nesta Central de Ajuda altera dados da campanha.</li>
+      </ul>` }
+  ];
+
+  function ensureHelpDom() {
+    let ov = document.getElementById('helpOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'helpOverlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-labelledby', 'helpTitle');
+      ov.setAttribute('aria-hidden', 'true');
+      ov.innerHTML = '<div class="help-wrap">' +
+        '<div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
+        '<div><div class="kicker">SUPORTE</div><h2 id="helpTitle" style="margin:2px 0" tabindex="-1">Central de Ajuda</h2>' +
+        '<div class="tiny muted">Guia completo do Crônicas do Éter.</div></div>' +
+        '<button type="button" id="helpBackBtn">Voltar ao Simulador</button></div>' +
+        '<nav class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:12px" id="helpNav"></nav>' +
+        '<div id="helpContent"></div></div>';
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  function fillHelpContent() {
+    const ov = ensureHelpDom();
+    const nav = document.getElementById('helpNav');
+    const box = document.getElementById('helpContent');
+    if (!box) return;
+    if (nav && !nav.dataset.ready) {
+      nav.dataset.ready = '1';
+      nav.innerHTML = HELP_SECTIONS.map(s =>
+        '<button type="button" class="secondary small-btn help-nav-btn" data-help-sec="' + s.id + '">' + s.title + '</button>'
+      ).join('');
+      nav.querySelectorAll('[data-help-sec]').forEach(btn => {
+        btn.onclick = () => {
+          const el = document.getElementById('help-sec-' + btn.dataset.helpSec);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      });
+    }
+    box.innerHTML = HELP_SECTIONS.map(s =>
+      '<section class="help-sec" id="help-sec-' + s.id + '"><h3>' + s.title + '</h3>' + s.html + '</section>'
+    ).join('');
+  }
+
+  function openHelp() {
+    fillHelpContent();
+    const ov = ensureHelpDom();
+    ov.classList.add('open');
+    ov.setAttribute('aria-hidden', 'false');
+    // bind back every time (ids may be recreated)
+    const back = document.getElementById('helpBackBtn');
+    if (back) {
+      back.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeHelp();
+      };
+    }
+    try { document.getElementById('helpTitle')?.focus(); } catch (e) {}
+    try { playSfx('open'); } catch (e) {}
+    try { ov.scrollTop = 0; } catch (e) {}
+  }
+
+  function closeHelp() {
+    const ov = document.getElementById('helpOverlay');
+    if (!ov) return;
+    ov.classList.remove('open');
+    ov.setAttribute('aria-hidden', 'true');
+    try { playSfx('ui'); } catch (e) {}
+  }
+
+  // Wire ❔ button (replace any broken handler)
+  function wireHelpBtn() {
+    const btn = document.getElementById('openHelpBtn');
+    if (!btn) return;
+    const fresh = btn.cloneNode(true);
+    btn.parentNode.replaceChild(fresh, btn);
+    fresh.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openHelp();
+    });
+  }
+
+  wireHelpBtn();
+  // Also event delegation as safety net
+  document.addEventListener('click', function(e) {
+    const t = e.target.closest('#openHelpBtn');
+    if (t) { e.preventDefault(); openHelp(); return; }
+    const b = e.target.closest('#helpBackBtn');
+    if (b) { e.preventDefault(); closeHelp(); return; }
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && document.getElementById('helpOverlay')?.classList.contains('open')) {
+      closeHelp();
+    }
+  });
+
+  // Pre-fill content when DOM is fully ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fillHelpContent);
+  } else {
+    fillHelpContent();
+  }
+
+  // Extra: strip striped backgrounds from HP bars after render
+  const stripHp = () => {
+    document.querySelectorAll('#units .bar > i, #units .hp-fill').forEach(el => {
+      el.style.backgroundImage = 'none';
+    });
+  };
+  try {
+    const _r = typeof render === 'function' ? render : null;
+    if (_r) {
+      window.render = render = function() {
+        const out = _r.apply(this, arguments);
+        try { stripHp(); } catch (e) {}
+        return out;
+      };
+    }
+  } catch (e) {}
+
+  console.info('[Crônicas do Éter] Atualização 57 carregada');
 })();
+
 </script>
 
 <div id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true">
   <div class="help-wrap">
-    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2">
       <div>
         <div class="kicker">SUPORTE</div>
         <h2 id="helpTitle" style="margin:2px 0" tabindex="-1">Central de Ajuda</h2>
-        <div class="tiny muted">Guia das áreas e botões do Crônicas do Éter. Nada é alterado ao consultar esta tela.</div>
+        <div class="tiny muted">Guia completo do Crônicas do Éter. Consultar esta tela não altera nenhum dado.</div>
       </div>
       <button type="button" id="helpBackBtn">Voltar ao Simulador</button>
     </div>
+    <nav class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:12px" id="helpNav" aria-label="Categorias da ajuda"></nav>
     <div id="helpContent"></div>
   </div>
 </div>
