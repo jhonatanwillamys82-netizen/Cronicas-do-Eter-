@@ -3075,7 +3075,10 @@ function unitFromStoredRecord(rec, opts) {
       name: String(p.name || '').slice(0, 80),
       desc: String(p.desc || '').slice(0, 500)
     })).filter(p => p.name) : [],
-    passives: (snap.passives || []).map(p => ({
+    // Atualização 54: mantém a configuração COMPLETA da habilidade ativa (flags de efeito, atributos
+    // permitidos, modo de alvo etc.). Antes só id/nome/desc/max/used sobreviviam ao voltar à batalha.
+    passives: (snap.passives || []).filter(p => p && typeof p === 'object').map(p => ({
+      ...p,
       id: p.id || newId('pas'),
       name: p.name,
       desc: p.desc || '',
@@ -4250,7 +4253,9 @@ function openUnit(index = null, opts = {}) {
       const useStr = el.querySelector('[data-s=useStr]').checked;
       const useMagic = el.querySelector('[data-s=useMagic]').checked;
 
+      const origSk = (el.dataset.sorig !== undefined && u.skills && u.skills[+el.dataset.sorig]) || {};
       return {
+        ...deepClone(origSk), // Atualização 54: campos que o formulário não edita são preservados
         name: el.querySelector('[data-s=name]').value.trim(),
         description: el.querySelector('[data-s=description]').value.trim(),
         type: useMagic && !useStr ? 'magic' : 'physical',
@@ -4369,7 +4374,7 @@ function skillEditor(s, i) {
   const cdLeft = Number(s.cooldownLeft) || 0;
 
   return `
-    <div class="skill" data-cooldown-left="${cdLeft}">
+    <div class="skill" data-cooldown-left="${cdLeft}"${Number.isInteger(i) ? ` data-sorig="${i}"` : ''}>
       <div class="row between">
         <b>Habilidade ${i + 1} ${cdLeft > 0 ? `<span class="tag">Recarga atual: ${cdLeft}</span>` : ''}</b>
         <button type="button" class="danger small-btn" onclick="this.closest('.skill').remove()">Remover</button>
@@ -6000,6 +6005,7 @@ function normalizePassive(p) {
     : (canAttr ? ['str','magic','def'] : []);
   if (canAttr && !allowedAttrs.length) allowedAttrs.push('str','magic','def');
   return {
+    ...p, // Atualização 54: nunca descartar propriedades que a normalização não conhece
     id: p.id || newId('pas'),
     name: String(p.name || 'Habilidade passiva'),
     desc: String(p.desc || ''),
@@ -7597,12 +7603,18 @@ function openCharLibEditor(id = null) {
       lastHp: c.lastHp != null ? c.lastHp : (Number(fd.get('maxHp')) || 60),
       lastMana: c.lastMana != null ? c.lastMana : (Number(fd.get('maxMana')) || 0),
       skills: [],
-      passives: [...document.querySelectorAll('#charPassiveList .passive-row:not(.lore-passive-row)')].map(el => ({
-        id: el.dataset.pid || newId('pas'),
-        name: (el.querySelector('[data-p=name]')?.value || '').trim(),
-        desc: (el.querySelector('[data-p=desc]')?.value || '').trim(),
-        max: Math.max(1, Math.floor(Number(el.querySelector('[data-p=max]')?.value) || 1))
-      })).filter(p => p.name),
+      // Atualização 54: parte da habilidade original (por id) e só sobrescreve nome/descrição/máximo,
+      // preservando toda a configuração de efeitos que este formulário não exibe.
+      passives: [...document.querySelectorAll('#charPassiveList .passive-row:not(.lore-passive-row)')].map(el => {
+        const orig = (c.passives || []).find(x => x && x.id && x.id === el.dataset.pid) || {};
+        return {
+          ...deepClone(orig),
+          id: el.dataset.pid || newId('pas'),
+          name: (el.querySelector('[data-p=name]')?.value || '').trim(),
+          desc: (el.querySelector('[data-p=desc]')?.value || '').trim(),
+          max: Math.max(1, Math.floor(Number(el.querySelector('[data-p=max]')?.value) || 1))
+        };
+      }).filter(p => p.name),
       lorePassives: [...document.querySelectorAll('#charLorePassiveList .lore-passive-row')].map(el => ({
         id: el.dataset.lpid || newId('lp'),
         name: (el.querySelector('[data-lp=name]')?.value || '').trim(),
@@ -7614,7 +7626,9 @@ function openCharLibEditor(id = null) {
       const get = k => skEl.querySelector(`[data-s="${k}"]`);
       const name = (get('name')?.value || '').trim();
       if (!name) return;
+      const origSk = (skEl.dataset.sorig !== undefined && Array.isArray(c.skills) && c.skills[+skEl.dataset.sorig]) || {};
       obj.skills.push({
+        ...deepClone(origSk), // Atualização 54: preserva campos que o formulário não edita (ex.: ressuscitar, efeitos)
         name,
         description: get('description')?.value || '',
         power: Number(get('power')?.value) || 0,
@@ -8023,7 +8037,9 @@ function openCreatureEditor(id = null) {
       const get = k => skEl.querySelector(`[data-s="${k}"]`);
       const name = (get('name')?.value || '').trim();
       if (!name) return;
+      const origSk = (skEl.dataset.sorig !== undefined && Array.isArray(c.skills) && c.skills[+skEl.dataset.sorig]) || {};
       obj.skills.push({
+        ...deepClone(origSk), // Atualização 54: preserva campos que o formulário não edita (ex.: ressuscitar, efeitos)
         name,
         description: get('description')?.value || '',
         power: Number(get('power')?.value) || 0,
