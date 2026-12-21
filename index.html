@@ -3124,6 +3124,7 @@ function ensureBaseStats(u) {
       maxMana: Number(u.maxMana) || 100,
       str: Number(u.str) || 0,
       magic: Number(u.magic) || 0,
+      intelligence: Number(u.intelligence) || 0,
       def: Number(u.def) || 0
     };
   }
@@ -3353,6 +3354,7 @@ function unitFromStoredRecord(rec, opts) {
     mana: restoreAll ? maxMana : Math.min(maxMana, Number(snap.mana != null ? snap.mana : snap.lastMana != null ? snap.lastMana : maxMana) || 0),
     str: Number(snap.str) || 0,
     magic: Number(snap.magic) || 0,
+    intelligence: Number(snap.intelligence) || 0,
     def: Number(snap.def) || 0,
     regenHp: Number(snap.regenHp) || 0,
     regenMana: Number(snap.regenMana) || 0,
@@ -3363,7 +3365,7 @@ function unitFromStoredRecord(rec, opts) {
     defeated: restoreAll ? false : (!!snap.defeated || (Number(snap.hp) || 0) <= 0),
     baseStats: snap.baseStats && typeof snap.baseStats === 'object'
       ? deepClone(snap.baseStats)
-      : { maxHp, maxMana, str: Number(snap.str) || 0, magic: Number(snap.magic) || 0, def: Number(snap.def) || 0 },
+      : { maxHp, maxMana, str: Number(snap.str) || 0, magic: Number(snap.magic) || 0, intelligence: Number(snap.intelligence) || 0, def: Number(snap.def) || 0 },
     skills: (snap.skills || []).map(s => {
       let full;
       try { full = JSON.parse(JSON.stringify(s)); } catch (e) { full = deepClone(s); }
@@ -3634,6 +3636,7 @@ function render() {
       <div class="grid3">
         <div class="stat">Força<br><b>${effectiveStats(u).str}</b></div>
         <div class="stat">Magia<br><b>${effectiveStats(u).magic}</b></div>
+        <div class="stat">Inteligência<br><b>${Number(u.intelligence) || 0}</b></div>
         <div class="stat">Defesa<br><b>${effectiveStats(u).def}</b></div>
       </div>
       ${turnLineHtml(u)}
@@ -4383,13 +4386,14 @@ function openUnit(index = null, opts = {}) {
         maxMana: forceKind === 'Monstro' ? 50 : 100,
         str: 0,
         magic: 0,
+        intelligence: 0,
         def: 0,
         effects: [],
         skills: [],
         identityMods: { race: [], subRace: [], class: [], subClass: [] },
         basicAttack: { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
         critFailAttr: 'str',
-        baseStats: { maxHp: 60, maxMana: forceKind === 'Monstro' ? 50 : 100, str: 0, magic: 0, def: 0 }
+        baseStats: { maxHp: 60, maxMana: forceKind === 'Monstro' ? 50 : 100, str: 0, magic: 0, intelligence: 0, def: 0 }
       }
     : state.units[index];
 
@@ -4472,6 +4476,7 @@ function openUnit(index = null, opts = {}) {
         <label>Magia<input name="magic" type="number" value="${u.magic}"></label>
         <label>Defesa<input name="def" type="number" value="${u.def}"></label>
       </div>
+      <label>Inteligência<input name="intelligence" type="number" value="${Number(u.intelligence) || 0}"></label>
       <div class="grid2" style="margin-top:6px">
         <label>HP regenerado por turno<input name="regenHp" type="number" min="0" value="${u.regenHp ?? 0}"></label>
         <label>Mana regenerada por turno<input name="regenMana" type="number" min="0" value="${u.regenMana ?? 0}"></label>
@@ -4598,10 +4603,11 @@ function openUnit(index = null, opts = {}) {
     const newMaxMana = Math.max(0, +d.maxMana || 0);
     const newStr = +d.str || 0;
     const newMagic = +d.magic || 0;
+    const newIntelligence = +d.intelligence || 0;
     const newDef = +d.def || 0;
 
     const baseStats = updateBase
-      ? { maxHp: newMaxHp, maxMana: newMaxMana, str: newStr, magic: newMagic, def: newDef }
+      ? { maxHp: newMaxHp, maxMana: newMaxMana, str: newStr, magic: newMagic, intelligence: newIntelligence, def: newDef }
       : { ...u.baseStats };
 
     const obj = {
@@ -4630,6 +4636,7 @@ function openUnit(index = null, opts = {}) {
       maxMana: newMaxMana,
       str: newStr,
       magic: newMagic,
+      intelligence: newIntelligence,
       def: newDef,
       regenHp: Math.max(0, +d.regenHp || 0),
       regenMana: Math.max(0, +d.regenMana || 0),
@@ -6265,6 +6272,7 @@ $('#resetBtn').onclick = () => {
     u.maxMana = Number(u.baseStats.maxMana) ?? u.maxMana;
     u.str = Number(u.baseStats.str) ?? u.str;
     u.magic = Number(u.baseStats.magic) ?? u.magic;
+    u.intelligence = Number(u.baseStats.intelligence ?? u.intelligence) || 0;
     u.def = Number(u.baseStats.def) ?? u.def;
     u.hp = u.maxHp;
     u.mana = u.maxMana;
@@ -7313,7 +7321,7 @@ function renderCharLib() {
       <h3>${esc(c.name || '(sem nome)')}</h3>
       <div class="meta">${esc(c.race || '—')} · ${esc(c.className || '—')} · Nv. ${c.level || 1}</div>
       <div class="stat">HP ${c.maxHp || 0} · Mana ${c.maxMana || 0}</div>
-      <div class="stat">For ${c.str || 0} · Mag ${c.magic || 0} · Def ${c.def || 0}</div>
+      <div class="stat">For ${c.str || 0} · Mag ${c.magic || 0} · Int ${Number(c.intelligence) || 0} · Def ${c.def || 0}</div>
       <div class="tiny muted">Pontos ${Math.max(0, Number(c.points)||0)} · Moedas ${Math.max(0, Number(c.coins)||0)}</div>
       <div class="actions">
         <button class="small-btn" data-charlib-view="${esc(c.id)}">Ver</button>
@@ -7522,6 +7530,7 @@ function buildCharSheetHtml(c, opts) {
       <div class="grid3" style="margin-top:8px">
         <div class="stat">Força<br><b>${c.str || 0}</b></div>
         <div class="stat">Magia<br><b>${c.magic || 0}</b></div>
+        <div class="stat">Inteligência<br><b>${Number(c.intelligence) || 0}</b></div>
         <div class="stat">Defesa<br><b>${c.def || 0}</b></div>
       </div>
       <div class="tiny" style="margin-top:8px">XP ${c.xp || 0}/${c.xpNext || 100} · Moedas ${c.coins || 0} · Pontos ${c.points || 0}</div>
@@ -7646,6 +7655,7 @@ function sanitizeImportedCharacter(raw) {
   c.mana = Math.max(0, Math.min(c.maxMana, Math.floor(Number(c.mana != null ? c.mana : c.maxMana) || c.maxMana)));
   c.str = Math.floor(Number(c.str) || 0);
   c.magic = Math.floor(Number(c.magic) || 0);
+  c.intelligence = Math.floor(Number(c.intelligence) || 0);
   c.def = Math.floor(Number(c.def) || 0);
   c.regenHp = Math.max(0, Number(c.regenHp) || 0);
   c.regenMana = Math.max(0, Number(c.regenMana) || 0);
@@ -7732,6 +7742,7 @@ function sanitizeImportedCharacter(raw) {
     maxMana: c.maxMana,
     str: c.str,
     magic: c.magic,
+    intelligence: Number(c.intelligence) || 0,
     def: c.def
   };
   return c;
@@ -7800,7 +7811,7 @@ function openCharLibEditor(id = null) {
   const c = isNew ? {
     id: 'char-' + Date.now(),
     name: '', race: '', subRace: '', className: '', subClass: '', level: 1,
-    maxHp: 60, maxMana: 100, str: 0, magic: 0, def: 0,
+    maxHp: 60, maxMana: 100, str: 0, magic: 0, intelligence: 0, def: 0,
     identityMods: { race: [], subRace: [], class: [], subClass: [] },
     lastHp: 60, lastMana: 100,
     skills: [], description: ''
@@ -7836,6 +7847,7 @@ function openCharLibEditor(id = null) {
         <label>Magia<input name="magic" type="number" value="${c.magic || 0}"></label>
         <label>Defesa<input name="def" type="number" value="${c.def || 0}"></label>
       </div>
+      <label>Inteligência<input name="intelligence" type="number" value="${Number(c.intelligence) || 0}"></label>
       <div class="grid2">
         <label>HP regenerado por turno<input name="regenHp" type="number" min="0" value="${c.regenHp ?? 0}"></label>
         <label>Mana regenerada por turno<input name="regenMana" type="number" min="0" value="${c.regenMana ?? 0}"></label>
@@ -7901,6 +7913,7 @@ function openCharLibEditor(id = null) {
       maxMana: Number(fd.get('maxMana')) || 0,
       str: Number(fd.get('str')) || 0,
       magic: Number(fd.get('magic')) || 0,
+      intelligence: Number(fd.get('intelligence')) || 0,
       def: Number(fd.get('def')) || 0,
       regenHp: Math.max(0, Number(fd.get('regenHp')) || 0),
       regenMana: Math.max(0, Number(fd.get('regenMana')) || 0),
