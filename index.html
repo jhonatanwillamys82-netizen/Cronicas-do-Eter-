@@ -2466,6 +2466,7 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
 
 
 <main>
+  <section class="panel wide" id="battleSwitcher" aria-label="Gerenciar batalhas"></section>
   <section class="panel wide">
     <div class="row between">
       <h2>Estado da batalha</h2>
@@ -3188,6 +3189,68 @@ function ensureBaseStats(u) {
 
 state.units.forEach(ensureBaseStats);
 
+// Atualização 60: cada batalha mantém um snapshot independente.
+if (!Array.isArray(state.battles) || !state.battles.length) {
+  state.battles = [{ id: 'battle-' + Date.now(), name: 'Batalha 1', units: deepClone(state.units), active: state.active || 0, round: state.round || 1, chest: deepClone(state.chest || []), heal: state.heal ?? 10, mana: state.mana ?? 10 }];
+  state.currentBattleId = state.battles[0].id;
+}
+state.battles.forEach((b, i) => {
+  if (!b.id) b.id = 'battle-' + Date.now() + '-' + i;
+  if (!b.name) b.name = 'Batalha ' + (i + 1);
+  b.units = Array.isArray(b.units) ? b.units : [];
+  b.units.forEach(ensureBaseStats);
+  b.active = Math.max(0, Math.min(Number(b.active) || 0, Math.max(0, b.units.length - 1)));
+  b.round = Number(b.round) || 1;
+  b.chest = Array.isArray(b.chest) ? b.chest : [];
+});
+if (!state.battles.some(b => b.id === state.currentBattleId)) state.currentBattleId = state.battles[0].id;
+let currentBattleId = state.currentBattleId;
+function captureCurrentBattle() {
+  const b = state.battles.find(x => x.id === currentBattleId);
+  if (!b) return;
+  b.units = deepClone(state.units); b.active = state.active; b.round = state.round; b.chest = deepClone(state.chest || []);
+  b.heal = state.heal; b.mana = state.mana;
+}
+function switchBattle(id) {
+  captureCurrentBattle();
+  const b = state.battles.find(x => x.id === id); if (!b) return;
+  currentBattleId = id; state.currentBattleId = id;
+  state.units = deepClone(b.units); state.active = b.active || 0; state.round = b.round || 1;
+  state.chest = deepClone(b.chest || []); state.heal = b.heal ?? 10; state.mana = b.mana ?? 10;
+  undoStack = []; try { localStorage.removeItem('m7undo'); } catch(e) {}
+  save(); renderBattleSwitcher();
+}
+function renderBattleSwitcher() {
+  const host = document.getElementById('battleSwitcher'); if (!host) return;
+  host.innerHTML = `<div class="row between" style="flex-wrap:wrap"><b>Batalhas abertas</b><button type="button" id="createBattle60" class="small-btn">+ Nova batalha</button></div><div class="row" style="flex-wrap:wrap;margin-top:8px">${state.battles.map(b => `<button type="button" class="${b.id===currentBattleId?'':'secondary'} small-btn" data-battle60="${esc(b.id)}">${esc(b.name)}</button>`).join('')}</div><button type="button" id="endBattle60" class="danger small-btn" style="margin-top:9px">Encerrar batalha</button>`;
+  host.querySelectorAll('[data-battle60]').forEach(btn => btn.onclick = () => switchBattle(btn.dataset.battle60));
+  document.getElementById('createBattle60').onclick = () => {
+    captureCurrentBattle(); const n = state.battles.length + 1;
+    const b = {id:'battle-'+Date.now(), name:'Batalha '+n, units:[], active:0, round:1, chest:[], heal:state.heal??10, mana:state.mana??10};
+    state.battles.push(b); switchBattle(b.id);
+  };
+  document.getElementById('endBattle60').onclick = endCurrentBattle60;
+}
+function endCurrentBattle60() {
+  const b = state.battles.find(x => x.id === currentBattleId); if (!b) return;
+  modal('Encerrar ' + esc(b.name), `<div class="formstack"><div class="notice">O que deseja fazer com os ${b.units.length} participante(s) desta batalha?</div><button id="endDelete60" class="danger">Apagar participantes e encerrar</button><button id="endStore60">Enviar participantes às respectivas Bibliotecas e encerrar</button><button id="endCancel60" class="secondary">Cancelar</button></div>`);
+  document.getElementById('endCancel60').onclick = close;
+  document.getElementById('endDelete60').onclick = () => { if (!confirm('Confirma apagar os participantes desta batalha?')) return; finishEnd60(false); };
+  document.getElementById('endStore60').onclick = () => { if (!confirm('Confirma enviar todos os participantes às suas Bibliotecas e encerrar esta batalha?')) return; finishEnd60(true); };
+  function finishEnd60(store) {
+    if (store) b.units.forEach(u => {
+      const snap = snapshotUnitForStorage(deepClone(u));
+      if (u.kind === 'Personagem') { const id=u.fromCharLib || newId('char'); const i=charLib.findIndex(x=>x.id===id); const rec={...snap,id}; if(i>=0) charLib[i]=rec; else charLib.push(rec); }
+      else { const id=u.fromBestiary || newId('creature'); const i=bestiary.findIndex(x=>x.id===id); const rec={...snap,id,category:snap.category||'Monstros'}; if(i>=0) bestiary[i]=rec; else bestiary.push(rec); }
+    });
+    if (store) { saveCharLib(); saveBestiary(); }
+    const idx=state.battles.findIndex(x=>x.id===currentBattleId); state.battles.splice(idx,1);
+    if (!state.battles.length) state.battles.push({id:'battle-'+Date.now(),name:'Batalha 1',units:[],active:0,round:1,chest:[],heal:10,mana:10});
+    const next=state.battles[Math.max(0,Math.min(idx,state.battles.length-1))]; close(); switchBattle(next.id); renderBattleSwitcher();
+  }
+}
+
+
 // UI only: which unit cards are collapsed (index -> true). Does not affect battle data.
 let collapsedUnits = {};
 try {
@@ -3541,6 +3604,7 @@ const save = () => {
   } catch (e) {}
   // Sincroniza participantes vinculados à Biblioteca/Biblioteca de Inimigos
   try { syncAllLinkedUnits(); } catch (e) { console.warn('syncAllLinkedUnits', e); }
+  try { captureCurrentBattle(); state.currentBattleId = currentBattleId; } catch (e) {}
   try {
     // Se o estado salvo estava ilegível, não sobrescreve (cópia fica em ce_corrupt_*)
     if (CEStore.loadErrors.m7state) { CEStore.loadErrors.m7state = false; }
@@ -3592,6 +3656,7 @@ function skillAttrBadge(s) {
 }
 
 function render() {
+  try { renderBattleSwitcher(); } catch(e) {}
   $('#healAmount').value = state.heal ?? 10;
   $('#manaAmount').value = state.mana ?? 10;
   $('#roundTag').textContent = 'Rodada ' + state.round;
@@ -3641,7 +3706,7 @@ function render() {
       </div>
       ${turnLineHtml(u)}
       ${(Number(u.turnSlots) || 1) > 1 ? `<div class="tiny muted" style="margin-top:3px">Turnos: ${Number(u.turnsLeft) || 0}/${Number(u.turnSlots) || 1} neste ciclo</div>` : ''}
-      ${u.defeated || (Number(u.hp)||0)<=0 ? `<div class="tiny" style="margin-top:3px;color:var(--red);font-weight:700">💀 Derrotado — regeneração de HP suspensa</div>` : ''}
+      ${u.defeated || (Number(u.hp)||0)<=0 ? `<div class="tiny" style="margin-top:3px;color:var(--red);font-weight:700">💀 Derrotado — regeneração de HP e Mana suspensa</div>` : ''}
       <div style="margin-top:5px">${(u.effects || []).map(e => {
         const mod = e.attrMod ? (() => { const m = normalizeAttrMod(e.attrMod); return m ? ` ${m.stat} ${attrOpLabel(m.op)}${m.value}` : ''; })() : '';
         const dur = e.permanent ? '∞' : `${e.turns}t`;
@@ -3903,7 +3968,7 @@ function useOffensiveItem(unitIndex, itemIndex) {
     let recLog = '';
     if ((+it.hp || 0) || (+it.mana || 0)) {
       const oh = u.hp, om = u.mana;
-      applyHpRecovery(u, (+it.hp || 0), { canResurrect: !!(it.canResurrect || it.resurrect) });
+      applyHpRecovery(u, (+it.hp || 0), {});
       u.mana = Math.min(u.maxMana, u.mana + (+it.mana || 0));
       recLog = ` Recuperação do usuário: +${u.hp - oh} HP e +${u.mana - om} Mana.`;
     }
@@ -4577,7 +4642,6 @@ function openUnit(index = null, opts = {}) {
         useMagic,
         aoeEnemies: !!(el.querySelector('[data-s=aoeEnemies]') && el.querySelector('[data-s=aoeEnemies]').checked),
         recoverHp: !!(el.querySelector('[data-s=recoverHp]') && el.querySelector('[data-s=recoverHp]').checked),
-        canResurrect: !!(el.querySelector('[data-s=canResurrect]') && el.querySelector('[data-s=canResurrect]').checked),
         recoverMana: !!(el.querySelector('[data-s=recoverMana]') && el.querySelector('[data-s=recoverMana]').checked),
         ignoreDefense: !!el.querySelector('[data-s=ignoreDefense]')?.checked,
         ignoreDefenseMode: el.querySelector('[data-s=ignoreDefenseMode]')?.value || 'all',
@@ -4743,7 +4807,6 @@ function skillEditor(s, i) {
       <div style="margin-top:8px">
         <div class="tiny" style="margin-bottom:4px">RECUPERAÇÃO / MANA (OPCIONAL — PODE COMBINAR COM DANO):</div>
         <label class="check-label"><input data-s="recoverHp" type="checkbox" ${s.recoverHp || s.canHealHp ? 'checked' : ''}> Recupera HP</label>
-        <label class="check-label" style="margin-top:6px"><input data-s="canResurrect" type="checkbox" ${s.canResurrect || s.resurrect ? 'checked' : ''}> Pode ressuscitar derrotados</label>
         <label class="check-label" style="margin-top:6px"><input data-s="recoverMana" type="checkbox" ${s.recoverMana || s.canHealMana ? 'checked' : ''}> Recupera Mana</label>
         <label class="check-label" style="margin-top:6px"><input data-s="drainMana" type="checkbox" ${s.drainMana || s.canDrainMana ? 'checked' : ''}> Diminui Mana</label>
         <div class="tiny muted" style="margin-top:4px">As quantidades são definidas na hora de usar a habilidade.</div>
@@ -5213,7 +5276,7 @@ function finalizeSkillUse(actor, data, skill, afterDamageInfo, hpValues, manaVal
   const logs = [];
   Object.entries(hpValues || {}).forEach(([key, amount]) => {
     const u = state.units[Number(key)]; if (!u) return;
-    const before = u.hp; applyHpRecovery(u, amount, { canResurrect: !!(data && (data.canResurrect || data.resurrect)) });
+    const before = u.hp; applyHpRecovery(u, amount, {});
     const gained = u.hp - before; if (gained > 0) { logs.push(`${esc(u.name)} +${gained} HP`); try{playSfx('heal');}catch(e){} }
   });
   Object.entries(manaValues || {}).forEach(([key, amount]) => {
@@ -6054,28 +6117,16 @@ function markDefeatedIfNeeded(u) {
 }
 /**
  * Aplica cura de HP respeitando derrota.
- * canResurrect=true permite trazer de volta um derrotado.
- * Cura comum em derrotado é ignorada.
+ * Qualquer recuperação positiva de HP traz de volta um participante derrotado.
  */
 function applyHpRecovery(u, amount, opts) {
   if (!u) return 0;
-  const canRes = !!(opts && opts.canResurrect);
   amount = Math.max(0, Math.floor(Number(amount) || 0));
   if (amount <= 0) return 0;
-  if ((u.defeated || (Number(u.hp) || 0) <= 0) && !canRes) {
-    return 0; // cura comum não ressuscita
-  }
-  const before = Number(u.hp) || 0;
-  if (u.defeated && canRes) {
-    u.defeated = false;
-  }
+  const before = Math.max(0, Number(u.hp) || 0);
+  // Atualização 60: toda recuperação positiva de HP também ressuscita.
   u.hp = Math.min(Number(u.maxHp) || 0, before + amount);
-  if (u.hp <= 0) {
-    u.hp = 0;
-    u.defeated = true;
-  } else {
-    u.defeated = false;
-  }
+  u.defeated = !(u.hp > 0);
   return u.hp - before;
 }
 
@@ -6086,13 +6137,7 @@ function applyTurnRegen(u) {
   if (u.defeated || (Number(u.hp) || 0) <= 0) {
     u.defeated = true;
     u.hp = 0;
-    // Ainda permite regeneração de Mana se configurada
-    const bOnly = turnBreakdown(u);
-    const rMana = bOnly.mana;
-    if (rMana.parts.length) {
-      const before = u.mana;
-      u.mana = Math.max(0, Math.min(u.maxMana, before + rMana.net));
-    }
+    // Atualização 60: participantes derrotados não regeneram HP nem Mana.
     return;
   }
   const b = turnBreakdown(u);
@@ -11639,7 +11684,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   function skillDetail(s) {
     const parts = [`Poder ${num(s.power) ?? 0}`, `Mana ${num(s.cost) ?? 0}`, `CD ${num(s.cooldown) ?? 0}`];
     const attrs = [s.useStr ? 'Força' : '', s.useMagic ? 'Magia' : ''].filter(Boolean).join('+');
-    const fl = [s.aoeEnemies && 'afeta todos', (s.recoverHp || s.canHealHp) && 'recupera HP', (s.recoverMana || s.canHealMana) && 'recupera Mana', s.canResurrect && 'ressuscita', s.ignoreDefense && 'ignora Defesa', s.canAttr && 'altera atributos', s.canDrainMana && 'drena Mana'].filter(Boolean);
+    const fl = [s.aoeEnemies && 'afeta todos', (s.recoverHp || s.canHealHp) && 'recupera HP', (s.recoverMana || s.canHealMana) && 'recupera Mana', s.ignoreDefense && 'ignora Defesa', s.canAttr && 'altera atributos', s.canDrainMana && 'drena Mana'].filter(Boolean);
     return esc2(parts.join(' · ')) + (attrs ? `<span class="cmp-sub">Atributos: ${esc2(attrs)}</span>` : '') + (s.effectName ? `<span class="cmp-sub">Efeito: ${esc2(s.effectName)} (${esc2(num(s.effectTurns) || 1)} t)</span>` : '') + (fl.length ? `<span class="cmp-sub">${esc2(fl.join(', '))}</span>` : '');
   }
   function activeDetail(p) {
@@ -12149,8 +12194,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       <h4>Derrota e ressurreição</h4>
       <ul>
         <li>Com HP em 0 o participante fica <b>derrotado</b>.</li>
-        <li>Regeneração automática de HP fica suspensa até uma recuperação autorizada a ressuscitar.</li>
-        <li>Habilidades com a opção “Pode ressuscitar derrotados” (ou itens equivalentes) podem trazer o participante de volta.</li>
+        <li>Regeneração automática de HP e Mana fica suspensa enquanto estiver derrotado. Qualquer recuperação de HP pode ressuscitar.</li>
+        <li>Qualquer habilidade, poção ou passiva que recupere HP pode trazer o participante de volta.</li>
       </ul>` },
     { id: 'fichas', title: 'Personagens e inimigos', html: `
       <h3>Fichas</h3>
