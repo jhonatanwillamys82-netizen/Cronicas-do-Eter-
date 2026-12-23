@@ -2191,8 +2191,26 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
 }
 </style>
 
-<style id="ce62EvolutionStyles">
-#evolutionOverlay{display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);overflow:auto;padding:14px}#evolutionOverlay.open{display:block}.evolution-wrap{max-width:900px;margin:12px auto;background:var(--panel,var(--card));border:1px solid var(--line);border-radius:16px;padding:14px}.evo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px}.evo-stat{padding:10px;border:1px solid var(--line);border-radius:10px;background:rgba(127,127,127,.07)}.evo-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.evo-note{font-size:12px;color:var(--muted)}
+<style id="ce63EvolutionStyles">
+#evolutionOverlay{display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.88);overflow:auto;padding:10px}
+#evolutionOverlay.open{display:block}
+.evolution-wrap{max-width:1120px;margin:8px auto;background:var(--panel,var(--card));border:1px solid var(--line);border-radius:18px;padding:clamp(12px,2.5vw,24px);box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.evo-hero{padding:16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(135deg,rgba(130,100,220,.15),rgba(60,170,190,.08))}
+.evo-section{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(127,127,127,.045)}
+.evo-section h3{margin:0 0 10px}.evo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.evo-stat{padding:12px;border:1px solid var(--line);border-radius:11px;background:rgba(127,127,127,.08);min-width:0}
+.evo-stat b{display:block;font-size:.82em;color:var(--muted);margin-bottom:5px}.evo-stat strong{font-size:1.2em}
+.evo-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden;margin-top:7px}.evo-bar>i{display:block;height:100%;background:var(--accent,#9b82ed);border-radius:99px}
+.evo-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.evo-note{font-size:12px;color:var(--muted)}
+.evo-card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;background:rgba(127,127,127,.055)}
+.evo-card-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.evo-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+.evo-fields label{font-size:.9em}.evo-fields input{width:100%;box-sizing:border-box}
+.evo-tag{font-size:11px;padding:4px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+.evo-config-list{max-height:48vh;overflow:auto;padding-right:3px}
+.evo-progress{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.evo-empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+@media(max-width:560px){#evolutionOverlay{padding:4px}.evolution-wrap{margin:3px auto;padding:10px;border-radius:13px}.evo-section{padding:10px}.evo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.evo-stat{padding:9px}.evo-config-list{max-height:none}}
 </style>
 </head>
 <body>
@@ -3344,6 +3362,7 @@ function snapshotUnitForStorage(u) {
     className: u.className || '',
     subClass: u.subClass || '',
     identityMods: normalizeIdentityMods(u.identityMods),
+    evoProgression: deepClone(u.evoProgression || { skills: {}, mods: {} }),
     basicAttack: u.basicAttack && typeof u.basicAttack === 'object' ? {
       name: String(u.basicAttack.name || 'Ataque básico').slice(0, 60),
       power: Math.max(0, Math.floor(Number(u.basicAttack.power) || 0)),
@@ -12444,60 +12463,110 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 <div id="evolutionOverlay" role="dialog" aria-modal="true" aria-labelledby="evolutionTitle">
  <div class="evolution-wrap">
-  <div class="row between" style="gap:8px;flex-wrap:wrap"><div><div class="kicker">PROGRESSÃO</div><h2 id="evolutionTitle" style="margin:2px 0">Evolução</h2><div class="tiny muted">Evolua personagens da Biblioteca sem alterar os demais participantes.</div></div><button type="button" class="secondary" id="evolutionClose">Voltar</button></div>
-  <section class="panel" style="margin-top:10px"><label>Personagem<select id="evoCharacter"></select></label><div id="evoOverview" style="margin-top:10px"></div><div class="evo-actions"><button id="evoLevelBtn">⬆ Evoluir</button><button class="secondary" id="evoSettingsBtn">⚙ Configurar progressão</button></div></section>
-  <section class="panel" id="evoSettings" style="display:none;margin-top:10px"><h3>Configurações de progressão</h3><label>Modo<select id="evoMode"><option value="automatic">Automático por classe</option><option value="custom">Personalizado por habilidade</option></select></label><div class="evo-note">As configurações são salvas neste dispositivo. Valores 0 significam que não haverá alteração naquele atributo ou habilidade.</div><div id="evoAutoSettings" style="margin-top:10px"><h4>Ganhos de atributos por classe (ambos os modos)</h4><label>Classe<select id="evoClass"></select></label><div class="evo-grid"><label>Força por nível<input id="evoAutoStr" type="number" min="0" step="1"></label><label>Magia por nível<input id="evoAutoMagic" type="number" min="0" step="1"></label><label>Defesa por nível<input id="evoAutoDef" type="number" min="0" step="1"></label><label>Potência das habilidades por nível (modo automático)<input id="evoAutoPower" type="number" min="0" step="1"></label><label>Redução de custo de Mana por nível (modo automático)<input id="evoAutoCost" type="number" min="0" step="1"></label><label>Redução de recarga por nível (modo automático)<input id="evoAutoCd" type="number" min="0" step="1"></label></div><button class="small-btn" id="evoSaveAuto">Salvar configuração da classe</button></div><div id="evoCustomSettings" style="display:none;margin-top:10px"><label>Habilidade<select id="evoSkill"></select></label><div class="evo-grid"><label>Potência por nível<input id="evoCustomPower" type="number" min="0" step="1"></label><label>Redução de custo de Mana por nível<input id="evoCustomCost" type="number" min="0" step="1"></label><label>Redução de recarga por nível<input id="evoCustomCd" type="number" min="0" step="1"></label></div><button class="small-btn" id="evoSaveSkill">Salvar configuração da habilidade</button></div></section>
-  <section class="panel" style="margin-top:10px"><h3>Distribuir pontos de evolução</h3><div id="evoPointsInfo" class="tiny muted">Os pontos concedidos por nível podem ser usados a qualquer momento.</div><div class="evo-grid"><label>Força<input id="evoSpendStr" type="number" min="0" step="1" value="0"></label><label>Magia<input id="evoSpendMagic" type="number" min="0" step="1" value="0"></label><label>Defesa<input id="evoSpendDef" type="number" min="0" step="1" value="0"></label></div><button class="small-btn" id="evoSpendBtn">Aplicar pontos disponíveis</button></section>
+  <div class="row between" style="gap:8px;flex-wrap:wrap"><div><div class="kicker">PROGRESSÃO DE PERSONAGENS</div><h2 id="evolutionTitle" style="margin:2px 0">Evolução</h2><div class="tiny muted">Gerencie níveis, atributos, habilidades e modificadores individuais.</div></div><button type="button" class="secondary" id="evolutionClose">Voltar</button></div>
+  <section class="evo-section">
+   <label>Selecionar personagem<select id="evoCharacter"></select></label>
+   <div id="evoOverview" class="evo-hero" style="margin-top:12px"></div>
+   <div class="evo-actions"><button id="evoLevelBtn">⬆ Evoluir personagem</button><button class="secondary" id="evoSettingsBtn">⚙ Configurações gerais</button></div>
+  </section>
+  <section class="evo-section"><h3>Distribuição de pontos</h3><div id="evoPointsInfo" class="tiny muted"></div>
+   <div class="evo-grid"><label>Força<input id="evoSpendStr" type="number" min="0" step="1" value="0"></label><label>Magia<input id="evoSpendMagic" type="number" min="0" step="1" value="0"></label><label>Defesa<input id="evoSpendDef" type="number" min="0" step="1" value="0"></label></div>
+   <div class="evo-actions"><button class="small-btn" id="evoSpendBtn">Aplicar pontos disponíveis</button></div>
+  </section>
+  <section class="evo-section"><div class="evo-card-head"><div><h3 style="margin:0">Progressão das habilidades</h3><div class="evo-note">Configure quanto cada habilidade muda a cada nível.</div></div><span class="evo-tag">Por personagem</span></div><div id="evoSkillsList" class="evo-config-list"></div></section>
+  <section class="evo-section"><div class="evo-card-head"><div><h3 style="margin:0">Progressão dos modificadores</h3><div class="evo-note">As origens são separadas: raça, sub-raça, classe e subclasse.</div></div><span class="evo-tag">Por personagem</span></div><div id="evoModifiersList" class="evo-config-list"></div></section>
+  <section class="evo-section" id="evoSettings" style="display:none"><h3>Configurações gerais de progressão</h3><p class="evo-note">As novas configurações individuais prevalecem para cada habilidade e modificador. Os campos abaixo mantêm compatibilidade com a configuração automática antiga por classe.</p>
+   <label>Modo legado<select id="evoMode"><option value="automatic">Automático por classe (compatibilidade)</option><option value="custom">Personalizado (configurações individuais)</option></select></label>
+   <div id="evoAutoSettings" style="margin-top:10px"><label>Classe<select id="evoClass"></select></label><div class="evo-fields">
+    <label>Força por nível<input id="evoAutoStr" type="number" step="any"></label><label>Magia por nível<input id="evoAutoMagic" type="number" step="any"></label><label>Defesa por nível<input id="evoAutoDef" type="number" step="any"></label>
+    <label>Potência por nível<input id="evoAutoPower" type="number" step="any"></label><label>Alteração de Mana por nível<input id="evoAutoCost" type="number" step="any"></label><label>Alteração de recarga por nível<input id="evoAutoCd" type="number" step="any"></label>
+   </div><button class="small-btn" id="evoSaveAuto">Salvar configuração antiga da classe</button></div>
+  </section>
  </div>
 </div>
-<script id="ce62EvolutionLogic">
+<script id="ce63EvolutionLogic">
 (()=>{
- const $=id=>document.getElementById(id), KEY='ce_evolution_config_v62'; let cfg={mode:'automatic',classes:{},skills:{}};
+ const $=id=>document.getElementById(id), KEY='ce_evolution_config_v62';
+ let cfg={mode:'automatic',classes:{},skills:{}};
  try{cfg={...cfg,...JSON.parse(localStorage.getItem(KEY)||'{}')};cfg.classes=cfg.classes||{};cfg.skills=cfg.skills||{};}catch(e){}
- const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){alert('Não foi possível salvar as configurações. Verifique o espaço disponível no navegador.');}};
- const num=(v)=>Math.max(0,Math.floor(Number(v)||0));
+ const num=v=>Number.isFinite(Number(v))?Number(v):0, integer=v=>Math.trunc(num(v));
+ const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const lib=()=>Array.isArray(window.charLib)?window.charLib:charLib;
- const selected=()=>lib().find(c=>c.id===$('evoCharacter').value);
- const defaults=()=>({str:0,magic:0,def:0,power:0,cost:0,cooldown:0});
- function profile(cls){return {...defaults(),...(cfg.classes[cls||'Sem classe']||{})};}
+ const selected=()=>lib().find(c=>String(c.id)===$('evoCharacter').value);
+ const charCfg=c=>{c.evoProgression=c.evoProgression&&typeof c.evoProgression==='object'?c.evoProgression:{skills:{},mods:{}};c.evoProgression.skills=c.evoProgression.skills||{};c.evoProgression.mods=c.evoProgression.mods||{};return c.evoProgression;};
+ const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){alert('Não foi possível salvar as configurações.');}};
+ const profile=cls=>({...{str:0,magic:0,def:0,power:0,cost:0,cooldown:0},...(cfg.classes[cls||'Sem classe']||{})});
  function syncCharacter(c){
   if(!c)return;
-  const snap=typeof snapshotUnitForStorage==='function'?snapshotUnitForStorage(c):deepClone(c);
+  const snap=typeof snapshotUnitForStorage==='function'?snapshotUnitForStorage(c):JSON.parse(JSON.stringify(c));
   snap.id=c.id;
-  const idx=lib().findIndex(x=>x.id===c.id);
-  if(idx>=0)lib()[idx]={...lib()[idx],...snap,id:c.id};
+  const idx=lib().findIndex(x=>x.id===c.id);if(idx>=0)lib()[idx]={...lib()[idx],...snap,id:c.id};
   if(typeof saveCharLib==='function')saveCharLib();
-  if(typeof state!=='undefined'&&state.units){
-   state.units.forEach(u=>{
-    if(u.fromCharLib===c.id){
-     const hp=u.hp,mana=u.mana;
-     Object.assign(u,deepClone(snap),{fromCharLib:c.id,hp:Math.min(num(hp),num(snap.maxHp)),mana:Math.min(num(mana),num(snap.maxMana))});
-    }
-   });
-  }
-  if(typeof save==='function')save();
-  if(typeof render==='function')render();
-  if(typeof renderCharLib==='function')renderCharLib();
+  if(typeof state!=='undefined'&&state.units)state.units.forEach(u=>{if(u.fromCharLib===c.id){const hp=u.hp,mana=u.mana;Object.assign(u,JSON.parse(JSON.stringify(snap)),{fromCharLib:c.id,hp:Math.min(num(hp),num(snap.maxHp)),mana:Math.min(num(mana),num(snap.maxMana))});}});
+  if(typeof save==='function')save();if(typeof render==='function')render();if(typeof renderCharLib==='function')renderCharLib();
  }
- function renderOverview(){const c=selected(); if(!c){$('evoOverview').innerHTML='<p class="muted">Cadastre personagens na Biblioteca para usar a Evolução.</p>';$('evoLevelBtn').disabled=true;$('evoPointsInfo').textContent='Selecione um personagem.';return;} if(c.evoPoints==null)c.evoPoints=0; const need=Math.max(1,num(c.xpNext)||100),xp=num(c.xp); $('evoOverview').innerHTML=`<div class="evo-grid"><div class="evo-stat"><b>Nível</b><div>${num(c.level)||1}</div></div><div class="evo-stat"><b>XP</b><div>${xp} / ${need}</div></div><div class="evo-stat"><b>HP máximo</b><div>${num(c.maxHp)}</div></div><div class="evo-stat"><b>Mana máxima</b><div>${num(c.maxMana)}</div></div><div class="evo-stat"><b>Força</b><div>${num(c.str)}</div></div><div class="evo-stat"><b>Magia</b><div>${num(c.magic)}</div></div><div class="evo-stat"><b>Defesa</b><div>${num(c.def)}</div></div><div class="evo-stat"><b>Pontos disponíveis</b><div>${num(c.evoPoints)}</div></div></div><p class="evo-note">Ao evoluir: consome ${need} XP, concede 4 pontos, +10 HP máximo e +10 Mana máxima. HP e Mana atuais não são restaurados.</p>`; $('evoLevelBtn').disabled=xp<need; $('evoPointsInfo').textContent=`Pontos disponíveis: ${num(c.evoPoints)}. Inteligência não pode receber pontos.`; $('evoSpendStr').value=0;$('evoSpendMagic').value=0;$('evoSpendDef').value=0; fillSkillOptions(c);}
- function fillSkillOptions(c){$('evoSkill').innerHTML=(c?.skills||[]).map((s,i)=>`<option value="${i}">${String(s.name||'Habilidade '+(i+1)).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}</option>`).join('')||'<option value="">Sem habilidades</option>';loadSkillProfile();}
- function render(){const L=lib().filter(c=>c&&c.kind!=='Monstro');$('evoCharacter').innerHTML=L.map(c=>`<option value="${c.id}">${c.name||'Sem nome'} — Nv. ${num(c.level)||1}</option>`).join('')||'<option value="">Nenhum personagem</option>'; $('evoMode').value=cfg.mode==='custom'?'custom':'automatic'; $('evoAutoSettings').style.display='block'; $('evoCustomSettings').style.display=cfg.mode==='custom'?'block':'none'; $('evoClass').innerHTML=[...new Set(L.map(c=>c.className||'Sem classe'))].map(x=>`<option>${x}</option>`).join('');loadAuto();renderOverview();}
- function loadAuto(){const p=profile($('evoClass').value);$('evoAutoStr').value=p.str;$('evoAutoMagic').value=p.magic;$('evoAutoDef').value=p.def;$('evoAutoPower').value=p.power;$('evoAutoCost').value=p.cost;$('evoAutoCd').value=p.cooldown;}
- function loadSkillProfile(){const c=selected(),i=$('evoSkill').value,s=c?.skills?.[i];const p=cfg.skills[(c?.id||'')+'|'+(s?.id||s?.name||i)]||defaults();$('evoCustomPower').value=p.power;$('evoCustomCost').value=p.cost;$('evoCustomCd').value=p.cooldown;}
- function open(){render();$('evolutionOverlay').classList.add('open');} function close(){$('evolutionOverlay').classList.remove('open');}
- $('openEvolutionBtn').addEventListener('click',open);$('evolutionClose').addEventListener('click',close);$('evolutionOverlay').addEventListener('click',e=>{if(e.target===$('evolutionOverlay'))close();});$('evoCharacter').addEventListener('change',renderOverview);$('evoSettingsBtn').addEventListener('click',()=>{$('evoSettings').style.display=$('evoSettings').style.display==='none'?'block':'none';});$('evoMode').addEventListener('change',()=>{cfg.mode=$('evoMode').value;saveCfg();$('evoAutoSettings').style.display='block';$('evoCustomSettings').style.display=cfg.mode==='custom'?'block':'none';});$('evoClass').addEventListener('change',loadAuto);$('evoSkill').addEventListener('change',loadSkillProfile);
- $('evoSaveAuto').addEventListener('click',()=>{const cls=$('evoClass').value;if(!cls)return;cfg.classes[cls]={str:num($('evoAutoStr').value),magic:num($('evoAutoMagic').value),def:num($('evoAutoDef').value),power:num($('evoAutoPower').value),cost:num($('evoAutoCost').value),cooldown:num($('evoAutoCd').value)};saveCfg();alert('Progressão automática da classe salva.');});
- $('evoSaveSkill').addEventListener('click',()=>{const c=selected(),i=$('evoSkill').value,s=c?.skills?.[i];if(!s)return;cfg.skills[c.id+'|'+(s.id||s.name||i)]={power:num($('evoCustomPower').value),cost:num($('evoCustomCost').value),cooldown:num($('evoCustomCd').value)};saveCfg();alert('Progressão personalizada da habilidade salva.');});
- function evolve(){const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);const level=num(c.level)||1,need=Math.max(1,num(c.xpNext)||100),xp=num(c.xp);if(xp<need){alert('XP insuficiente para evoluir.');return;}const nextNeed=need+100;let details=`Nível ${level} → ${level+1}
-XP: ${xp} → ${xp-need} (consumidos ${need})
-Próximo requisito: ${nextNeed}
-HP máximo: ${num(c.maxHp)} → ${num(c.maxHp)+10}
-Mana máxima: ${num(c.maxMana)} → ${num(c.maxMana)+10}
-Pontos concedidos: +4`;if(!confirm('Confirmar evolução?\n\n'+details))return; c.level=level+1;c.xp=xp-need;c.xpNext=nextNeed;c.maxHp=num(c.maxHp)+10;c.maxMana=num(c.maxMana)+10;c.evoPoints=num(c.evoPoints)+4; c.hp=Math.min(num(c.hp),c.maxHp);c.mana=Math.min(num(c.mana),c.maxMana);
- const cls=c.className||'Sem classe';c.baseStats=c.baseStats||{};const p=profile(cls);c.str=num(c.str)+p.str;c.magic=num(c.magic)+p.magic;c.def=num(c.def)+p.def;c.baseStats.str=num(c.baseStats.str)+p.str;c.baseStats.magic=num(c.baseStats.magic)+p.magic;c.baseStats.def=num(c.baseStats.def)+p.def;if(cfg.mode==='automatic'){(c.skills||[]).forEach(s=>{s.power=Math.max(0,num(s.power)+p.power);s.cost=Math.max(0,num(s.cost)-p.cost);s.cooldown=Math.max(0,num(s.cooldown)-p.cooldown);});}else{(c.skills||[]).forEach((s,i)=>{const p=cfg.skills[c.id+'|'+(s.id||s.name||i)];if(p){s.power=Math.max(0,num(s.power)+num(p.power));s.cost=Math.max(0,num(s.cost)-num(p.cost));s.cooldown=Math.max(0,num(s.cooldown)-num(p.cooldown));}});}
- c.baseStats.maxHp=num(c.baseStats.maxHp|| (c.maxHp-10))+10;c.baseStats.maxMana=num(c.baseStats.maxMana|| (c.maxMana-10))+10;syncCharacter(c);render();alert('Personagem evoluiu com sucesso!');}
+ function statCard(label,value,percent){return `<div class="evo-stat"><b>${esc(label)}</b><strong>${esc(value)}</strong>${percent==null?'':`<div class="evo-bar"><i style="width:${Math.max(0,Math.min(100,percent))}%"></i></div>`}</div>`;}
+ function renderOverview(){
+  const c=selected();if(!c){$('evoOverview').innerHTML='<div class="evo-empty">Cadastre ou selecione um personagem na Biblioteca.</div>';$('evoLevelBtn').disabled=true;$('evoPointsInfo').textContent='Selecione um personagem.';$('evoSkillsList').innerHTML='<div class="evo-empty">Nenhum personagem selecionado.</div>';$('evoModifiersList').innerHTML='<div class="evo-empty">Nenhum personagem selecionado.</div>';return;}
+  charCfg(c);const xp=Math.max(0,num(c.xp)),need=Math.max(1,num(c.xpNext)||100),hp=Math.max(0,num(c.hp)),maxHp=Math.max(0,num(c.maxHp)),mana=Math.max(0,num(c.mana)),maxMana=Math.max(0,num(c.maxMana));
+  const identity=[c.race&&'Raça: '+c.race,c.subRace&&'Sub-raça: '+c.subRace,c.className&&'Classe: '+c.className,c.subClass&&'Subclasse: '+c.subClass].filter(Boolean).join(' • ');
+  $('evoOverview').innerHTML=`<div class="evo-card-head"><div><h3 style="margin:0">${esc(c.name||'Personagem sem nome')}</h3><div class="evo-note">${esc(identity||'Sem raça ou classe definida')}</div></div><span class="evo-tag">Nível ${integer(c.level)||1}</span></div><div class="evo-progress">${statCard('Experiência',`${xp} / ${need}`,xp/need*100)}${statCard('HP',`${hp} / ${maxHp}`,maxHp?hp/maxHp*100:0)}${statCard('Mana',`${mana} / ${maxMana}`,maxMana?mana/maxMana*100:0)}</div><div class="evo-grid" style="margin-top:10px">${statCard('Nível',integer(c.level)||1)}${statCard('XP restante',Math.max(0,xp-need))}${statCard('Força',num(c.str))}${statCard('Magia',num(c.magic))}${statCard('Defesa',num(c.def))}${statCard('Inteligência',num(c.intelligence))}${statCard('Pontos disponíveis',integer(c.evoPoints))}</div><p class="evo-note">Próxima evolução: +10 HP máximo, +10 Mana máxima e +4 pontos. Recursos atuais não são restaurados.</p>`;
+  $('evoLevelBtn').disabled=xp<need;$('evoPointsInfo').textContent=`Você possui ${integer(c.evoPoints)} ponto(s). Distribua entre Força, Magia e Defesa. Inteligência não recebe pontos.`;
+  $('evoSpendStr').value=0;$('evoSpendMagic').value=0;$('evoSpendDef').value=0;
+  renderSkills(c);renderMods(c);
+ }
+ function skillKey(s,i){return String(s.id??s.name??i);}
+ function renderSkills(c){
+  const list=Array.isArray(c.skills)?c.skills:[];if(!list.length){$('evoSkillsList').innerHTML='<div class="evo-empty">Este personagem não possui habilidades cadastradas.</div>';return;}
+  const pc=charCfg(c);
+  $('evoSkillsList').innerHTML=list.map((s,i)=>{const key=skillKey(s,i),v=pc.skills[key]||{power:0,cost:0,cooldown:0};return `<div class="evo-card" data-evo-skill="${esc(key)}"><div class="evo-card-head"><b>${esc(s.name||'Habilidade '+(i+1))}</b><span class="evo-tag">${esc(s.type||s.kind||'Habilidade')}</span></div><div class="evo-note">Atuais — Potência: ${num(s.power??s.damage)} • Mana: ${num(s.cost??s.manaCost)} • Recarga: ${num(s.cooldown??s.recharge)} turnos</div><div class="evo-fields"><label>Potência por nível<input data-field="power" type="number" step="any" value="${num(v.power)}"></label><label>Alteração de Mana por nível<input data-field="cost" type="number" step="any" value="${num(v.cost)}"></label><label>Alteração de recarga por nível<input data-field="cooldown" type="number" step="any" value="${num(v.cooldown)}"></label></div><button type="button" class="small-btn evo-save-skill" style="margin-top:9px">Salvar esta habilidade</button></div>`;}).join('');
+  $('evoSkillsList').querySelectorAll('.evo-save-skill').forEach(btn=>btn.addEventListener('click',()=>{const card=btn.closest('[data-evo-skill]'),key=card.dataset.evoSkill;const v={};card.querySelectorAll('[data-field]').forEach(inp=>v[inp.dataset.field]=num(inp.value));charCfg(c).skills[key]=v;persistOnly(c);btn.textContent='Salvo ✓';setTimeout(()=>btn.textContent='Salvar esta habilidade',1300);}));
+ }
+ function modGroups(c){
+  const im=typeof normalizeIdentityMods==='function'?normalizeIdentityMods(c.identityMods||{}):(c.identityMods||{});
+  return [['race','Raça',c.race],['subRace','Sub-raça',c.subRace],['class','Classe',c.className],['subClass','Subclasse',c.subClass]].filter(([k,label,name])=>name&&Array.isArray(im[k])&&im[k].length).map(([k,label,name])=>({key:k,label,name,mods:im[k]}));
+ }
+ function renderMods(c){
+  const groups=modGroups(c);if(!groups.length){$('evoModifiersList').innerHTML='<div class="evo-empty">Este personagem não possui modificadores de identidade configurados.</div>';return;}
+  const pc=charCfg(c);
+  $('evoModifiersList').innerHTML=groups.map(g=>`<div class="evo-card"><div class="evo-card-head"><b>${esc(g.label)} — ${esc(g.name)}</b><span class="evo-tag">${g.mods.length} modificador(es)</span></div>${g.mods.map((m,i)=>{const key=g.key+'|'+i,v=pc.mods[key]||{value:0};return `<div class="evo-card" data-evo-mod="${esc(key)}"><div class="evo-card-head"><b>${esc(({str:'Força',magic:'Magia',def:'Defesa',intelligence:'Inteligência',hp:'HP',mana:'Mana'}[m.stat]||m.stat||'Atributo'))}</b><span class="evo-tag">${esc(m.op||'add')} ${esc(m.value??0)}</span></div><div class="evo-fields"><label>Alteração do modificador por nível<input data-field="value" type="number" step="any" value="${num(v.value)}"></label></div><button type="button" class="small-btn evo-save-mod" style="margin-top:8px">Salvar modificador</button></div>`;}).join('')}</div>`).join('');
+  $('evoModifiersList').querySelectorAll('.evo-save-mod').forEach(btn=>btn.addEventListener('click',()=>{const card=btn.closest('[data-evo-mod]'),key=card.dataset.evoMod;charCfg(c).mods[key]={value:num(card.querySelector('[data-field=value]').value)};persistOnly(c);btn.textContent='Salvo ✓';setTimeout(()=>btn.textContent='Salvar modificador',1300);}));
+ }
+ function persistOnly(c){syncCharacter(c);}
+ function render(){
+  const L=lib().filter(c=>c&&c.kind!=='Monstro'),previous=$('evoCharacter').value;
+  $('evoCharacter').innerHTML=L.map(c=>`<option value="${esc(c.id)}">${esc(c.name||'Sem nome')} — Nv. ${integer(c.level)||1}</option>`).join('')||'<option value="">Nenhum personagem</option>';
+  if(L.some(c=>String(c.id)===previous))$('evoCharacter').value=previous;
+  $('evoMode').value=cfg.mode==='custom'?'custom':'automatic';$('evoAutoSettings').style.display='block';$('evoClass').innerHTML=[...new Set(L.map(c=>c.className||'Sem classe'))].map(x=>`<option>${esc(x)}</option>`).join('');
+  loadAuto();renderOverview();
+ }
+ function loadAuto(){const p=profile($('evoClass').value);['str','magic','def','power','cost','cooldown'].forEach(k=>$('evoAuto'+({str:'Str',magic:'Magic',def:'Def',power:'Power',cost:'Cost',cooldown:'Cd'}[k])).value=num(p[k]));}
+ function open(){render();$('evolutionOverlay').classList.add('open');}function close(){$('evolutionOverlay').classList.remove('open');}
+ $('openEvolutionBtn').addEventListener('click',open);$('evolutionClose').addEventListener('click',close);$('evolutionOverlay').addEventListener('click',e=>{if(e.target===$('evolutionOverlay'))close();});
+ $('evoCharacter').addEventListener('change',renderOverview);$('evoSettingsBtn').addEventListener('click',()=>{$('evoSettings').style.display=$('evoSettings').style.display==='none'?'block':'none';});
+ $('evoMode').addEventListener('change',()=>{cfg.mode=$('evoMode').value;saveCfg();});$('evoClass').addEventListener('change',loadAuto);
+ $('evoSaveAuto').addEventListener('click',()=>{const cls=$('evoClass').value;if(!cls)return;cfg.classes[cls]={str:num($('evoAutoStr').value),magic:num($('evoAutoMagic').value),def:num($('evoAutoDef').value),power:num($('evoAutoPower').value),cost:num($('evoAutoCost').value),cooldown:num($('evoAutoCd').value)};saveCfg();alert('Configuração antiga da classe salva.');});
+ function applyField(obj,keys,delta,min=0){for(const k of keys){if(obj[k]!==undefined){obj[k]=Math.max(min,num(obj[k])+delta);return;}}}
+ function evolve(){
+  const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);
+  const level=integer(c.level)||1,need=Math.max(1,integer(c.xpNext)||100),xp=Math.max(0,integer(c.xp));if(xp<need){alert('XP insuficiente para evoluir.');return;}
+  const pc=charCfg(c),nextNeed=need+100,skillChanges=[],modChanges=[];
+  (c.skills||[]).forEach((s,i)=>{const v=pc.skills[skillKey(s,i)]||{},power=num(s.power??s.damage),cost=num(s.cost??s.manaCost),cd=num(s.cooldown??s.recharge);const np=Math.max(0,power+num(v.power)),nc=Math.max(0,cost+num(v.cost)),nd=Math.max(0,cd+num(v.cooldown));if(np!==power||nc!==cost||nd!==cd)skillChanges.push(`${s.name||'Habilidade '+(i+1)}: potência ${power}→${np}, Mana ${cost}→${nc}, recarga ${cd}→${nd}`);});
+  const im=typeof normalizeIdentityMods==='function'?normalizeIdentityMods(c.identityMods||{}):(c.identityMods||{});
+  ['race','subRace','class','subClass'].forEach(group=>(im[group]||[]).forEach((m,i)=>{const v=pc.mods[group+'|'+i];if(v&&num(v.value)!==0)modChanges.push(`${group} — ${m.stat}: ${num(m.value)}→${num(m.value)+num(v.value)}`);}));
+  const preview=[`Nível: ${level} → ${level+1}`,`XP: ${xp} → ${xp-need} (consumidos ${need})`,`Próximo requisito: ${nextNeed}`,`HP máximo: ${num(c.maxHp)} → ${num(c.maxHp)+10}`,`Mana máxima: ${num(c.maxMana)} → ${num(c.maxMana)+10}`,'Pontos recebidos: +4',...(skillChanges.length?['','HABILIDADES',...skillChanges]:[]),...(modChanges.length?['','MODIFICADORES',...modChanges]:[])].join('\n');
+  if(!confirm('Confirmar evolução?\n\n'+preview))return;
+  c.level=level+1;c.xp=xp-need;c.xpNext=nextNeed;c.maxHp=num(c.maxHp)+10;c.maxMana=num(c.maxMana)+10;c.evoPoints=integer(c.evoPoints)+4;c.hp=Math.min(num(c.hp),c.maxHp);c.mana=Math.min(num(c.mana),c.maxMana);
+  const cls=profile(c.className||'Sem classe');
+  // Mantém a configuração automática antiga de classe, mas evita duplicar o mesmo bônus quando o usuário usa o modo personalizado.
+  if(cfg.mode==='automatic'){c.str=num(c.str)+num(cls.str);c.magic=num(c.magic)+num(cls.magic);c.def=num(c.def)+num(cls.def);c.baseStats=c.baseStats||{};c.baseStats.str=num(c.baseStats.str)+num(cls.str);c.baseStats.magic=num(c.baseStats.magic)+num(cls.magic);c.baseStats.def=num(c.baseStats.def)+num(cls.def);}
+  (c.skills||[]).forEach((s,i)=>{const v=pc.skills[skillKey(s,i)]||{};let powerDelta=num(v.power),costDelta=num(v.cost),cdDelta=num(v.cooldown);if(cfg.mode==='automatic'){powerDelta+=num(cls.power);costDelta-=num(cls.cost);cdDelta-=num(cls.cooldown);}applyField(s,['power','damage'],powerDelta);applyField(s,['cost','manaCost'],costDelta);applyField(s,['cooldown','recharge'],cdDelta);});
+  ['race','subRace','class','subClass'].forEach(group=>(im[group]||[]).forEach((m,i)=>{const v=pc.mods[group+'|'+i];if(v&&num(v.value)!==0)m.value=num(m.value)+num(v.value);}));
+  c.identityMods=im;c.baseStats=c.baseStats||{};c.baseStats.maxHp=num(c.baseStats.maxHp|| (c.maxHp-10))+10;c.baseStats.maxMana=num(c.baseStats.maxMana|| (c.maxMana-10))+10;
+  syncCharacter(c);render();alert('Personagem evoluiu com sucesso!');
+ }
  $('evoLevelBtn').addEventListener('click',evolve);
- $('evoSpendBtn').addEventListener('click',()=>{const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);const a=num($('evoSpendStr').value),b=num($('evoSpendMagic').value),d=num($('evoSpendDef').value),total=a+b+d;if(total<1){alert('Informe pelo menos 1 ponto para distribuir.');return;}if(total>num(c.evoPoints)){alert('Você não possui pontos suficientes.');return;}c.str=num(c.str)+a;c.magic=num(c.magic)+b;c.def=num(c.def)+d;c.evoPoints=num(c.evoPoints)-total;c.baseStats=c.baseStats||{};c.baseStats.str=num(c.baseStats.str)+a;c.baseStats.magic=num(c.baseStats.magic)+b;c.baseStats.def=num(c.baseStats.def)+d;syncCharacter(c);renderOverview();});
+ $('evoSpendBtn').addEventListener('click',()=>{const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);const a=Math.max(0,integer($('evoSpendStr').value)),b=Math.max(0,integer($('evoSpendMagic').value)),d=Math.max(0,integer($('evoSpendDef').value)),total=a+b+d;if(total<1){alert('Informe pelo menos 1 ponto.');return;}if(total>integer(c.evoPoints)){alert('Você não possui pontos suficientes.');return;}c.str=num(c.str)+a;c.magic=num(c.magic)+b;c.def=num(c.def)+d;c.evoPoints=integer(c.evoPoints)-total;c.baseStats=c.baseStats||{};c.baseStats.str=num(c.baseStats.str)+a;c.baseStats.magic=num(c.baseStats.magic)+b;c.baseStats.def=num(c.baseStats.def)+d;syncCharacter(c);renderOverview();});
 })();
 </script>
 
