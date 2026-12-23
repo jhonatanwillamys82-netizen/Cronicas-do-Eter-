@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v66-battle-jrpg';
+const CACHE = 'cronicas-eter-v67-actions-fx';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',

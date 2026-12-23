@@ -2627,6 +2627,96 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   }
 }
 
+
+/* ===== Atualização 67 — Ações unificadas + FX + fundo ===== */
+.ce-action-cats67 {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+}
+.ce-action-cats67 button {
+  flex: 1 1 140px; min-height: 48px; font-weight: 700;
+}
+.ce-attack-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 320px; overflow: auto;
+}
+.ce-attack-item {
+  display: grid; gap: 4px;
+  text-align: left; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel2); cursor: pointer;
+  transition: border-color .15s, transform .12s;
+}
+.ce-attack-item:hover, .ce-attack-item:focus {
+  border-color: var(--gold);
+}
+.ce-attack-item:active { transform: scale(.98); }
+.ce-attack-item.disabled {
+  opacity: .45; cursor: not-allowed; filter: grayscale(.3);
+}
+.ce-attack-item .title { font-weight: 700; }
+.ce-attack-item .meta { font-size: .78rem; color: var(--muted); }
+.ce-attack-item .desc { font-size: .8rem; color: var(--text); opacity: .9; }
+.ce-stage-bars-top, .ce-stage-bars-bottom {
+  position: absolute; left: 8px; right: 8px; z-index: 3;
+  display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none;
+}
+.ce-stage-bars-top { top: 6px; justify-content: flex-end; }
+.ce-stage-bars-bottom { bottom: 6px; justify-content: flex-start; }
+.ce-stage-hp {
+  min-width: 72px; max-width: 110px;
+  padding: 3px 6px; border-radius: 8px;
+  background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.15);
+  pointer-events: none;
+}
+.ce-stage-hp .nm { font-size: .65rem; color: #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ce-stage-hp .bar { height: 6px !important; margin: 2px 0 0 !important; }
+.ce-bg-picker {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  margin: 8px 0;
+}
+.ce-bg-swatch {
+  width: 28px; height: 28px; border-radius: 8px;
+  border: 2px solid var(--line); cursor: pointer; padding: 0;
+}
+.ce-bg-swatch.sel { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 40%, transparent); }
+.ce-fx-layer67 {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden;
+}
+.ce-fx-bolt {
+  position: absolute; width: 14px; height: 14px; border-radius: 50%;
+  box-shadow: 0 0 12px currentColor; transform: translate(-50%,-50%);
+  animation: ceBoltFly .45s linear forwards;
+}
+.ce-fx-bolt.phys {
+  background: #fbbf24; color: #f59e0b;
+  border-radius: 3px; width: 18px; height: 6px;
+}
+.ce-fx-bolt.magic {
+  background: #a78bfa; color: #8b5cf6;
+}
+.ce-fx-bolt.hybrid {
+  background: linear-gradient(90deg,#fbbf24,#a78bfa); color: #e879f9;
+}
+.ce-fx-impact {
+  position: absolute; width: 28px; height: 28px; border-radius: 50%;
+  transform: translate(-50%,-50%);
+  border: 2px solid #fff;
+  animation: ceImpact .4s ease-out forwards;
+}
+.ce-fx-impact.phys { border-color: #fbbf24; box-shadow: 0 0 16px #f59e0b; }
+.ce-fx-impact.magic { border-color: #c4b5fd; box-shadow: 0 0 16px #8b5cf6; }
+@keyframes ceBoltFly {
+  from { opacity: 1; }
+  to { opacity: .85; }
+}
+@keyframes ceImpact {
+  0% { opacity: 1; transform: translate(-50%,-50%) scale(.4); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ce-fx-bolt, .ce-fx-impact { animation: none !important; opacity: 0; }
+}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -2958,8 +3048,11 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
 
     <div id="ceTurnOrder66" class="ce-turn-order" aria-label="Ordem de turnos"><span class="tiny">Ordem:</span></div>
     <div class="ce-battle-stage" id="ceBattleStage66" aria-label="Campo de batalha">
+      <div class="ce-stage-bars-top" id="ceStageBarsTop67"></div>
       <div class="ce-stage-side allies" id="ceStageAllies66"></div>
       <div class="ce-stage-side enemies" id="ceStageEnemies66"></div>
+      <div class="ce-stage-bars-bottom" id="ceStageBarsBottom67"></div>
+      <div class="ce-fx-layer67" id="ceFxLayer67"></div>
     </div>
     <div id="cePartyHud66" class="ce-party-hud" aria-label="Painel dos personagens"></div>
     <div class="battle-lanes">
@@ -2979,27 +3072,37 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   <section class="panel">
     <h2>Ações do turno</h2>
     <div class="notice">Role os dados fisicamente fora do site. Depois, selecione o resultado obtido. O simulador não rola dados.</div>
+    <div class="ce-bg-picker" id="ceBgPicker67" aria-label="Cor do fundo da batalha">
+      <span class="tiny">Fundo da arena:</span>
+      <button type="button" class="ce-bg-swatch" data-bg="#1a1530" style="background:#1a1530" title="Roxo escuro"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#0f1f17" style="background:#0f1f17" title="Verde floresta"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#1a0f0a" style="background:#1a0f0a" title="Marrom"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#0a1520" style="background:#0a1520" title="Azul noturno"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#1a1018" style="background:#1a1018" title="Vinho"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#101018" style="background:#101018" title="Cinza"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#14221a" style="background:#14221a" title="Esmeralda"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#201208" style="background:#201208" title="Âmbar"></button>
+    </div>
     <div class="ce-action-menu">
-      <div class="ce-action-cats" id="ceActionCats66">
-        <button type="button" class="sel" data-cat="attack">⚔ Atacar</button>
-        <button type="button" class="secondary" data-cat="special">✦ Especial</button>
-        <button type="button" class="secondary" data-cat="magic">✧ Mágica</button>
-        <button type="button" class="secondary" data-cat="defend">🛡 Defender</button>
-        <button type="button" class="secondary" data-cat="items">🎒 Itens</button>
-        <button type="button" class="secondary" data-cat="more">··· Mais</button>
+      <div class="ce-action-cats67" id="ceActionCats67">
+        <button type="button" class="sel" id="ceBtnAttack67" data-cat="attack">⚔ Atacar</button>
+        <button type="button" class="secondary" id="ceBtnItems67" data-cat="items">🎒 Itens / Inventário</button>
       </div>
-      <div class="ce-action-panel" id="ceActionPanel66">
-        <div class="actions battle-actions-64" id="ceActionButtons66">
-          <button id="basicBtn">⚔ Ataque básico</button>
-          <button class="secondary" id="skillBtn">✦ Habilidade</button>
-          <button class="secondary" id="healBtn">❤ Recuperar HP</button>
-          <button class="secondary" id="manaBtn">💧 Recuperar Mana</button>
-          <button class="secondary" id="effectBtn">✧ Efeitos</button>
-          <button class="secondary" id="passiveBtn">◎ Habilidades ativas</button>
-          <button class="secondary" id="battleInventoryBtn">🎒 Inventário / Item</button>
-          <button class="secondary" id="editBtn">✎ Editar</button>
+      <div class="ce-action-panel" id="ceActionPanel67">
+        <div id="ceAttackList67" class="ce-attack-list" aria-label="Lista de ataques"></div>
+        <div id="ceItemsHint67" class="notice" style="display:none">Abra o inventário do participante ativo para usar poções e consumíveis. O turno não avança automaticamente.</div>
+        <!-- botões legados ocultos: mantêm handlers e IDs -->
+        <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+          <button id="basicBtn">Ataque básico</button>
+          <button id="skillBtn">Habilidade</button>
+          <button id="healBtn">Recuperar HP</button>
+          <button id="manaBtn">Recuperar Mana</button>
+          <button id="effectBtn">Efeitos</button>
+          <button id="passiveBtn">Habilidades ativas</button>
+          <button id="battleInventoryBtn">Inventário</button>
+          <button id="editBtn">Editar</button>
         </div>
-        <p class="small muted" id="actionHint">Escolha o participante ativo e uma ação.</p>
+        <p class="small muted" id="actionHint">Escolha Atacar ou Itens / Inventário.</p>
       </div>
     </div>
   </section>
@@ -13234,6 +13337,267 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   setTimeout(() => { try { updateStageAndHud(); } catch (e) {} }, 100);
 
   console.info('[Crônicas do Éter] Atualização 66 carregada');
+})();
+
+
+// ========== ATUALIZAÇÃO 67 ==========
+(function initUpdate67() {
+  const BG_KEY = 'ce_battle_bg_v67';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function applyBattleBg(color) {
+    const stage = document.getElementById('ceBattleStage66');
+    if (!stage || !color) return;
+    stage.style.background =
+      'radial-gradient(ellipse at 50% 120%, rgba(255,255,255,.06), transparent 55%), linear-gradient(180deg, ' +
+      color + ' 0%, ' + color + 'cc 55%, ' + color + ' 100%)';
+    try { localStorage.setItem(BG_KEY, color); } catch (e) {}
+    document.querySelectorAll('.ce-bg-swatch').forEach(s => {
+      s.classList.toggle('sel', s.dataset.bg === color);
+    });
+  }
+  try {
+    const saved = localStorage.getItem(BG_KEY);
+    if (saved) applyBattleBg(saved);
+  } catch (e) {}
+  document.getElementById('ceBgPicker67')?.addEventListener('click', e => {
+    const sw = e.target.closest('.ce-bg-swatch');
+    if (!sw) return;
+    applyBattleBg(sw.dataset.bg);
+    try { playSfx('ui'); } catch (err) {}
+  });
+
+  function skillAttr(s) {
+    if (!s) return { useStr: true, useMagic: false };
+    const hasHybrid = typeof s.useStr === 'boolean' || typeof s.useMagic === 'boolean';
+    const useStr = hasHybrid ? !!s.useStr : (s.bonus !== false && s.type !== 'magic');
+    const useMagic = hasHybrid ? !!s.useMagic : (s.bonus !== false && s.type === 'magic');
+    return { useStr, useMagic };
+  }
+
+  function renderAttackList() {
+    const list = document.getElementById('ceAttackList67');
+    const hint = document.getElementById('ceItemsHint67');
+    if (!list) return;
+    if (hint) hint.style.display = 'none';
+    list.style.display = '';
+    const a = (typeof active === 'function') ? active() : (state && state.units && state.units[state.active]);
+    if (!a) {
+      list.innerHTML = '<div class="notice">Selecione um participante para ver os ataques.</div>';
+      return;
+    }
+    const items = [];
+    // Basic
+    const ba = a.basicAttack || { name: 'Ataque básico', power: 5, useStr: true, useMagic: false };
+    const baAttr = skillAttr(ba);
+    items.push({
+      kind: 'basic',
+      name: ba.name || 'Ataque básico',
+      desc: 'Ataque básico do personagem.',
+      power: ba.power,
+      mana: 0,
+      cd: 0,
+      useStr: baAttr.useStr,
+      useMagic: baAttr.useMagic,
+      disabled: !!(a.defeated || (Number(a.hp)||0) <= 0)
+    });
+    (a.skills || []).forEach((s, si) => {
+      const at = skillAttr(s);
+      const cost = Math.max(0, Number(s.manaCost != null ? s.manaCost : s.cost) || 0);
+      const cd = Math.max(0, Number(s.cooldownLeft) || 0);
+      const noMana = cost > 0 && (Number(a.mana)||0) < cost;
+      const dead = !!(a.defeated || (Number(a.hp)||0) <= 0);
+      items.push({
+        kind: 'skill',
+        skillIndex: si,
+        name: s.name || ('Habilidade ' + (si+1)),
+        desc: s.desc || s.description || '',
+        power: s.power,
+        mana: cost,
+        cd,
+        useStr: at.useStr,
+        useMagic: at.useMagic,
+        type: s.type || '',
+        disabled: dead || noMana || cd > 0
+      });
+    });
+    list.innerHTML = items.map((it, idx) => {
+      const attrLabel = it.useStr && it.useMagic ? 'Força + Magia' : (it.useMagic ? 'Magia' : 'Força');
+      const meta = [
+        attrLabel,
+        it.power != null ? ('Potência ' + it.power) : null,
+        it.mana ? ('Mana ' + it.mana) : null,
+        it.cd ? ('Recarga ' + it.cd) : null,
+        it.type ? ('Tipo: ' + it.type) : null
+      ].filter(Boolean).join(' · ');
+      return '<button type="button" class="ce-attack-item' + (it.disabled ? ' disabled' : '') +
+        '" data-atk="' + idx + '"' + (it.disabled ? ' disabled' : '') + '>' +
+        '<div class="title">' + (it.name || '') + '</div>' +
+        (it.desc ? '<div class="desc">' + it.desc + '</div>' : '') +
+        '<div class="meta">' + meta + '</div></button>';
+    }).join('') || '<div class="notice">Nenhum ataque disponível.</div>';
+
+    list.querySelectorAll('[data-atk]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled || btn.classList.contains('disabled')) return;
+        const it = items[Number(btn.dataset.atk)];
+        if (!it) return;
+        try {
+          if (it.kind === 'basic') {
+            playAttackFx67(a, it, 'phys');
+            if (typeof startAttack === 'function') startAttack(false);
+            else document.getElementById('basicBtn')?.click();
+          } else {
+            const style = it.useStr && it.useMagic ? 'hybrid' : (it.useMagic ? 'magic' : 'phys');
+            playAttackFx67(a, it, style);
+            // Prefer existing skill flow
+            if (typeof startAttack === 'function') startAttack(true);
+            else document.getElementById('skillBtn')?.click();
+          }
+        } catch (e) { console.warn(e); }
+      });
+    });
+  }
+
+  function showItemsPanel() {
+    const list = document.getElementById('ceAttackList67');
+    const hint = document.getElementById('ceItemsHint67');
+    if (list) list.style.display = 'none';
+    if (hint) hint.style.display = '';
+    try {
+      if (typeof active === 'function' && active()) openInventory(state.active);
+      else if (state && state.units && state.units[state.active]) openInventory(state.active);
+      else alert('Selecione um participante primeiro.');
+    } catch (e) {
+      document.getElementById('battleInventoryBtn')?.click();
+    }
+  }
+
+  document.getElementById('ceBtnAttack67')?.addEventListener('click', () => {
+    document.getElementById('ceBtnAttack67')?.classList.add('sel');
+    document.getElementById('ceBtnAttack67')?.classList.remove('secondary');
+    document.getElementById('ceBtnItems67')?.classList.add('secondary');
+    document.getElementById('ceBtnItems67')?.classList.remove('sel');
+    renderAttackList();
+    try { playSfx('ui'); } catch (e) {}
+  });
+  document.getElementById('ceBtnItems67')?.addEventListener('click', () => {
+    document.getElementById('ceBtnItems67')?.classList.add('sel');
+    document.getElementById('ceBtnItems67')?.classList.remove('secondary');
+    document.getElementById('ceBtnAttack67')?.classList.add('secondary');
+    document.getElementById('ceBtnAttack67')?.classList.remove('sel');
+    showItemsPanel();
+    try { playSfx('ui'); } catch (e) {}
+  });
+
+  function playAttackFx67(attacker, skillInfo, style) {
+    if (reduced) return;
+    const stage = document.getElementById('ceBattleStage66');
+    const layer = document.getElementById('ceFxLayer67');
+    if (!stage || !layer) return;
+    const sprites = stage.querySelectorAll('.ce-stage-sprite');
+    let fromEl = null, toEl = null;
+    sprites.forEach(sp => {
+      const i = Number(sp.dataset.unitIndex);
+      const u = state.units[i];
+      if (!u) return;
+      if (u === attacker || (attacker && u.name === attacker.name && i === state.active)) fromEl = sp;
+    });
+    // target: prefer first opposing living unit
+    const isEnemyAtk = attacker && (attacker.kind === 'Monstro' || attacker.kind === 'Inimigo');
+    sprites.forEach(sp => {
+      const i = Number(sp.dataset.unitIndex);
+      const u = state.units[i];
+      if (!u || u === attacker) return;
+      const isEn = u.kind === 'Monstro' || u.kind === 'Inimigo';
+      if (isEnemyAtk ? !isEn : isEn) {
+        if (!toEl && !(u.defeated || (Number(u.hp)||0) <= 0)) toEl = sp;
+      }
+    });
+    if (!fromEl) fromEl = sprites[0];
+    if (!toEl) toEl = sprites[sprites.length - 1] || fromEl;
+    if (!fromEl || !toEl) return;
+    const sr = stage.getBoundingClientRect();
+    const fr = fromEl.getBoundingClientRect();
+    const tr = toEl.getBoundingClientRect();
+    const x0 = fr.left + fr.width/2 - sr.left;
+    const y0 = fr.top + fr.height/2 - sr.top;
+    const x1 = tr.left + tr.width/2 - sr.left;
+    const y1 = tr.top + tr.height/2 - sr.top;
+    const bolt = document.createElement('div');
+    bolt.className = 'ce-fx-bolt ' + (style || 'phys');
+    bolt.style.left = x0 + 'px';
+    bolt.style.top = y0 + 'px';
+    layer.appendChild(bolt);
+    const start = performance.now();
+    const dur = 420;
+    function step(t) {
+      const p = Math.min(1, (t - start) / dur);
+      const x = x0 + (x1 - x0) * p;
+      const y = y0 + (y1 - y0) * p;
+      bolt.style.left = x + 'px';
+      bolt.style.top = y + 'px';
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        bolt.remove();
+        const hit = document.createElement('div');
+        hit.className = 'ce-fx-impact ' + (style === 'magic' ? 'magic' : 'phys');
+        hit.style.left = x1 + 'px';
+        hit.style.top = y1 + 'px';
+        layer.appendChild(hit);
+        toEl.classList.add('hit');
+        setTimeout(() => { hit.remove(); toEl.classList.remove('hit'); }, 420);
+        try {
+          playSfx(style === 'magic' ? 'skill_magic' : (style === 'phys' ? 'skill_physical' : 'skill'));
+        } catch (e) {}
+      }
+    }
+    requestAnimationFrame(step);
+  }
+  window.playAttackFx67 = playAttackFx67;
+
+  function updateStageHpBars() {
+    const top = document.getElementById('ceStageBarsTop67');
+    const bot = document.getElementById('ceStageBarsBottom67');
+    if (!top || !bot || !state || !state.units) return;
+    top.innerHTML = '';
+    bot.innerHTML = '';
+    state.units.forEach(u => {
+      const isEnemy = u.kind === 'Monstro' || u.kind === 'Inimigo';
+      const pct = u.maxHp ? Math.max(0, Math.min(100, (Number(u.hp)||0) / u.maxHp * 100)) : 0;
+      const el = document.createElement('div');
+      el.className = 'ce-stage-hp';
+      el.innerHTML = '<div class="nm">' + (u.name || '?') + ' ' + (Number(u.hp)||0) + '/' + (Number(u.maxHp)||0) +
+        '</div><div class="bar"><i style="width:' + pct + '%"></i></div>';
+      (isEnemy ? top : bot).appendChild(el);
+    });
+  }
+
+  // Hook render to refresh attack list + HP bars
+  if (typeof render === 'function') {
+    const prev = render;
+    window.render = render = function() {
+      const out = prev.apply(this, arguments);
+      try {
+        updateStageHpBars();
+        const attackSel = document.getElementById('ceBtnAttack67')?.classList.contains('sel');
+        if (attackSel !== false) renderAttackList();
+      } catch (e) {}
+      return out;
+    };
+  }
+
+  // Initial
+  setTimeout(() => {
+    try {
+      renderAttackList();
+      updateStageHpBars();
+      const saved = localStorage.getItem(BG_KEY);
+      if (saved) applyBattleBg(saved);
+    } catch (e) {}
+  }, 150);
+
+  console.info('[Crônicas do Éter] Atualização 67 carregada');
 })();
 
 </script>
