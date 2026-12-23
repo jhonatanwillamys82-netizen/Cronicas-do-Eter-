@@ -2266,7 +2266,7 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   filter: grayscale(.35);
 }
 .unit-avatar {
-  width: 42px; height: 42px; border-radius: 10px;
+  width: 42px; height: 42px; border-radius: 50%;
   object-fit: cover; border: 1px solid var(--line);
   box-shadow: 0 0 10px rgba(0,0,0,.25);
 }
@@ -2717,6 +2717,79 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   .ce-fx-bolt, .ce-fx-impact { animation: none !important; opacity: 0; }
 }
 
+
+/* ===== Atualização 68 ===== */
+#ceStageBarsTop67, #ceStageBarsBottom67, #cePartyHud66 {
+  display: none !important;
+}
+.ce-turn-order-wrap68 {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 8px;
+}
+.ce-turn-order-wrap68 .ce-turn-order { flex: 1 1 200px; margin-bottom: 0; }
+.ce-turn-order-wrap68 .ce-bg-picker {
+  margin: 0; flex: 0 0 auto;
+}
+.ce-combat-sub67 {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+}
+.ce-combat-sub67 button { flex: 1 1 120px; min-height: 40px; }
+/* Retratos circulares nas fichas */
+.char-img, .char-img img,
+.ficha-avatar, .ficha-avatar img,
+.sheet-portrait, .sheet-portrait img,
+.creature-img.portrait-round,
+img.char-portrait,
+.library-card img.avatar,
+.evo-hero img,
+#evoOverview img {
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  aspect-ratio: 1 / 1;
+}
+.char-img {
+  width: 90px !important;
+  height: 90px !important;
+  margin: 0 auto 8px;
+  overflow: hidden;
+}
+/* Legibilidade modo MENOR */
+html[data-text-size="menor"] {
+  font-size: 13.5px !important; /* era 12px */
+}
+html[data-text-size="menor"] .tiny {
+  font-size: 0.8rem !important;
+  line-height: 1.35 !important;
+}
+html[data-text-size="menor"] .small,
+html[data-text-size="menor"] .muted {
+  font-size: 0.85rem !important;
+  line-height: 1.4 !important;
+}
+html[data-text-size="menor"] h2 { font-size: 1.15rem !important; }
+html[data-text-size="menor"] h3 { font-size: 1.05rem !important; }
+html[data-text-size="menor"] button,
+html[data-text-size="menor"] .small-btn {
+  font-size: 0.9rem !important;
+  min-height: 40px;
+}
+html[data-text-size="menor"] .stat,
+html[data-text-size="menor"] .tag:not([style*="display: none"]) {
+  font-size: 0.82rem !important;
+}
+html[data-text-size="menor"] .unit h3,
+html[data-text-size="menor"] #turnName {
+  font-size: 1.05rem !important;
+}
+html[data-text-size="menor"] input,
+html[data-text-size="menor"] select,
+html[data-text-size="menor"] textarea {
+  font-size: 0.95rem !important;
+}
+html[data-text-size="menor"] .ce-attack-item .title { font-size: 0.95rem !important; }
+html[data-text-size="menor"] .ce-attack-item .meta,
+html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !important; }
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -3046,7 +3119,18 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
       </div>
     </div>
 
-    <div id="ceTurnOrder66" class="ce-turn-order" aria-label="Ordem de turnos"><span class="tiny">Ordem:</span></div>
+    <div class="ce-turn-order-wrap68"><div id="ceTurnOrder66" class="ce-turn-order" aria-label="Ordem de turnos"><span class="tiny">Ordem:</span></div>
+    <div class="ce-bg-picker" id="ceBgPicker67" aria-label="Cor do fundo da batalha">
+      <span class="tiny">Fundo:</span>
+      <button type="button" class="ce-bg-swatch" data-bg="#1a1530" style="background:#1a1530" title="Roxo escuro"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#0f1f17" style="background:#0f1f17" title="Verde floresta"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#1a0f0a" style="background:#1a0f0a" title="Marrom"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#0a1520" style="background:#0a1520" title="Azul noturno"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#1a1018" style="background:#1a1018" title="Vinho"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#101018" style="background:#101018" title="Cinza"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#14221a" style="background:#14221a" title="Esmeralda"></button>
+      <button type="button" class="ce-bg-swatch" data-bg="#201208" style="background:#201208" title="Âmbar"></button>
+    </div></div>
     <div class="ce-battle-stage" id="ceBattleStage66" aria-label="Campo de batalha">
       <div class="ce-stage-bars-top" id="ceStageBarsTop67"></div>
       <div class="ce-stage-side allies" id="ceStageAllies66"></div>
@@ -3072,24 +3156,18 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   <section class="panel">
     <h2>Ações do turno</h2>
     <div class="notice">Role os dados fisicamente fora do site. Depois, selecione o resultado obtido. O simulador não rola dados.</div>
-    <div class="ce-bg-picker" id="ceBgPicker67" aria-label="Cor do fundo da batalha">
-      <span class="tiny">Fundo da arena:</span>
-      <button type="button" class="ce-bg-swatch" data-bg="#1a1530" style="background:#1a1530" title="Roxo escuro"></button>
-      <button type="button" class="ce-bg-swatch" data-bg="#0f1f17" style="background:#0f1f17" title="Verde floresta"></button>
-      <button type="button" class="ce-bg-swatch" data-bg="#1a0f0a" style="background:#1a0f0a" title="Marrom"></button>
-      <button type="button" class="ce-bg-swatch" data-bg="#0a1520" style="background:#0a1520" title="Azul noturno"></button>
-      <button type="button" class="ce-bg-swatch" data-bg="#1a1018" style="background:#1a1018" title="Vinho"></button>
-      <button type="button" class="ce-bg-swatch" data-bg="#101018" style="background:#101018" title="Cinza"></button>
-      <button type="button" class="ce-bg-swatch" data-bg="#14221a" style="background:#14221a" title="Esmeralda"></button>
-      <button type="button" class="ce-bg-swatch" data-bg="#201208" style="background:#201208" title="Âmbar"></button>
-    </div>
     <div class="ce-action-menu">
       <div class="ce-action-cats67" id="ceActionCats67">
-        <button type="button" class="sel" id="ceBtnAttack67" data-cat="attack">⚔ Atacar</button>
+        <button type="button" class="sel" id="ceBtnCombat68" data-cat="combat">⚔ Combate</button>
         <button type="button" class="secondary" id="ceBtnItems67" data-cat="items">🎒 Itens / Inventário</button>
       </div>
       <div class="ce-action-panel" id="ceActionPanel67">
+        <div class="ce-combat-sub67" id="ceCombatSub68" style="display:none">
+          <button type="button" class="sel" id="ceBtnAtaques68">Ataques</button>
+          <button type="button" class="secondary" id="ceBtnAtivas68">Habilidades ativas</button>
+        </div>
         <div id="ceAttackList67" class="ce-attack-list" aria-label="Lista de ataques"></div>
+        <div id="ceActivesList68" class="ce-attack-list" style="display:none" aria-label="Habilidades ativas"></div>
         <div id="ceItemsHint67" class="notice" style="display:none">Abra o inventário do participante ativo para usar poções e consumíveis. O turno não avança automaticamente.</div>
         <!-- botões legados ocultos: mantêm handlers e IDs -->
         <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
@@ -3102,7 +3180,7 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
           <button id="battleInventoryBtn">Inventário</button>
           <button id="editBtn">Editar</button>
         </div>
-        <p class="small muted" id="actionHint">Escolha Atacar ou Itens / Inventário.</p>
+        <p class="small muted" id="actionHint">Escolha Combate ou Itens / Inventário.</p>
       </div>
     </div>
   </section>
@@ -13080,7 +13158,19 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  const num=v=>Number.isFinite(Number(v))?Number(v):0, integer=v=>Math.trunc(num(v));
  const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const lib=()=>Array.isArray(window.charLib)?window.charLib:charLib;
- const selected=()=>lib().find(c=>String(c.id)===$('evoCharacter').value);
+ const selected=()=>{
+  const id=$('evoCharacter').value;
+  let c=lib().find(x=>String(x.id)===String(id));
+  if(c) return c;
+  // personagem só na batalha
+  const findIn=(arr)=> (arr||[]).find(x=>x&&String(x.id)===String(id)&&x.kind!=='Monstro'&&x.kind!=='Inimigo');
+  c=findIn(state&&state.units);
+  if(c) return c;
+  if(state&&Array.isArray(state.battles)){
+    for(const b of state.battles){ c=findIn(b.units); if(c) return c; }
+  }
+  return null;
+};
  const charCfg=c=>{c.evoProgression=c.evoProgression&&typeof c.evoProgression==='object'?c.evoProgression:{skills:{},mods:{}};c.evoProgression.skills=c.evoProgression.skills||{};c.evoProgression.mods=c.evoProgression.mods||{};return c.evoProgression;};
  const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){alert('Não foi possível salvar as configurações.');}};
  const profile=cls=>({...{str:0,magic:0,def:0,power:0,cost:0,cooldown:0},...(cfg.classes[cls||'Sem classe']||{})});
@@ -13122,9 +13212,24 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  }
  function persistOnly(c){syncCharacter(c);}
  function render(){
-  const L=lib().filter(c=>c&&c.kind!=='Monstro'),previous=$('evoCharacter').value;
-  $('evoCharacter').innerHTML=L.map(c=>`<option value="${esc(c.id)}">${esc(c.name||'Sem nome')} — Nv. ${integer(c.level)||1}</option>`).join('')||'<option value="">Nenhum personagem</option>';
-  if(L.some(c=>String(c.id)===previous))$('evoCharacter').value=previous;
+  const L=lib().filter(c=>c&&c.kind!=='Monstro');
+  // v68: incluir personagens em batalha (todas as batalhas simultâneas)
+  const battleChars=[];
+  try {
+    const seen=new Set(L.map(c=>String(c.id)));
+    const addU=(u)=>{
+      if(!u||u.kind==='Monstro'||u.kind==='Inimigo')return;
+      const id=String(u.id||('battle:'+u.name));
+      if(seen.has(id))return; seen.add(id);
+      battleChars.push({...u, id, _fromBattle:true});
+    };
+    if(state&&Array.isArray(state.units)) state.units.forEach(addU);
+    if(state&&Array.isArray(state.battles)) state.battles.forEach(b=> (b.units||[]).forEach(addU));
+  } catch(e){}
+  const all=[...L.map(c=>({...c,_fromBattle:false})), ...battleChars];
+  const previous=$('evoCharacter').value;
+  $('evoCharacter').innerHTML=all.map(c=>`<option value="${esc(c.id)}">${esc(c.name||'Sem nome')} — Nv. ${integer(c.level)||1}${c._fromBattle?' · Em batalha':''}</option>`).join('')||'<option value="">Nenhum personagem</option>';
+  if(all.some(c=>String(c.id)===previous))$('evoCharacter').value=previous;
   $('evoMode').value=cfg.mode==='custom'?'custom':'automatic';$('evoAutoSettings').style.display='block';$('evoClass').innerHTML=[...new Set(L.map(c=>c.className||'Sem classe'))].map(x=>`<option>${esc(x)}</option>`).join('');
   loadAuto();renderOverview();
  }
@@ -13598,6 +13703,205 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }, 150);
 
   console.info('[Crônicas do Éter] Atualização 67 carregada');
+})();
+
+
+// ========== ATUALIZAÇÃO 68 ==========
+(function initUpdate68() {
+  // Hide legacy stage HUD/bars if JS still fills them
+  const hide = () => {
+    ['ceStageBarsTop67','ceStageBarsBottom67','cePartyHud66'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.innerHTML = ''; el.style.display = 'none'; }
+    });
+  };
+  hide();
+
+  let combatMode = 'ataques'; // ataques | ativas
+
+  function skillAttr(s) {
+    if (!s) return { useStr: true, useMagic: false };
+    const hasHybrid = typeof s.useStr === 'boolean' || typeof s.useMagic === 'boolean';
+    return {
+      useStr: hasHybrid ? !!s.useStr : (s.bonus !== false && s.type !== 'magic'),
+      useMagic: hasHybrid ? !!s.useMagic : (s.bonus !== false && s.type === 'magic')
+    };
+  }
+
+  function getActiveUnit() {
+    try {
+      if (typeof active === 'function') return active();
+    } catch (e) {}
+    return state && state.units ? state.units[state.active] : null;
+  }
+
+  function renderAtaquesList() {
+    const list = document.getElementById('ceAttackList67');
+    const actives = document.getElementById('ceActivesList68');
+    const hint = document.getElementById('ceItemsHint67');
+    if (hint) hint.style.display = 'none';
+    if (actives) actives.style.display = 'none';
+    if (!list) return;
+    list.style.display = '';
+    const a = getActiveUnit();
+    if (!a) {
+      list.innerHTML = '<div class="notice">Selecione um participante.</div>';
+      return;
+    }
+    const items = [];
+    const ba = a.basicAttack || { name: 'Ataque básico', power: 5, useStr: true, useMagic: false };
+    const baA = skillAttr(ba);
+    items.push({ kind: 'basic', name: ba.name || 'Ataque básico', desc: 'Ataque básico.', power: ba.power, mana: 0, cd: 0, useStr: baA.useStr, useMagic: baA.useMagic,
+      disabled: !!(a.defeated || (Number(a.hp)||0) <= 0) });
+    (a.skills || []).forEach((s, si) => {
+      const at = skillAttr(s);
+      const cost = Math.max(0, Number(s.manaCost != null ? s.manaCost : s.cost) || 0);
+      const cd = Math.max(0, Number(s.cooldownLeft) || 0);
+      items.push({ kind: 'skill', skillIndex: si, name: s.name || ('Habilidade ' + (si+1)), desc: s.desc || s.description || '',
+        power: s.power, mana: cost, cd, useStr: at.useStr, useMagic: at.useMagic, type: s.type || '',
+        disabled: !!(a.defeated || (Number(a.hp)||0) <= 0) || (cost > 0 && (Number(a.mana)||0) < cost) || cd > 0 });
+    });
+    list.innerHTML = items.map((it, idx) => {
+      const attrLabel = it.useStr && it.useMagic ? 'Força + Magia' : (it.useMagic ? 'Magia' : 'Força');
+      const meta = [attrLabel, it.power != null ? 'Potência ' + it.power : null, it.mana ? 'Mana ' + it.mana : null, it.cd ? 'Recarga ' + it.cd : null].filter(Boolean).join(' · ');
+      return '<button type="button" class="ce-attack-item' + (it.disabled ? ' disabled' : '') + '" data-atk="' + idx + '"' + (it.disabled ? ' disabled' : '') + '><div class="title">' + it.name + '</div>' +
+        (it.desc ? '<div class="desc">' + it.desc + '</div>' : '') + '<div class="meta">' + meta + '</div></button>';
+    }).join('') || '<div class="notice">Nenhum ataque.</div>';
+    list.querySelectorAll('[data-atk]').forEach(btn => {
+      btn.onclick = () => {
+        if (btn.disabled) return;
+        const it = items[Number(btn.dataset.atk)];
+        if (!it) return;
+        try {
+          if (typeof playAttackFx67 === 'function') {
+            const style = it.useStr && it.useMagic ? 'hybrid' : (it.useMagic ? 'magic' : 'phys');
+            playAttackFx67(a, it, style);
+          }
+          if (it.kind === 'basic') {
+            if (typeof startAttack === 'function') startAttack(false);
+            else document.getElementById('basicBtn')?.click();
+          } else {
+            if (typeof startAttack === 'function') startAttack(true);
+            else document.getElementById('skillBtn')?.click();
+          }
+        } catch (e) { console.warn(e); }
+      };
+    });
+  }
+
+  function renderAtivasList() {
+    const list = document.getElementById('ceActivesList68');
+    const attacks = document.getElementById('ceAttackList67');
+    const hint = document.getElementById('ceItemsHint67');
+    if (hint) hint.style.display = 'none';
+    if (attacks) attacks.style.display = 'none';
+    if (!list) return;
+    list.style.display = '';
+    const a = getActiveUnit();
+    if (!a) {
+      list.innerHTML = '<div class="notice">Selecione um participante.</div>';
+      return;
+    }
+    // passives array = habilidades ativas (usos limitados) no sistema atual
+    const passives = Array.isArray(a.passives) ? a.passives : [];
+    if (!passives.length) {
+      list.innerHTML = '<div class="notice">Este participante não possui habilidades ativas cadastradas.</div>';
+      return;
+    }
+    list.innerHTML = passives.map((p, pi) => {
+      const max = Math.max(1, Number(p.max) || 1);
+      const used = Math.max(0, Number(p.used) || 0);
+      const left = Math.max(0, max - used);
+      const disabled = left <= 0 || !!(a.defeated || (Number(a.hp)||0) <= 0);
+      return '<button type="button" class="ce-attack-item' + (disabled ? ' disabled' : '') + '" data-pas="' + pi + '"' + (disabled ? ' disabled' : '') + '>' +
+        '<div class="title">◎ ' + (p.name || ('Ativa ' + (pi+1))) + '</div>' +
+        (p.desc ? '<div class="desc">' + p.desc + '</div>' : '') +
+        '<div class="meta">Usos ' + used + '/' + max + (left ? '' : ' · Esgotada') + '</div></button>';
+    }).join('');
+    list.querySelectorAll('[data-pas]').forEach(btn => {
+      btn.onclick = () => {
+        if (btn.disabled) return;
+        try {
+          if (typeof openPassiveUse === 'function') openPassiveUse(state.active, Number(btn.dataset.pas));
+          else document.getElementById('passiveBtn')?.click();
+        } catch (e) {
+          document.getElementById('passiveBtn')?.click();
+        }
+      };
+    });
+  }
+
+  function showCombat() {
+    const sub = document.getElementById('ceCombatSub68');
+    if (sub) sub.style.display = 'flex';
+    document.getElementById('ceBtnCombat68')?.classList.add('sel');
+    document.getElementById('ceBtnCombat68')?.classList.remove('secondary');
+    document.getElementById('ceBtnItems67')?.classList.add('secondary');
+    document.getElementById('ceBtnItems67')?.classList.remove('sel');
+    if (combatMode === 'ativas') renderAtivasList();
+    else renderAtaquesList();
+  }
+
+  document.getElementById('ceBtnCombat68')?.addEventListener('click', () => {
+    showCombat();
+    try { playSfx('ui'); } catch (e) {}
+  });
+  document.getElementById('ceBtnAtaques68')?.addEventListener('click', () => {
+    combatMode = 'ataques';
+    document.getElementById('ceBtnAtaques68')?.classList.add('sel');
+    document.getElementById('ceBtnAtaques68')?.classList.remove('secondary');
+    document.getElementById('ceBtnAtivas68')?.classList.add('secondary');
+    document.getElementById('ceBtnAtivas68')?.classList.remove('sel');
+    renderAtaquesList();
+  });
+  document.getElementById('ceBtnAtivas68')?.addEventListener('click', () => {
+    combatMode = 'ativas';
+    document.getElementById('ceBtnAtivas68')?.classList.add('sel');
+    document.getElementById('ceBtnAtivas68')?.classList.remove('secondary');
+    document.getElementById('ceBtnAtaques68')?.classList.add('secondary');
+    document.getElementById('ceBtnAtaques68')?.classList.remove('sel');
+    renderAtivasList();
+  });
+
+  // Items button still from v67 — enhance
+  const itemsBtn = document.getElementById('ceBtnItems67');
+  if (itemsBtn) {
+    itemsBtn.addEventListener('click', () => {
+      document.getElementById('ceCombatSub68') && (document.getElementById('ceCombatSub68').style.display = 'none');
+      const list = document.getElementById('ceAttackList67');
+      const act = document.getElementById('ceActivesList68');
+      if (list) list.style.display = 'none';
+      if (act) act.style.display = 'none';
+    }, true);
+  }
+
+  // Hook render
+  if (typeof render === 'function') {
+    const prev = render;
+    window.render = render = function() {
+      const out = prev.apply(this, arguments);
+      try {
+        hide();
+        const combatSel = document.getElementById('ceBtnCombat68')?.classList.contains('sel');
+        if (combatSel) {
+          if (combatMode === 'ativas') renderAtivasList();
+          else renderAtaquesList();
+        }
+      } catch (e) {}
+      return out;
+    };
+  }
+
+  // Ensure circular avatars on sheet-like images
+  try {
+    document.querySelectorAll('.char-img, .unit-avatar, #evoOverview img').forEach(el => {
+      el.style.borderRadius = '50%';
+      el.style.objectFit = 'cover';
+    });
+  } catch (e) {}
+
+  setTimeout(() => { try { showCombat(); hide(); } catch (e) {} }, 200);
+  console.info('[Crônicas do Éter] Atualização 68 carregada');
 })();
 
 </script>
