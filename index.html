@@ -2284,7 +2284,7 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
 </select>
       <button type="button" class="secondary small-btn" id="sfxToggleBtn" title="Ativar ou silenciar sons">🔊</button>
       <label class="tiny" style="display:flex;align-items:center;gap:4px" title="Volume">Vol
-        <input type="range" id="sfxVolume" min="0" max="100" value="55" style="width:80px">
+        <input type="range" id="sfxVolume" min="0" max="100" value="85" style="width:80px">
       </label>
       <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens" aria-label="Biblioteca de Personagens">👤 Biblioteca</button>
       <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos" aria-label="Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
@@ -2737,18 +2737,28 @@ $('#themeSelect').onchange = e => applyTheme(e.target.value);
 
 // ========== ATUALIZAÇÃO 14 — SONS DE TECLA + TOPO RECOLHÍVEL ==========
 const SFX_KEY = 'm7sfx';
-let sfxCfg = { enabled: true, volume: 0.7, style: 'ether' };
+let sfxCfg = { enabled: true, volume: 0.85, style: 'ether' };
 try {
   const raw = JSON.parse(localStorage.getItem(SFX_KEY) || 'null');
   if (raw && typeof raw === 'object') {
     sfxCfg.enabled = raw.enabled !== false;
-    sfxCfg.volume = Math.max(0, Math.min(1, Number(raw.volume) || 0.7));
+    sfxCfg.volume = Math.max(0, Math.min(1, Number.isFinite(Number(raw.volume)) ? Number(raw.volume) : 0.85));
     if (raw.style === 'crystal' || raw.style === 'soft' || raw.style === 'classic' || raw.style === 'ether') sfxCfg.style = raw.style;
   }
 } catch (e) {}
 function saveSfxCfg() {
   try { localStorage.setItem(SFX_KEY, JSON.stringify({ enabled: sfxCfg.enabled, volume: sfxCfg.volume, style: sfxCfg.style || 'ether' })); } catch (e) {}
 }
+
+// Atualização 61: eleva uma única vez o volume salvo anteriormente, sem sobrescrever ajustes futuros do usuário.
+try {
+  const boostKey = 'ce_sfx_volume_boost_v61';
+  if (localStorage.getItem(boostKey) !== '1') {
+    if (sfxCfg.volume > 0) sfxCfg.volume = Math.min(1, sfxCfg.volume * 1.25);
+    localStorage.setItem(boostKey, '1');
+    saveSfxCfg();
+  }
+} catch (e) {}
 let audioCtx = null;
 function ensureAudio() {
   if (!audioCtx) {
@@ -3359,10 +3369,11 @@ function snapshotUnitForStorage(u) {
     lastMana: Number(u.mana) || 0,
     str: Number(u.str) || 0,
     magic: Number(u.magic) || 0,
+    intelligence: Number(u.intelligence) || 0,
     def: Number(u.def) || 0,
     regenHp: Number(u.regenHp) || 0,
     regenMana: Number(u.regenMana) || 0,
-    baseStats: deepClone(u.baseStats || {}),
+    baseStats: { ...(deepClone(u.baseStats || {})), intelligence: Number(u.intelligence) || 0 },
     skills: (u.skills || []).map(s => {
       try { return JSON.parse(JSON.stringify(s)); } catch (e) { return deepClone(s); }
     }),
@@ -3869,10 +3880,13 @@ function renderInventoryOverview() {
   box.innerHTML = `<div class="row" style="gap:6px">${state.units.map((u,i)=>`<button class="secondary small-btn" data-inv-open="${i}">${esc(u.name)} · ${(u.inventory||[]).reduce((n,it)=>n+(+it.qty||0),0)} itens</button>`).join('')}</div><p class="tiny" style="margin-top:8px">Baú compartilhado: ${(state.chest||[]).reduce((n,it)=>n+(+it.qty||0),0)} itens.</p>`;
   box.querySelectorAll('[data-inv-open]').forEach(b=>b.onclick=()=>openInventory(+b.dataset.invOpen));
 }
+const ITEM_RARITIES = ['Comum','Incomum','Raro','Épico','Lendário','Mítico'];
+function itemRarityLabel(value) { return ITEM_RARITIES.includes(value) ? value : 'Comum'; }
+
 function inventoryItemForm(unitIndex, itemIndex=null, location='unit') {
   const owner = location === 'chest' ? null : state.units[unitIndex];
   const list = location === 'chest' ? state.chest : owner.inventory;
-  const old = itemIndex === null ? {name:'',desc:'',category:'Outros',qty:1,kind:'normal',slot:'weapon',hp:0,mana:0,str:0,magic:0,def:0} : list[itemIndex];
+  const old = itemIndex === null ? {name:'',desc:'',category:'Outros',qty:1,kind:'normal',slot:'weapon',rarity:'Comum',hp:0,mana:0,str:0,magic:0,def:0} : list[itemIndex];
   if (!old) return;
   const fx = itemTurnFx(old);
   modal(itemIndex===null?'Adicionar item':'Editar item', `
@@ -3880,6 +3894,7 @@ function inventoryItemForm(unitIndex, itemIndex=null, location='unit') {
       <label>Nome do item<input id="itName" maxlength="70" value="${esc(old.name)}" placeholder="Ex.: Espada Flamejante"></label>
       <label>Descrição<textarea id="itDesc" maxlength="500" placeholder="Descrição do item">${esc(old.desc||'')}</textarea></label>
       <div class="grid2"><label>Categoria<select id="itCategory">${['Armas','Armaduras','Acessórios','Poções','Materiais','Itens de missão','Objetos especiais','Outros'].map(x=>`<option ${old.category===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Quantidade<input id="itQty" type="number" min="1" max="9999" value="${Math.max(1,+old.qty||1)}"></label></div>
+      <label>Raridade<select id="itRarity">${ITEM_RARITIES.map(x=>`<option value="${x}" ${itemRarityLabel(old.rarity)===x?'selected':''}>${x}</option>`).join('')}</select></label>
       <label>Tipo de uso<select id="itKind"><option value="normal" ${old.kind!=='consumable'?'selected':''}>Item comum / equipamento</option><option value="consumable" ${old.kind==='consumable'?'selected':''}>Consumível</option></select></label>
       <div class="notice">Bônus de equipamento (somente quando equipado). Deixe zero se não houver bônus.</div>
       <div class="grid3"><label>+ Força<input id="itStr" type="number" value="${+old.bonus?.str||0}"></label><label>+ Magia<input id="itMagic" type="number" value="${+old.bonus?.magic||0}"></label><label>+ Defesa<input id="itDef" type="number" value="${+old.bonus?.def||0}"></label></div>
@@ -3907,7 +3922,7 @@ function inventoryItemForm(unitIndex, itemIndex=null, location='unit') {
     const name=$('#itName').value.trim(), qty=Math.floor(Number($('#itQty').value));
     if(!name||!Number.isFinite(qty)||qty<1){alert('Informe um nome e uma quantidade válida.');return;}
     pushUndoSnapshot('Editar inventário');
-    const item={id:old.id||('item-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)),name,desc:$('#itDesc').value.trim(),category:$('#itCategory').value,qty,kind:$('#itKind').value,slot:$('#itSlot').value,bonus:{str:+$('#itStr').value||0,magic:+$('#itMagic').value||0,def:+$('#itDef').value||0},ignoreDefOn:$('#itIgnoreDefOn').checked,ignoreDefMode:$('#itIgnoreDefMode').value,ignoreDefValue:Math.max(0,Math.floor(+$('#itIgnoreDefValue').value||0)),hp:Math.max(0,+$('#itHp').value||0),mana:Math.max(0,+$('#itMana').value||0),turnFx:Object.fromEntries(TURN_FX_DEFS.map(([k])=>[k,{on:$('#itFx_'+k+'_on').checked,val:Math.max(0,Math.floor(+$('#itFx_'+k+'_val').value||0))}])),dmgOn:$('#itKind').value==='consumable'&&$('#itDmgOn').checked,dmg:Math.max(0,Math.floor(+$('#itDmg').value||0))};
+    const item={id:old.id||('item-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)),name,desc:$('#itDesc').value.trim(),category:$('#itCategory').value,rarity:itemRarityLabel($('#itRarity').value),qty,kind:$('#itKind').value,slot:$('#itSlot').value,bonus:{str:+$('#itStr').value||0,magic:+$('#itMagic').value||0,def:+$('#itDef').value||0},ignoreDefOn:$('#itIgnoreDefOn').checked,ignoreDefMode:$('#itIgnoreDefMode').value,ignoreDefValue:Math.max(0,Math.floor(+$('#itIgnoreDefValue').value||0)),hp:Math.max(0,+$('#itHp').value||0),mana:Math.max(0,+$('#itMana').value||0),turnFx:Object.fromEntries(TURN_FX_DEFS.map(([k])=>[k,{on:$('#itFx_'+k+'_on').checked,val:Math.max(0,Math.floor(+$('#itFx_'+k+'_val').value||0))}])),dmgOn:$('#itKind').value==='consumable'&&$('#itDmgOn').checked,dmg:Math.max(0,Math.floor(+$('#itDmg').value||0))};
     if(item.dmgOn&&item.dmg<1){alert('Informe uma quantidade de dano maior que zero ou desmarque "Este item causa dano".');return;}
     if(item.kind==='consumable' && item.hp===0 && item.mana===0 && !item.dmgOn){alert('Configure uma recuperação de HP ou Mana, ou dano, para este consumível.');return;}
     if(itemIndex===null) list.push(item); else list[itemIndex]=item;
@@ -3920,7 +3935,7 @@ function openInventory(unitIndex=state.active) {
   const inv=u.inventory;
   const equipped=Object.entries(u.equipment||{}).filter(([,id])=>id);
   const slots=EQUIP_SLOTS.map(([key,label])=>{const id=u.equipment[key],it=inv.find(x=>x.id===id);return `<div class="effect-item"><span><b>${label}:</b> ${it?esc(it.name):'<span class="muted">Vazio</span>'}</span>${it?`<button class="secondary small-btn" data-unequip="${key}">Retirar</button>`:''}</div>`}).join('');
-  const items=inv.map((it,i)=>`<div class="skill"><div class="row between"><b>${esc(it.name)} <span class="tag">x${+it.qty||0}</span></b><span class="tag">${esc(it.category)}</span></div><div class="small muted">${esc(it.desc||'Sem descrição')}</div><div class="tiny">${it.kind==='consumable'?`Consumível: ${((+it.hp||0)||(+it.mana||0)||!itemDmg(it))?`+${+it.hp||0} HP / +${+it.mana||0} Mana`:''}${itemDmg(it)?`${((+it.hp||0)||(+it.mana||0))?' · ':''}Dano: ${itemDmg(it)}`:''}`:`Bônus: Força +${+it.bonus?.str||0}, Magia +${+it.bonus?.magic||0}, Defesa +${+it.bonus?.def||0}`}</div>${it.kind!=='consumable'?fxSummaryHtml(it):''}<div class="row" style="margin-top:7px"><button class="secondary small-btn" data-edit-item="${i}">Editar</button>${it.kind==='consumable'?`<button class="small-btn" data-use-item="${i}">Usar</button>`:`<button class="small-btn" data-equip-item="${i}">Equipar</button>`}<button class="secondary small-btn" data-send-item="${i}">Enviar ao baú</button><button class="danger small-btn" data-remove-item="${i}">Excluir</button></div></div>`).join('')||'<p class="small muted">Este inventário está vazio.</p>';
+  const items=inv.map((it,i)=>`<div class="skill"><div class="row between"><b>${esc(it.name)} <span class="tag">x${+it.qty||0}</span></b><span class="tag">${esc(it.category)} · ${esc(itemRarityLabel(it.rarity))}</span></div><div class="small muted">${esc(it.desc||'Sem descrição')}</div><div class="tiny">${it.kind==='consumable'?`Consumível: ${((+it.hp||0)||(+it.mana||0)||!itemDmg(it))?`+${+it.hp||0} HP / +${+it.mana||0} Mana`:''}${itemDmg(it)?`${((+it.hp||0)||(+it.mana||0))?' · ':''}Dano: ${itemDmg(it)}`:''}`:`Bônus: Força +${+it.bonus?.str||0}, Magia +${+it.bonus?.magic||0}, Defesa +${+it.bonus?.def||0}`}</div>${it.kind!=='consumable'?fxSummaryHtml(it):''}<div class="row" style="margin-top:7px"><button class="secondary small-btn" data-edit-item="${i}">Editar</button>${it.kind==='consumable'?`<button class="small-btn" data-use-item="${i}">Usar</button>`:`<button class="small-btn" data-equip-item="${i}">Equipar</button>`}<button class="secondary small-btn" data-send-item="${i}">Enviar ao baú</button><button class="danger small-btn" data-remove-item="${i}">Excluir</button></div></div>`).join('')||'<p class="small muted">Este inventário está vazio.</p>';
   const st=effectiveStats(u);
   modal(`Inventário — ${u.name}`,`<div class="formstack"><div class="notice">Atributos totais: Força <b>${st.str}</b> · Magia <b>${st.magic}</b> · Defesa <b>${st.def}</b></div>${turnSummaryNotice(u)}<h3>Equipamentos</h3>${slots}<div class="row"><button id="addInvItem">+ Adicionar item</button><button class="secondary" id="openChestFromInv">Baú do grupo</button></div><h3>Itens (${inv.length})</h3>${items}</div>`);
   $('#addInvItem').onclick=()=>inventoryItemForm(unitIndex);
@@ -4007,7 +4022,7 @@ function equipItemFlow(u, it, unitIndex) {
 
 function openChest(){
   state.chest=Array.isArray(state.chest)?state.chest:[];
-  const items=state.chest.map((it,i)=>`<div class="skill"><div class="row between"><b>${esc(it.name)} <span class="tag">x${+it.qty||0}</span></b><span class="tag">${esc(it.category)}</span></div><div class="small muted">${esc(it.desc||'Sem descrição')}</div><div class="row" style="margin-top:7px"><label>Enviar para<select data-chest-target="${i}">${state.units.map((u,j)=>`<option value="${j}">${esc(u.name)}</option>`).join('')}</select></label><button class="small-btn" data-chest-take="${i}">Transferir</button><button class="secondary small-btn" data-chest-edit="${i}">Editar</button><button class="danger small-btn" data-chest-del="${i}">Excluir</button></div></div>`).join('')||'<p class="small muted">O baú está vazio.</p>';
+  const items=state.chest.map((it,i)=>`<div class="skill"><div class="row between"><b>${esc(it.name)} <span class="tag">x${+it.qty||0}</span></b><span class="tag">${esc(it.category)} · ${esc(itemRarityLabel(it.rarity))}</span></div><div class="small muted">${esc(it.desc||'Sem descrição')}</div><div class="row" style="margin-top:7px"><label>Enviar para<select data-chest-target="${i}">${state.units.map((u,j)=>`<option value="${j}">${esc(u.name)}</option>`).join('')}</select></label><button class="small-btn" data-chest-take="${i}">Transferir</button><button class="secondary small-btn" data-chest-edit="${i}">Editar</button><button class="danger small-btn" data-chest-del="${i}">Excluir</button></div></div>`).join('')||'<p class="small muted">O baú está vazio.</p>';
   modal('Baú compartilhado',`<div class="formstack"><div class="notice">Itens guardados aqui podem ser transferidos para qualquer personagem.</div><button id="addChestItem">+ Adicionar item ao baú</button>${items}</div>`);
   $('#addChestItem').onclick=()=>inventoryItemForm(null,null,'chest');
   document.querySelectorAll('[data-chest-edit]').forEach(b=>b.onclick=()=>inventoryItemForm(null,+b.dataset.chestEdit,'chest'));
@@ -7446,9 +7461,19 @@ function equipDetailHtml(it, label) {
       <div class="row between" style="gap:8px"><b>${esc(label)}</b><span class="tag">${esc(it.name)}${qty > 1 ? ' · x' + qty : ''}</span></div>
       ${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.name)}" style="max-width:96px;max-height:96px;border-radius:10px;margin:6px 0;display:block" onerror="this.remove()">` : ''}
       ${it.desc ? `<p class="small muted" style="margin:4px 0;white-space:pre-wrap">${esc(it.desc)}</p>` : ''}
+      <div class="tiny"><b>Raridade:</b> ${esc(itemRarityLabel(it.rarity))}</div>
       ${qty > 1 ? `<div class="small"><b>Quantidade:</b> ${qty}</div>` : ''}
       ${lines.join('')}
     </div>`;
+}
+
+function displayItemSlot(slot) {
+  const v = String(slot || '').toLowerCase();
+  if (!v) return '';
+  if (v.startsWith('weapon')) return 'Armas';
+  if (v.startsWith('accessory') || v.startsWith('acc')) return 'Acessórios';
+  if (v === 'armor') return 'Armadura';
+  return slot;
 }
 
 function buildCharSheetHtml(c, opts) {
@@ -7462,7 +7487,7 @@ function buildCharSheetHtml(c, opts) {
 
   const skillBlocks = skills.map((s, i) => {
     const lines = [];
-    const type = s.useMagic && !s.useStr ? 'Mágica' : (s.useStr && !s.useMagic ? 'Física' : (s.useStr || s.useMagic ? 'Híbrida' : (s.type === 'magic' ? 'Mágica' : 'Física/Geral')));
+    const type = s.useMagic && !s.useStr ? 'Magia' : (s.useStr && !s.useMagic ? 'Força' : (s.useStr && s.useMagic ? 'Força + Magia' : (s.type === 'magic' ? 'Magia' : 'Força')));
     lines.push(`<div class="tiny"><b>Tipo:</b> ${esc(type)}</div>`);
     lines.push(`<div class="tiny"><b>Potência:</b> ${s.power ?? 0} · <b>Custo de Mana:</b> ${s.cost ?? 0}${s.cooldown ? ` · <b>Recarga:</b> ${s.cooldown}` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`);
     if (s.aoeEnemies) lines.push('<div class="tiny">Afeta múltiplos alvos</div>');
@@ -7510,7 +7535,8 @@ function buildCharSheetHtml(c, opts) {
     return `<div class="char-sheet-block">
       <div class="row between"><b>${esc(it.name)}</b><span class="tag">x${Number(it.qty)||0}${it.category ? ' · ' + esc(it.category) : ''}</span></div>
       ${it.desc ? `<p class="small muted" style="margin:4px 0">${esc(it.desc)}</p>` : ''}
-      <div class="tiny">${it.kind === 'consumable' ? 'Consumível' : 'Item / equipamento'}${it.slot ? ' · Espaço: ' + esc(it.slot) : ''}</div>
+      <div class="tiny"><b>Raridade:</b> ${esc(itemRarityLabel(it.rarity))}</div>
+      <div class="tiny">${it.kind === 'consumable' ? 'Consumível' : 'Item / equipamento'}${it.slot ? ' · Espaço: ' + esc(displayItemSlot(it.slot)) : ''}</div>
       ${parts.length ? `<div class="tiny"><b>Efeitos:</b> ${parts.map(esc).join(' · ')}</div>` : ''}
     </div>`;
   }).join('') || '<p class="small muted">Inventário vazio.</p>';
@@ -8786,6 +8812,7 @@ function normalizeShopProduct(p) {
     id: p.id || newId('shop'),
     name: String(p.name || 'Item'),
     category: String(p.category || 'Materiais').trim() || 'Materiais',
+    rarity: itemRarityLabel(p.rarity),
     price: Math.max(0, Math.floor(Number(p.price) || 0)),
     desc: String(p.desc || ''),
     kind: p.kind === 'consumable' ? 'consumable' : 'normal',
@@ -9016,6 +9043,7 @@ function renderShopAvailable() {
       <h3>${esc(p.name)}</h3>
       ${p.image ? `<img src="${esc(p.image)}" alt="" style="max-width:100%;max-height:90px;object-fit:contain;border-radius:8px" onerror="this.remove()">` : ''}
       <div class="shop-price">${p.price} moedas</div>
+      <div class="tiny"><b>Raridade:</b> ${esc(itemRarityLabel(p.rarity))}</div>
       <div class="small muted">${esc(p.desc || 'Sem descrição')}</div>
       <div class="tiny"><b>Efeitos:</b></div>
       ${shopEffectsHtml(p)}
@@ -9034,7 +9062,7 @@ function shopShowDetail(id) {
   if (!p) return;
   const np = normalizeShopProduct(p);
   modal(np.name, `<div class="formstack">
-    <div class="notice"><b>${esc(np.category)}</b> · <span class="shop-price">${np.price} moedas</span></div>
+    <div class="notice"><b>${esc(np.category)}</b> · <span class="shop-price">${np.price} moedas</span><br><b>Raridade:</b> ${esc(itemRarityLabel(np.rarity))}</div>
     ${np.image ? `<img src="${esc(np.image)}" alt="" style="max-width:100%;max-height:160px;object-fit:contain;border-radius:10px" onerror="this.remove()">` : ''}
     <p>${esc(np.desc || 'Sem descrição')}</p>
     <h4 style="margin:8px 0 4px">Atributos e efeitos</h4>
@@ -9074,6 +9102,7 @@ function shopProductToInventoryItem(p) {
     name: np.name,
     desc: (np.desc || '') + descExtra,
     category: np.category || 'Geral',
+    rarity: itemRarityLabel(np.rarity),
     qty: 1,
     kind: np.kind === 'consumable' ? 'consumable' : 'normal',
     slot: np.slot || '',
@@ -9201,6 +9230,7 @@ function shopProductForm(editId) {
     </label>
     <label id="spCatCustomWrap" style="display:none">Nova categoria<input id="spCatCustom" placeholder="Nome da categoria"></label>
     <label>Preço (moedas)<input id="spPrice" type="number" min="0" step="1" value="${p.price}"></label>
+    <label>Raridade<select id="spRarity">${ITEM_RARITIES.map(x=>`<option value="${x}" ${itemRarityLabel(p.rarity)===x?'selected':''}>${x}</option>`).join('')}</select></label>
     <label>Descrição<textarea id="spDesc" rows="3">${esc(p.desc||'')}</textarea></label>
     <label>Tipo de produto
       <select id="spKind">
@@ -9282,6 +9312,7 @@ function shopProductForm(editId) {
       id: p.id || newId('shop'),
       name,
       category,
+      rarity: itemRarityLabel(document.getElementById('spRarity').value),
       price: Number(document.getElementById('spPrice').value) || 0,
       desc: document.getElementById('spDesc').value.trim(),
       kind: document.getElementById('spKind').value,
@@ -9340,7 +9371,7 @@ function openShopCatalog() {
     if (document.getElementById('scFilterCat')) document.getElementById('scFilterCat').innerHTML = filterOpts;
     const htmlList = list.map(p => `
       <div class="skill" style="margin-bottom:8px">
-        <div class="row between"><b>${esc(p.name)}</b><span class="tag">${esc(p.category)} · ${p.price} moedas</span></div>
+        <div class="row between"><b>${esc(p.name)}</b><span class="tag">${esc(p.category)} · ${p.price} moedas · ${esc(itemRarityLabel(p.rarity))}</span></div>
         ${p.image ? `<img src="${esc(p.image)}" alt="" style="max-width:100%;max-height:80px;object-fit:contain;border-radius:8px" onerror="this.remove()">` : ''}
         <div class="small muted">${esc(p.desc||'')}</div>
         ${shopEffectsHtml(p)}
