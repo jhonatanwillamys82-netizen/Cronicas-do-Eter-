@@ -1,9 +1,9 @@
-const CACHE = 'cronicas-eter-v57-help-hp-particles';
+const CACHE = 'cronicas-eter-v64-battle-arena';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
   './icon.png', './icon-192.png', './icon-512.png', './icon-180.png',
-  './favicon-32.png', './favicon-16.png'
+  './favicon-32.png'
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();

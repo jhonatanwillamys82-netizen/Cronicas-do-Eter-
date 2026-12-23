@@ -2189,6 +2189,151 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   box-shadow: -6px 0 0 rgba(255,255,255,.9), 0 0 6px 2px var(--ce-bar-glow), -6px 0 6px 2px var(--ce-bar-glow) !important;
   animation: ceBarSpark 1.1s ease-in-out infinite !important; pointer-events: none !important;
 }
+
+/* ===== Atualização 64 — Arena de Batalha ===== */
+#battleArena64 {
+  display: grid;
+  gap: 12px;
+}
+.battle-turn-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--panel2) 80%, var(--gold) 8%), var(--panel));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 25%, transparent), 0 8px 24px rgba(0,0,0,.25);
+}
+.battle-turn-banner .turn-label { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.battle-turn-banner h3 { margin: 2px 0 0; font-size: 1.15rem; }
+.battle-turn-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.battle-turn-actions #nextBtn {
+  font-weight: 700; padding: 10px 16px;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.battle-lanes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .battle-lanes { grid-template-columns: 1fr; }
+}
+.battle-lane {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  background: var(--panel-grad, var(--panel));
+  min-height: 80px;
+}
+.battle-lane.lane-allies {
+  border-color: color-mix(in srgb, var(--blue, #5b8def) 45%, var(--line));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue, #5b8def) 18%, transparent);
+}
+.battle-lane.lane-enemies {
+  border-color: color-mix(in srgb, var(--red, #e47777) 45%, var(--line));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red, #e47777) 18%, transparent);
+}
+.battle-lane-title {
+  font-size: .75rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 8px; font-weight: 700;
+}
+.battle-lane-title.ally { color: color-mix(in srgb, var(--blue, #7eb9ee) 70%, var(--text)); }
+.battle-lane-title.enemy { color: color-mix(in srgb, var(--red, #e47777) 70%, var(--text)); }
+.battle-lane .cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+#unitsAllies64, #unitsEnemies64 { display: grid; gap: 8px; }
+.unit {
+  border-radius: 12px !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  position: relative;
+  overflow: hidden;
+}
+.unit.active {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent), 0 8px 22px rgba(0,0,0,.28) !important;
+  transform: translateY(-1px);
+}
+.unit.unit-enemy-side {
+  border-left: 3px solid color-mix(in srgb, var(--red, #e47777) 70%, transparent);
+}
+.unit.unit-ally-side {
+  border-left: 3px solid color-mix(in srgb, var(--blue, #5b8def) 70%, transparent);
+}
+.unit.unit-defeated-visual {
+  opacity: .72;
+  filter: grayscale(.35);
+}
+.unit-avatar {
+  width: 42px; height: 42px; border-radius: 10px;
+  object-fit: cover; border: 1px solid var(--line);
+  box-shadow: 0 0 10px rgba(0,0,0,.25);
+}
+.unit .bar {
+  height: 10px !important;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bar-bg, #1a1a22);
+  margin: 3px 0 6px;
+}
+.unit .bar > i {
+  display: block; height: 100%;
+  border-radius: 999px;
+  transition: width .35s ease;
+  background: linear-gradient(90deg, #c23b3b, #ef6b6b);
+}
+.unit .bar.mana > i {
+  background: linear-gradient(90deg, #2a5fbf, #6aa8ff);
+}
+.unit-header-meta {
+  display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center;
+}
+.actions.battle-actions-64 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.actions.battle-actions-64 button {
+  min-height: 44px;
+  border-radius: 11px;
+  font-weight: 600;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.actions.battle-actions-64 button:active {
+  transform: scale(.97);
+}
+.actions.battle-actions-64 button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.battle-skill-strip {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+}
+.battle-skill-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 9px; border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  font-size: .78rem;
+}
+.battle-skill-chip.cd { opacity: .55; }
+.battle-skill-chip.ready { border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
+.battle-summary-panel {
+  border-radius: 14px;
+}
+@keyframes ceBattlePulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 30%, transparent); }
+}
+.unit.active .unit-avatar { animation: ceBattlePulse 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .unit, .unit .bar > i, .actions.battle-actions-64 button, .unit.active .unit-avatar {
+    transition: none !important; animation: none !important;
+  }
+}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -2490,58 +2635,66 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
 
 <main>
   <section class="panel wide" id="battleSwitcher" aria-label="Gerenciar batalhas"></section>
-  <section class="panel wide">
-    <div class="row between">
-      <h2>Estado da batalha</h2>
-      <span class="tag" id="roundTag">Rodada 1</span>
-    </div>
-    <div class="row between">
+
+  <section class="panel wide" id="battleArena64" aria-label="Arena de batalha">
+    <div class="battle-turn-banner">
       <div>
+        <div class="turn-label">Estado da batalha · <span id="roundTag">Rodada 1</span></div>
         <div class="tiny">TURNO ATUAL</div>
         <h3 id="turnName">Nenhum participante</h3>
         <div class="small muted" id="turnInfo">Adicione personagens ou monstros para começar.</div>
       </div>
-      <div class="row">
-        <button class="secondary" id="undoBtn" title="Desfazer completamente a última ação de combate">↩ Desfazer ação</button>
-        <button class="secondary" id="prevBtn" title="Navegar para o turno anterior">← Turno anterior</button>
-        <button id="nextBtn">Próximo turno →</button>
+      <div class="battle-turn-actions">
+        <button class="secondary" id="undoBtn" title="Desfazer completamente a última ação de combate">↩ Desfazer</button>
+        <button class="secondary" id="prevBtn" title="Navegar para o turno anterior">← Anterior</button>
+        <button id="nextBtn" title="Finalizar / avançar turno">Finalizar turno →</button>
       </div>
     </div>
-  </section>
 
-  <section class="panel wide">
-    <div class="row between">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-top:4px">
       <div>
-        <h2 style="margin-bottom:2px">Participantes</h2>
-        <div class="tiny">Arraste o ícone ☰ de um cartão para reorganizar a ordem dos turnos.</div>
+        <h2 style="margin:0">Campo de confronto</h2>
+        <div class="tiny">Arraste ☰ nos cartões para reordenar a ordem dos turnos.</div>
       </div>
-      <div class="row">
+      <div class="row" style="flex-wrap:wrap;gap:6px">
         <button id="addHero">+ Personagem</button>
         <button class="secondary" id="addMonster">+ Inimigo</button>
         <button class="secondary" id="addFromLibBtn" title="Adicionar da Biblioteca">+ Da Biblioteca</button>
       </div>
     </div>
-    <div class="cards" id="units" style="margin-top:10px"></div>
+
+    <div class="battle-lanes">
+      <div class="battle-lane lane-allies">
+        <div class="battle-lane-title ally">⚔ Aliados</div>
+        <div id="unitsAllies64" class="cards" role="list"></div>
+      </div>
+      <div class="battle-lane lane-enemies">
+        <div class="battle-lane-title enemy">☠ Inimigos</div>
+        <div id="unitsEnemies64" class="cards" role="list"></div>
+      </div>
+    </div>
+    <!-- container oculto mantém compatibilidade com scripts que usam #units -->
+    <div class="cards" id="units" style="display:none" aria-hidden="true"></div>
   </section>
 
   <section class="panel">
     <h2>Ações do turno</h2>
     <div class="notice">Role os dados fisicamente fora do site. Depois, selecione o resultado obtido. O simulador não rola dados.</div>
-    <div class="actions" style="margin-top:10px">
-      <button id="basicBtn">Ataque básico</button>
-      <button class="secondary" id="skillBtn">Usar habilidade</button>
-      <button class="secondary" id="healBtn">Recuperar HP</button>
-      <button class="secondary" id="manaBtn">Recuperar Mana</button>
-      <button class="secondary" id="effectBtn">Gerenciar efeitos</button>
-      <button class="secondary" id="passiveBtn">Habilidades ativas</button>
-      <button class="secondary" id="battleInventoryBtn">Inventário / Usar item</button>
-      <button class="secondary" id="editBtn">Editar participante</button>
+    <div class="actions battle-actions-64" style="margin-top:10px">
+      <button id="basicBtn">⚔ Ataque básico</button>
+      <button class="secondary" id="skillBtn">✦ Habilidade</button>
+      <button class="secondary" id="healBtn">❤ Recuperar HP</button>
+      <button class="secondary" id="manaBtn">💧 Recuperar Mana</button>
+      <button class="secondary" id="effectBtn">✧ Efeitos</button>
+      <button class="secondary" id="passiveBtn">◎ Habilidades ativas</button>
+      <button class="secondary" id="battleInventoryBtn">🎒 Inventário / Item</button>
+      <button class="secondary" id="editBtn">✎ Editar</button>
     </div>
     <p class="small muted" id="actionHint">Escolha o participante ativo e uma ação.</p>
   </section>
 
-  <section class="panel" style="align-self:start">
-    <h2>Resumo rápido</h2>
+  <section class="panel battle-summary-panel" style="align-self:start">
+    <h2>Resumo da batalha</h2>
     <div id="summary" class="small muted">Nenhum participante cadastrado.</div>
     <div class="row" style="margin-top:12px">
       <button class="secondary" id="resetBtn">Nova batalha</button>
@@ -3715,12 +3868,12 @@ function render() {
       : '';
     const fxDetailsHtml = (u.effects || []).filter(e => e.desc).map(e => `<div class="fx-detail"><b>${esc(e.name)}</b> — ${esc(e.desc)} · ${e.turns} turno${e.turns === 1 ? '' : 's'} restante${e.turns === 1 ? '' : 's'}${e.source ? ` · aplicado por ${esc(e.source)}` : ''}</div>`).join('');
     return `
-    <div class="unit ${i === state.active ? 'active' : ''} ${collapsed ? 'unit-collapsed' : ''}" data-unit-index="${i}"${validColor(u.panelColor) ? ` data-pcolor="${esc(u.panelColor)}"` : ''}>
+    <div class="unit ${i === state.active ? 'active' : ''} ${collapsed ? 'unit-collapsed' : ''} ${(u.kind==='Monstro'||u.kind==='Inimigo')?'unit-enemy-side':'unit-ally-side'} ${(u.defeated||(Number(u.hp)||0)<=0)?'unit-defeated-visual':''}" data-unit-index="${i}"${validColor(u.panelColor) ? ` data-pcolor="${esc(u.panelColor)}"` : ''}>
       <div class="row between" style="margin-bottom:4px">
         <div class="row" style="gap:6px;flex-wrap:wrap">
           <span class="drag-handle" data-drag-index="${i}" title="Arraste para reordenar">☰</span>
           ${u.image ? `<img class="unit-avatar" src="${esc(u.image)}" alt="${esc(u.name)}">` : ''}
-          <h3 style="margin:0">${esc(u.name)}</h3>
+          <h3 style="margin:0">${esc(u.name)} <span class="tag">Nv ${u.level||1}</span></h3>
           ${u.kind === 'Personagem' ? `<div class="tiny">XP ${Math.max(0,+u.xp||0)}/${Math.max(1,+u.xpNext||100)} · Moedas ${Math.max(0,+u.coins||0)} · Pontos ${Math.max(0,+u.points||0)}</div><div class="xp-track"><span style="width:${Math.min(100,Math.max(0,(+u.xp||0)/Math.max(1,+u.xpNext||100)*100))}%"></span></div>` : ''}
           ${(() => { const bc = validColor(u.badgeColor) ? ` data-bcolor="${esc(u.badgeColor)}"` : ''; return u.team ? `<span class="team-badge team-${esc(String(u.team))}"${bc}>Equipe ${esc(String(u.team))}</span>` : `<span class="team-badge team-none"${bc}>Sem equipe</span>`; })()}
         </div>
@@ -3789,6 +3942,27 @@ function render() {
   document.querySelectorAll('[data-inventory]').forEach(b => b.onclick = () => openInventory(+b.dataset.inventory));
   document.querySelectorAll('[data-passives]').forEach(b => b.onclick = () => openPassivesManager(+b.dataset.passives));
   document.querySelectorAll('[data-lore-passives]').forEach(b => b.onclick = () => openLorePassivesManager(+b.dataset.lorePassives));
+  
+  // v64: distribuir cartões em Aliados / Inimigos e aplicar classes visuais
+  try {
+    const allies = document.getElementById('unitsAllies64');
+    const enemies = document.getElementById('unitsEnemies64');
+    const host = document.getElementById('units');
+    if (allies && enemies && host) {
+      allies.innerHTML = '';
+      enemies.innerHTML = '';
+      [...host.children].forEach((card, i) => {
+        const u = state.units[i];
+        const isEnemy = u && (u.kind === 'Monstro' || u.kind === 'Inimigo');
+        card.classList.add(isEnemy ? 'unit-enemy-side' : 'unit-ally-side');
+        if (u && (u.defeated || (Number(u.hp)||0) <= 0)) card.classList.add('unit-defeated-visual');
+        (isEnemy ? enemies : allies).appendChild(card);
+      });
+      // manter #units sincronizado como cópia leve para seletores legados (vazio após mover)
+      // eventos já foram ligados nos nós movidos
+    }
+  } catch (e64) { console.warn('battle lanes', e64); }
+
   document.querySelectorAll('[data-collapse]').forEach(b => b.onclick = (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
@@ -12467,7 +12641,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   <section class="evo-section">
    <label>Selecionar personagem<select id="evoCharacter"></select></label>
    <div id="evoOverview" class="evo-hero" style="margin-top:12px"></div>
-   <div class="evo-actions"><button id="evoLevelBtn">⬆ Evoluir personagem</button><button class="secondary" id="evoSettingsBtn">⚙ Configurações gerais</button></div>
+   <div class="evo-actions"><button id="evoLevelBtn">⬆ Evoluir personagem</button></div>
   </section>
   <section class="evo-section"><h3>Distribuição de pontos</h3><div id="evoPointsInfo" class="tiny muted"></div>
    <div class="evo-grid"><label>Força<input id="evoSpendStr" type="number" min="0" step="1" value="0"></label><label>Magia<input id="evoSpendMagic" type="number" min="0" step="1" value="0"></label><label>Defesa<input id="evoSpendDef" type="number" min="0" step="1" value="0"></label></div>
@@ -12543,7 +12717,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  function loadAuto(){const p=profile($('evoClass').value);['str','magic','def','power','cost','cooldown'].forEach(k=>$('evoAuto'+({str:'Str',magic:'Magic',def:'Def',power:'Power',cost:'Cost',cooldown:'Cd'}[k])).value=num(p[k]));}
  function open(){render();$('evolutionOverlay').classList.add('open');}function close(){$('evolutionOverlay').classList.remove('open');}
  $('openEvolutionBtn').addEventListener('click',open);$('evolutionClose').addEventListener('click',close);$('evolutionOverlay').addEventListener('click',e=>{if(e.target===$('evolutionOverlay'))close();});
- $('evoCharacter').addEventListener('change',renderOverview);$('evoSettingsBtn').addEventListener('click',()=>{$('evoSettings').style.display=$('evoSettings').style.display==='none'?'block':'none';});
+ $('evoCharacter').addEventListener('change',renderOverview);/* v64: botão Configurações gerais removido da UI */ const _evoSetBtn=$('evoSettingsBtn'); if(_evoSetBtn)_evoSetBtn.addEventListener('click',()=>{$('evoSettings').style.display=$('evoSettings').style.display==='none'?'block':'none';});
  $('evoMode').addEventListener('change',()=>{cfg.mode=$('evoMode').value;saveCfg();});$('evoClass').addEventListener('change',loadAuto);
  $('evoSaveAuto').addEventListener('click',()=>{const cls=$('evoClass').value;if(!cls)return;cfg.classes[cls]={str:num($('evoAutoStr').value),magic:num($('evoAutoMagic').value),def:num($('evoAutoDef').value),power:num($('evoAutoPower').value),cost:num($('evoAutoCost').value),cooldown:num($('evoAutoCd').value)};saveCfg();alert('Configuração antiga da classe salva.');});
  function applyField(obj,keys,delta,min=0){for(const k of keys){if(obj[k]!==undefined){obj[k]=Math.max(min,num(obj[k])+delta);return;}}}
