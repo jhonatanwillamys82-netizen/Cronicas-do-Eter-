@@ -2281,7 +2281,7 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   display: block; height: 100%;
   border-radius: 999px;
   transition: width .35s ease;
-  background: linear-gradient(90deg, #c23b3b, #ef6b6b);
+  background: linear-gradient(90deg, #15803d, #22c55e, #4ade80);
 }
 .unit .bar.mana > i {
   background: linear-gradient(90deg, #2a5fbf, #6aa8ff);
@@ -2389,8 +2389,8 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   background: var(--bar-bg, #1a1a22) !important;
 }
 .unit .bar > i {
-  background-color: #e25555 !important;
-  background-image: linear-gradient(90deg, #c23b3b, #ef6b6b) !important;
+  background-color: #22c55e !important;
+  background-image: linear-gradient(90deg, #15803d, #22c55e, #4ade80) !important;
 }
 .unit .bar.mana > i {
   background-color: #3d7adf !important;
@@ -2437,6 +2437,194 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
 @keyframes ceBarSpark {
   0%, 100% { opacity: .85; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.15); }
+}
+
+
+/* ===== Atualização 66 — HP verde + Arena JRPG ===== */
+.bar > i,
+.hp-fill,
+.bar > i.ce-bar-shine,
+.hp-fill.ce-bar-shine,
+.bar > i.hp-like,
+[data-bar="hp"],
+.unit .bar > i,
+.unit .bar:not(.mana) > i {
+  background-color: #22c55e !important;
+  background-image: linear-gradient(90deg, #15803d 0%, #22c55e 45%, #4ade80 100%) !important;
+}
+.bar.mana > i,
+.mana-fill,
+.bar.mana > i.ce-bar-shine,
+.mana-fill.ce-bar-shine,
+.bar > i.mana-like,
+[data-bar="mana"],
+.unit .bar.mana > i {
+  background-color: var(--blue, #5b8def) !important;
+  background-image: linear-gradient(90deg,
+    color-mix(in srgb, var(--blue, #5b8def) 85%, #000) 0%,
+    var(--blue, #5b8def) 45%,
+    color-mix(in srgb, var(--blue, #5b8def) 70%, #fff) 100%) !important;
+}
+
+/* Campo de batalha estilo JRPG */
+.ce-battle-stage {
+  position: relative;
+  min-height: 180px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  margin-bottom: 10px;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(80,40,120,.35), transparent 55%),
+    linear-gradient(180deg, #1a1530 0%, #2a2248 40%, #3d3560 70%, #4a3f55 100%);
+}
+.ce-battle-stage::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 28px, rgba(255,255,255,.03) 28px 29px),
+    repeating-linear-gradient(0deg, transparent 0 28px, rgba(255,255,255,.03) 28px 29px);
+  opacity: .5; pointer-events: none;
+}
+.ce-stage-side {
+  position: absolute; top: 12px; bottom: 12px;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 8px; z-index: 1; padding: 4px;
+}
+.ce-stage-side.allies { left: 8px; align-items: flex-start; }
+.ce-stage-side.enemies { right: 8px; align-items: flex-end; }
+.ce-stage-sprite {
+  width: 52px; height: 52px; border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--panel2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.ce-stage-sprite img { width: 100%; height: 100%; object-fit: cover; }
+.ce-stage-sprite.active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 50%, transparent), 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent);
+  transform: scale(1.08);
+  z-index: 2;
+}
+.ce-stage-sprite.defeated { opacity: .45; filter: grayscale(.6); }
+.ce-stage-sprite.hit { animation: ceHitShake .35s ease; }
+@keyframes ceHitShake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* Ordem de turnos */
+.ce-turn-order {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  padding: 8px 10px; margin-bottom: 8px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel2);
+  overflow-x: auto;
+}
+.ce-turn-order .tiny { margin-right: 4px; white-space: nowrap; }
+.ce-turn-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line); font-size: .78rem;
+  background: var(--panel); white-space: nowrap;
+}
+.ce-turn-chip.now {
+  border-color: var(--gold); color: var(--gold); font-weight: 700;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.ce-turn-chip.done { opacity: .5; }
+.ce-turn-chip.enemy { border-color: color-mix(in srgb, var(--red) 40%, var(--line)); }
+
+/* HUD inferior estilo JRPG */
+.ce-party-hud {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.ce-hud-card {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  align-items: center;
+}
+.ce-hud-card.active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent);
+}
+.ce-hud-card.defeated { opacity: .55; }
+.ce-hud-face {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: var(--unit-bg, var(--panel));
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; font-size: 1.2rem;
+}
+.ce-hud-face img { width: 100%; height: 100%; object-fit: cover; }
+.ce-hud-name { font-weight: 700; font-size: .85rem; line-height: 1.2; }
+.ce-hud-bars { margin-top: 3px; }
+.ce-hud-bars .bar { height: 7px !important; margin: 2px 0 !important; }
+.ce-hud-vals { font-size: .7rem; color: var(--muted); }
+
+/* Números flutuantes */
+.ce-float-num {
+  position: fixed; z-index: 20000; pointer-events: none;
+  font-weight: 800; font-size: 1.15rem;
+  text-shadow: 0 1px 3px rgba(0,0,0,.85);
+  animation: ceFloatUp 1.1s ease-out forwards;
+}
+.ce-float-num.dmg { color: #ff6b6b; }
+.ce-float-num.heal { color: #4ade80; }
+.ce-float-num.mana { color: #60a5fa; }
+.ce-float-num.crit { color: #fbbf24; font-size: 1.35rem; }
+.ce-float-num.miss { color: #94a3b8; font-size: .95rem; }
+@keyframes ceFloatUp {
+  0% { opacity: 0; transform: translateY(8px) scale(.9); }
+  15% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-36px) scale(1.05); }
+}
+
+/* Menu de ações em categorias */
+.ce-action-menu {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (max-width: 560px) {
+  .ce-action-menu { grid-template-columns: 1fr; }
+  .ce-battle-stage { min-height: 140px; }
+  .ce-stage-sprite { width: 42px; height: 42px; font-size: 1.1rem; }
+}
+.ce-action-cats {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.ce-action-cats button {
+  text-align: left; min-height: 40px;
+}
+.ce-action-cats button.sel {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.ce-action-panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--panel2);
+  min-height: 120px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ce-float-num, .ce-stage-sprite.hit, .ce-stage-sprite.active {
+    animation: none !important;
+  }
 }
 
 </style>
@@ -2768,13 +2956,19 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
       </div>
     </div>
 
+    <div id="ceTurnOrder66" class="ce-turn-order" aria-label="Ordem de turnos"><span class="tiny">Ordem:</span></div>
+    <div class="ce-battle-stage" id="ceBattleStage66" aria-label="Campo de batalha">
+      <div class="ce-stage-side allies" id="ceStageAllies66"></div>
+      <div class="ce-stage-side enemies" id="ceStageEnemies66"></div>
+    </div>
+    <div id="cePartyHud66" class="ce-party-hud" aria-label="Painel dos personagens"></div>
     <div class="battle-lanes">
       <div class="battle-lane lane-allies">
-        <div class="battle-lane-title ally">⚔ Aliados</div>
+        <div class="battle-lane-title ally">⚔ Aliados · detalhes</div>
         <div id="unitsAllies64" class="cards" role="list"></div>
       </div>
       <div class="battle-lane lane-enemies">
-        <div class="battle-lane-title enemy">☠ Inimigos</div>
+        <div class="battle-lane-title enemy">☠ Inimigos · detalhes</div>
         <div id="unitsEnemies64" class="cards" role="list"></div>
       </div>
     </div>
@@ -2785,17 +2979,29 @@ html[data-text-size="maior"] .panel { padding: 11px 12px; }
   <section class="panel">
     <h2>Ações do turno</h2>
     <div class="notice">Role os dados fisicamente fora do site. Depois, selecione o resultado obtido. O simulador não rola dados.</div>
-    <div class="actions battle-actions-64" style="margin-top:10px">
-      <button id="basicBtn">⚔ Ataque básico</button>
-      <button class="secondary" id="skillBtn">✦ Habilidade</button>
-      <button class="secondary" id="healBtn">❤ Recuperar HP</button>
-      <button class="secondary" id="manaBtn">💧 Recuperar Mana</button>
-      <button class="secondary" id="effectBtn">✧ Efeitos</button>
-      <button class="secondary" id="passiveBtn">◎ Habilidades ativas</button>
-      <button class="secondary" id="battleInventoryBtn">🎒 Inventário / Item</button>
-      <button class="secondary" id="editBtn">✎ Editar</button>
+    <div class="ce-action-menu">
+      <div class="ce-action-cats" id="ceActionCats66">
+        <button type="button" class="sel" data-cat="attack">⚔ Atacar</button>
+        <button type="button" class="secondary" data-cat="special">✦ Especial</button>
+        <button type="button" class="secondary" data-cat="magic">✧ Mágica</button>
+        <button type="button" class="secondary" data-cat="defend">🛡 Defender</button>
+        <button type="button" class="secondary" data-cat="items">🎒 Itens</button>
+        <button type="button" class="secondary" data-cat="more">··· Mais</button>
+      </div>
+      <div class="ce-action-panel" id="ceActionPanel66">
+        <div class="actions battle-actions-64" id="ceActionButtons66">
+          <button id="basicBtn">⚔ Ataque básico</button>
+          <button class="secondary" id="skillBtn">✦ Habilidade</button>
+          <button class="secondary" id="healBtn">❤ Recuperar HP</button>
+          <button class="secondary" id="manaBtn">💧 Recuperar Mana</button>
+          <button class="secondary" id="effectBtn">✧ Efeitos</button>
+          <button class="secondary" id="passiveBtn">◎ Habilidades ativas</button>
+          <button class="secondary" id="battleInventoryBtn">🎒 Inventário / Item</button>
+          <button class="secondary" id="editBtn">✎ Editar</button>
+        </div>
+        <p class="small muted" id="actionHint">Escolha o participante ativo e uma ação.</p>
+      </div>
     </div>
-    <p class="small muted" id="actionHint">Escolha o participante ativo e uma ação.</p>
   </section>
 
   <section class="panel battle-summary-panel" style="align-self:start">
@@ -12847,6 +13053,189 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  $('evoLevelBtn').addEventListener('click',evolve);
  $('evoSpendBtn').addEventListener('click',()=>{const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);const a=Math.max(0,integer($('evoSpendStr').value)),b=Math.max(0,integer($('evoSpendMagic').value)),d=Math.max(0,integer($('evoSpendDef').value)),total=a+b+d;if(total<1){alert('Informe pelo menos 1 ponto.');return;}if(total>integer(c.evoPoints)){alert('Você não possui pontos suficientes.');return;}c.str=num(c.str)+a;c.magic=num(c.magic)+b;c.def=num(c.def)+d;c.evoPoints=integer(c.evoPoints)-total;c.baseStats=c.baseStats||{};c.baseStats.str=num(c.baseStats.str)+a;c.baseStats.magic=num(c.baseStats.magic)+b;c.baseStats.def=num(c.baseStats.def)+d;syncCharacter(c);renderOverview();});
 })();
+
+// ========== ATUALIZAÇÃO 66 — Arena visual + HP verde + floats ==========
+(function initUpdate66() {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function floatNum(text, kind, anchorEl) {
+    if (reduced) return;
+    const el = document.createElement('div');
+    el.className = 'ce-float-num ' + (kind || 'dmg');
+    el.textContent = text;
+    let x = window.innerWidth / 2, y = window.innerHeight / 3;
+    try {
+      if (anchorEl && anchorEl.getBoundingClientRect) {
+        const r = anchorEl.getBoundingClientRect();
+        x = r.left + r.width / 2 + (Math.random() * 24 - 12);
+        y = r.top + 8 + (Math.random() * 10);
+      }
+    } catch (e) {}
+    el.style.left = Math.max(8, Math.min(window.innerWidth - 80, x)) + 'px';
+    el.style.top = Math.max(8, y) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+  window.ceFloatNum66 = floatNum;
+
+  function updateStageAndHud() {
+    const stageA = document.getElementById('ceStageAllies66');
+    const stageE = document.getElementById('ceStageEnemies66');
+    const hud = document.getElementById('cePartyHud66');
+    const order = document.getElementById('ceTurnOrder66');
+    if (!state || !Array.isArray(state.units)) return;
+
+    if (stageA && stageE) {
+      stageA.innerHTML = '';
+      stageE.innerHTML = '';
+      state.units.forEach((u, i) => {
+        const isEnemy = u.kind === 'Monstro' || u.kind === 'Inimigo';
+        const sp = document.createElement('div');
+        sp.className = 'ce-stage-sprite' +
+          (i === state.active ? ' active' : '') +
+          ((u.defeated || (Number(u.hp)||0) <= 0) ? ' defeated' : '');
+        sp.dataset.unitIndex = String(i);
+        sp.title = u.name + (i === state.active ? ' · turno atual' : '');
+        if (u.image) {
+          const img = document.createElement('img');
+          img.src = u.image; img.alt = u.name || '';
+          sp.appendChild(img);
+        } else {
+          sp.textContent = isEnemy ? '☠' : '⚔';
+        }
+        sp.onclick = () => {
+          if (typeof state !== 'undefined') {
+            state.active = i;
+            try { if (typeof render === 'function') render(); } catch (e) {}
+          }
+        };
+        (isEnemy ? stageE : stageA).appendChild(sp);
+      });
+    }
+
+    if (hud) {
+      const allies = state.units.filter(u => u.kind !== 'Monstro' && u.kind !== 'Inimigo');
+      const list = allies.length ? allies : state.units.filter(u => u.kind === 'Personagem');
+      // show all non-monsters first; if empty show all
+      const show = list.length ? list : state.units;
+      hud.innerHTML = show.map((u) => {
+        const i = state.units.indexOf(u);
+        const hpPct = u.maxHp ? Math.max(0, Math.min(100, (Number(u.hp)||0) / u.maxHp * 100)) : 0;
+        const mpPct = u.maxMana ? Math.max(0, Math.min(100, (Number(u.mana)||0) / u.maxMana * 100)) : 0;
+        const face = u.image
+          ? '<img src="' + String(u.image).replace(/"/g, '') + '" alt="">'
+          : (u.kind === 'Monstro' ? '☠' : '⚔');
+        return '<div class="ce-hud-card' + (i === state.active ? ' active' : '') +
+          ((u.defeated || (Number(u.hp)||0)<=0) ? ' defeated' : '') + '" data-hud="' + i + '">' +
+          '<div class="ce-hud-face">' + face + '</div>' +
+          '<div><div class="ce-hud-name">' + (u.name || '?') + '</div>' +
+          '<div class="ce-hud-vals">HP ' + (Number(u.hp)||0) + '/' + (Number(u.maxHp)||0) +
+          ' · MP ' + (Number(u.mana)||0) + '/' + (Number(u.maxMana)||0) + '</div>' +
+          '<div class="ce-hud-bars">' +
+          '<div class="bar"><i style="width:' + hpPct + '%"></i></div>' +
+          '<div class="bar mana"><i style="width:' + mpPct + '%"></i></div>' +
+          '</div></div></div>';
+      }).join('');
+      hud.querySelectorAll('[data-hud]').forEach(el => {
+        el.onclick = () => {
+          state.active = Number(el.dataset.hud);
+          try { render(); } catch (e) {}
+        };
+      });
+    }
+
+    if (order) {
+      const chips = state.units.map((u, i) => {
+        const isEnemy = u.kind === 'Monstro' || u.kind === 'Inimigo';
+        let cls = 'ce-turn-chip' + (isEnemy ? ' enemy' : '');
+        if (i === state.active) cls += ' now';
+        else if (i < state.active) cls += ' done';
+        return '<span class="' + cls + '">' + (i === state.active ? '▶ ' : '') +
+          (u.name || ('#' + (i+1))) + '</span>';
+      }).join('');
+      order.innerHTML = '<span class="tiny">Ordem · Rodada ' + (state.round || 1) + ':</span>' +
+        (chips || '<span class="tiny muted">Sem participantes</span>');
+    }
+  }
+
+  // Hook render
+  if (typeof render === 'function') {
+    const _render = render;
+    window.render = render = function() {
+      const r = _render.apply(this, arguments);
+      try { updateStageAndHud(); } catch (e) { console.warn('stage66', e); }
+      return r;
+    };
+  }
+
+  // Floating numbers when HP/Mana changes (observe after actions)
+  const lastHp = new Map();
+  function watchResources() {
+    if (!state || !state.units) return;
+    state.units.forEach((u, i) => {
+      const key = (u.id || u.name || i) + '';
+      const prev = lastHp.get(key);
+      const cur = { hp: Number(u.hp)||0, mana: Number(u.mana)||0 };
+      if (prev) {
+        const anchor = document.querySelector('.ce-stage-sprite[data-unit-index="' + i + '"]') ||
+          document.querySelector('[data-unit-index="' + i + '"]');
+        if (cur.hp < prev.hp) {
+          floatNum('-' + (prev.hp - cur.hp), 'dmg', anchor);
+          if (anchor) { anchor.classList.add('hit'); setTimeout(() => anchor.classList.remove('hit'), 400); }
+          try { playSfx('hit'); } catch (e) {}
+        } else if (cur.hp > prev.hp) {
+          floatNum('+' + (cur.hp - prev.hp), 'heal', anchor);
+          try { playSfx('heal'); } catch (e) {}
+        }
+        if (cur.mana > prev.mana) floatNum('+' + (cur.mana - prev.mana) + ' MP', 'mana', anchor);
+        else if (cur.mana < prev.mana) floatNum('-' + (prev.mana - cur.mana) + ' MP', 'mana', anchor);
+      }
+      lastHp.set(key, cur);
+    });
+  }
+  if (typeof render === 'function') {
+    const _r2 = render;
+    window.render = render = function() {
+      const out = _r2.apply(this, arguments);
+      try { watchResources(); } catch (e) {}
+      return out;
+    };
+  }
+
+  // Action category filter (visual only — buttons still work)
+  const cats = document.getElementById('ceActionCats66');
+  const panelBtns = () => document.querySelectorAll('#ceActionButtons66 button');
+  const catMap = {
+    attack: ['basicBtn'],
+    special: ['skillBtn', 'passiveBtn'],
+    magic: ['skillBtn', 'manaBtn'],
+    defend: ['effectBtn'],
+    items: ['battleInventoryBtn', 'healBtn'],
+    more: ['editBtn', 'effectBtn', 'passiveBtn', 'healBtn', 'manaBtn']
+  };
+  if (cats) {
+    cats.querySelectorAll('[data-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cats.querySelectorAll('[data-cat]').forEach(b => {
+          b.classList.toggle('sel', b === btn);
+          b.classList.toggle('secondary', b !== btn);
+        });
+        const ids = catMap[btn.dataset.cat] || [];
+        panelBtns().forEach(b => {
+          const show = !ids.length || ids.includes(b.id);
+          b.style.display = show ? '' : 'none';
+        });
+        try { playSfx('ui'); } catch (e) {}
+      });
+    });
+  }
+
+  // Initial paint
+  setTimeout(() => { try { updateStageAndHud(); } catch (e) {} }, 100);
+
+  console.info('[Crônicas do Éter] Atualização 66 carregada');
+})();
+
 </script>
 
 </body>
