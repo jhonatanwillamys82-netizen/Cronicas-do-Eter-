@@ -1,13 +1,13 @@
-const CACHE = 'cronicas-eter-v70-enhance';
+const CACHE = 'cronicas-eter-v72-share';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
   './icon.png', './icon-192.png', './icon-512.png', './icon-180.png',
-  './favicon-32.png'
+  './favicon-32.png', './COMPARTILHAMENTO.md'
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).catch(()=>{})));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(
