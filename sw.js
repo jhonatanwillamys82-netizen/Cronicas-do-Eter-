@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v70-enhance';
+const CACHE = 'cronicas-eter-v78-evo-skills';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
@@ -7,7 +7,7 @@ const FILES = [
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).catch(()=>{})));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(

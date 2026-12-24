@@ -13393,8 +13393,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  function renderSkills(c){
   const list=Array.isArray(c.skills)?c.skills:[];if(!list.length){$('evoSkillsList').innerHTML='<div class="evo-empty">Este personagem não possui habilidades cadastradas.</div>';return;}
   const pc=charCfg(c);
-  $('evoSkillsList').innerHTML=list.map((s,i)=>{const key=skillKey(s,i),v=pc.skills[key]||{power:0,cost:0,cooldown:0};return `<div class="evo-card" data-evo-skill="${esc(key)}"><div class="evo-card-head"><b>${esc(s.name||'Habilidade '+(i+1))}</b><span class="evo-tag">${esc(s.type||s.kind||'Habilidade')}</span></div><div class="evo-note">Atuais — Potência: ${num(s.power??s.damage)} • Mana: ${num(s.cost??s.manaCost)} • Recarga: ${num(s.cooldown??s.recharge)} turnos</div><div class="evo-fields"><label>Potência por nível<input data-field="power" type="number" step="any" value="${num(v.power)}"></label><label>Alteração de Mana por nível<input data-field="cost" type="number" step="any" value="${num(v.cost)}"></label><label>Alteração de recarga por nível<input data-field="cooldown" type="number" step="any" value="${num(v.cooldown)}"></label></div><button type="button" class="small-btn evo-save-skill" style="margin-top:9px">Salvar esta habilidade</button></div>`;}).join('');
-  $('evoSkillsList').querySelectorAll('.evo-save-skill').forEach(btn=>btn.addEventListener('click',()=>{const card=btn.closest('[data-evo-skill]'),key=card.dataset.evoSkill;const v={};card.querySelectorAll('[data-field]').forEach(inp=>v[inp.dataset.field]=num(inp.value));charCfg(c).skills[key]=v;persistOnly(c);btn.textContent='Salvo ✓';setTimeout(()=>btn.textContent='Salvar esta habilidade',1300);}));
+  $('evoSkillsList').innerHTML=list.map((s,i)=>{const key=skillKey(s,i),v=pc.skills[key]||{power:0,cost:0,cooldown:0};return `<div class="evo-card" data-evo-skill="${esc(key)}"><div class="evo-card-head"><b>${esc(s.name||'Habilidade '+(i+1))}</b><span class="evo-tag">${esc(s.type||s.kind||'Habilidade')}</span></div><div class="evo-note">Atuais — Potência: ${num(s.power??s.damage)} • Mana: ${num(s.cost??s.manaCost)} • Recarga: ${num(s.cooldown??s.recharge)} turnos</div><div class="evo-fields"><label>Potência por nível<input data-field="power" type="number" step="any" value="${num(v.power)}"></label><label>Alteração de Mana por nível<input data-field="cost" type="number" step="any" value="${num(v.cost)}"></label><label>Nova recarga (substitui)<input data-field="cooldown" title="Valor que passará a ser a recarga oficial da habilidade (substitui a atual). Use 0 para não alterar." type="number" step="any" value="${num(v.cooldown)}"></label></div><button type="button" class="small-btn evo-save-skill" style="margin-top:9px">Salvar esta habilidade</button></div>`;}).join('');
+  $('evoSkillsList').querySelectorAll('.evo-save-skill').forEach(btn=>btn.addEventListener('click',()=>{const card=btn.closest('[data-evo-skill]'),key=card.dataset.evoSkill;const v={};card.querySelectorAll('[data-field]').forEach(inp=>v[inp.dataset.field]=num(inp.value));charCfg(c).skills[key]=v;try{c.evoProgression=charCfg(c);}catch(e){}persistOnly(c);try{if(typeof save==='function')save();}catch(e){}try{if(typeof saveCharLib==='function')saveCharLib();}catch(e){}btn.textContent='Salvo ✓';setTimeout(()=>btn.textContent='Salvar esta habilidade',1300);}));
  }
  function modGroups(c){
   const im=typeof normalizeIdentityMods==='function'?normalizeIdentityMods(c.identityMods||{}):(c.identityMods||{});
@@ -13435,25 +13435,95 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  $('evoCharacter').addEventListener('change',renderOverview);/* v64: botão Configurações gerais removido da UI */ const _evoSetBtn=$('evoSettingsBtn'); if(_evoSetBtn)_evoSetBtn.addEventListener('click',()=>{$('evoSettings').style.display=$('evoSettings').style.display==='none'?'block':'none';});
  $('evoMode').addEventListener('change',()=>{cfg.mode=$('evoMode').value;saveCfg();});$('evoClass').addEventListener('change',loadAuto);
  $('evoSaveAuto').addEventListener('click',()=>{const cls=$('evoClass').value;if(!cls)return;cfg.classes[cls]={str:num($('evoAutoStr').value),magic:num($('evoAutoMagic').value),def:num($('evoAutoDef').value),power:num($('evoAutoPower').value),cost:num($('evoAutoCost').value),cooldown:num($('evoAutoCd').value)};saveCfg();alert('Configuração antiga da classe salva.');});
- function applyField(obj,keys,delta,min=0){for(const k of keys){if(obj[k]!==undefined){obj[k]=Math.max(min,num(obj[k])+delta);return;}}}
+ /* Atualização 78 — aplicação permanente de potência/Mana/recarga nas habilidades */
+ function applyField(obj,keys,delta,min=0){
+  /* Soma delta no primeiro campo existente; se nenhum existir, cria o primeiro da lista. */
+  if(!obj||!delta)return;
+  for(const k of keys){
+    if(obj[k]!==undefined&&obj[k]!==null&&obj[k]!==''){
+      obj[k]=Math.max(min,num(obj[k])+delta);
+      /* sincroniza aliases */
+      for(const k2 of keys){if(k2!==k)obj[k2]=obj[k];}
+      return;
+    }
+  }
+  obj[keys[0]]=Math.max(min,delta);
+  for(let i=1;i<keys.length;i++)obj[keys[i]]=obj[keys[0]];
+ }
+ function setCooldownAbsolute(s,value){
+  const v=Math.max(0,num(value));
+  s.cooldown=v;
+  if('recharge' in s)s.recharge=v;
+ }
+ function previewSkillEvolve(s,v,cls,autoMode){
+  const power=num(s.power??s.damage),cost=num(s.cost??s.manaCost),cd=num(s.cooldown??s.recharge);
+  let powerDelta=num(v.power),costDelta=num(v.cost);
+  if(autoMode){powerDelta+=num(cls.power);costDelta-=num(cls.cost);}
+  const np=Math.max(0,power+powerDelta);
+  const nc=Math.max(0,cost+costDelta);
+  /* Recarga: valor informado SUBSTITUI a recarga atual (não soma). 0 = sem alteração. */
+  let nd=cd;
+  const cdConfigured=v.cooldown!==undefined&&v.cooldown!==null&&String(v.cooldown).trim()!=='';
+  if(cdConfigured&&num(v.cooldown)!==0)nd=Math.max(0,num(v.cooldown));
+  else if(autoMode&&num(cls.cooldown))nd=Math.max(0,cd-num(cls.cooldown));
+  return {power,cost,cd,np,nc,nd,changed:(np!==power||nc!==cost||nd!==cd)};
+ }
+ function applySkillEvolve(s,v,cls,autoMode){
+  let powerDelta=num(v.power),costDelta=num(v.cost);
+  if(autoMode){powerDelta+=num(cls.power);costDelta-=num(cls.cost);}
+  /* B) Potência: SOMA */
+  if(powerDelta)applyField(s,['power','damage'],powerDelta,0);
+  /* C) Mana: aplica delta (positivo aumenta, negativo reduz), mínimo 0 */
+  if(costDelta)applyField(s,['cost','manaCost'],costDelta,0);
+  /* A) Recarga: SUBSTITUI pelo valor informado quando != 0 */
+  const cdConfigured=v.cooldown!==undefined&&v.cooldown!==null&&String(v.cooldown).trim()!=='';
+  if(cdConfigured&&num(v.cooldown)!==0){
+    setCooldownAbsolute(s,v.cooldown);
+  }else if(autoMode&&num(cls.cooldown)){
+    const cur=num(s.cooldown??s.recharge);
+    setCooldownAbsolute(s,Math.max(0,cur-num(cls.cooldown)));
+  }
+ }
  function evolve(){
   const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);
   const level=integer(c.level)||1,need=Math.max(1,integer(c.xpNext)||100),xp=Math.max(0,integer(c.xp));if(xp<need){alert('XP insuficiente para evoluir.');return;}
   const pc=charCfg(c),nextNeed=need+100,skillChanges=[],modChanges=[];
-  (c.skills||[]).forEach((s,i)=>{const v=pc.skills[skillKey(s,i)]||{},power=num(s.power??s.damage),cost=num(s.cost??s.manaCost),cd=num(s.cooldown??s.recharge);const np=Math.max(0,power+num(v.power)),nc=Math.max(0,cost+num(v.cost)),nd=Math.max(0,cd+num(v.cooldown));if(np!==power||nc!==cost||nd!==cd)skillChanges.push(`${s.name||'Habilidade '+(i+1)}: potência ${power}→${np}, Mana ${cost}→${nc}, recarga ${cd}→${nd}`);});
+  const clsPreview=profile(c.className||'Sem classe');
+  const autoMode=cfg.mode==='automatic';
+  (c.skills||[]).forEach((s,i)=>{
+    const v=pc.skills[skillKey(s,i)]||{};
+    const p=previewSkillEvolve(s,v,clsPreview,autoMode);
+    if(p.changed)skillChanges.push(`${s.name||'Habilidade '+(i+1)}: potência ${p.power}→${p.np}, Mana ${p.cost}→${p.nc}, recarga ${p.cd}→${p.nd}`);
+  });
   const im=typeof normalizeIdentityMods==='function'?normalizeIdentityMods(c.identityMods||{}):(c.identityMods||{});
   ['race','subRace','class','subClass'].forEach(group=>(im[group]||[]).forEach((m,i)=>{const v=pc.mods[group+'|'+i];if(v&&num(v.value)!==0)modChanges.push(`${group} — ${m.stat}: ${num(m.value)}→${num(m.value)+num(v.value)}`);}));
   const preview=[`Nível: ${level} → ${level+1}`,`XP: ${xp} → ${xp-need} (consumidos ${need})`,`Próximo requisito: ${nextNeed}`,`HP máximo: ${num(c.maxHp)} → ${num(c.maxHp)+10}`,`Mana máxima: ${num(c.maxMana)} → ${num(c.maxMana)+10}`,'Pontos recebidos: +4',...(skillChanges.length?['','HABILIDADES',...skillChanges]:[]),...(modChanges.length?['','MODIFICADORES',...modChanges]:[])].join('\n');
   if(!confirm('Confirmar evolução?\n\n'+preview))return;
   c.level=level+1;c.xp=xp-need;c.xpNext=nextNeed;c.maxHp=num(c.maxHp)+10;c.maxMana=num(c.maxMana)+10;c.evoPoints=integer(c.evoPoints)+4;c.hp=Math.min(num(c.hp),c.maxHp);c.mana=Math.min(num(c.mana),c.maxMana);
   const cls=profile(c.className||'Sem classe');
-  // Mantém a configuração automática antiga de classe, mas evita duplicar o mesmo bônus quando o usuário usa o modo personalizado.
   if(cfg.mode==='automatic'){c.str=num(c.str)+num(cls.str);c.magic=num(c.magic)+num(cls.magic);c.def=num(c.def)+num(cls.def);c.baseStats=c.baseStats||{};c.baseStats.str=num(c.baseStats.str)+num(cls.str);c.baseStats.magic=num(c.baseStats.magic)+num(cls.magic);c.baseStats.def=num(c.baseStats.def)+num(cls.def);}
-  (c.skills||[]).forEach((s,i)=>{const v=pc.skills[skillKey(s,i)]||{};let powerDelta=num(v.power),costDelta=num(v.cost),cdDelta=num(v.cooldown);if(cfg.mode==='automatic'){powerDelta+=num(cls.power);costDelta-=num(cls.cost);cdDelta-=num(cls.cooldown);}applyField(s,['power','damage'],powerDelta);applyField(s,['cost','manaCost'],costDelta);applyField(s,['cooldown','recharge'],cdDelta);});
+  /* Aplica habilidades de forma permanente no objeto da ficha */
+  if(!Array.isArray(c.skills))c.skills=[];
+  c.skills.forEach((s,i)=>{
+    const v=pc.skills[skillKey(s,i)]||{};
+    applySkillEvolve(s,v,cls,autoMode);
+  });
   ['race','subRace','class','subClass'].forEach(group=>(im[group]||[]).forEach((m,i)=>{const v=pc.mods[group+'|'+i];if(v&&num(v.value)!==0)m.value=num(m.value)+num(v.value);}));
   c.identityMods=im;c.baseStats=c.baseStats||{};c.baseStats.maxHp=num(c.baseStats.maxHp|| (c.maxHp-10))+10;c.baseStats.maxMana=num(c.baseStats.maxMana|| (c.maxMana-10))+10;
-  syncCharacter(c);render();alert('Personagem evoluiu com sucesso!');
+  /* Persistência: biblioteca + batalhas + localStorage */
+  try{
+    /* Garante evoProgression e skills serializáveis */
+    c.evoProgression=charCfg(c);
+    c.skills=(c.skills||[]).map(s=>{try{return JSON.parse(JSON.stringify(s));}catch(e){return s;}});
+  }catch(e){}
+  syncCharacter(c);
+  try{if(typeof save==='function')save();}catch(e){}
+  try{if(typeof saveCharLib==='function')saveCharLib();}catch(e){}
+  try{if(typeof render==='function')render();}catch(e){}
+  try{renderOverview();}catch(e){}
+  alert('Personagem evoluiu com sucesso! Potência, Mana e recargas das habilidades foram salvos na ficha.');
  }
+
  $('evoLevelBtn').addEventListener('click',evolve);
  $('evoSpendBtn').addEventListener('click',()=>{const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);const a=Math.max(0,integer($('evoSpendStr').value)),b=Math.max(0,integer($('evoSpendMagic').value)),d=Math.max(0,integer($('evoSpendDef').value)),total=a+b+d;if(total<1){alert('Informe pelo menos 1 ponto.');return;}if(total>integer(c.evoPoints)){alert('Você não possui pontos suficientes.');return;}c.str=num(c.str)+a;c.magic=num(c.magic)+b;c.def=num(c.def)+d;c.evoPoints=integer(c.evoPoints)-total;c.baseStats=c.baseStats||{};c.baseStats.str=num(c.baseStats.str)+a;c.baseStats.magic=num(c.baseStats.magic)+b;c.baseStats.def=num(c.baseStats.def)+d;syncCharacter(c);renderOverview();});
 })();
