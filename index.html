@@ -2912,6 +2912,31 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .evo-progress{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .evo-empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 @media(max-width:560px){#evolutionOverlay{padding:4px}.evolution-wrap{margin:3px auto;padding:10px;border-radius:13px}.evo-section{padding:10px}.evo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.evo-stat{padding:9px}.evo-config-list{max-height:none}}
+
+/* Atualização 71 — restauração do painel simples de Ações (referência: Atualização 63) */
+.ce-actions-restore71 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 10px;
+}
+.ce-actions-restore71 button {
+  min-height: 46px;
+  width: 100%;
+  font-weight: 650;
+  white-space: normal;
+}
+@media (max-width: 420px) {
+  .ce-actions-restore71 { grid-template-columns: 1fr; gap: 7px; }
+  .ce-actions-restore71 button { min-height: 43px; }
+}
+/* Deixar as transições de HP/Mana mais lentas e perceptíveis que na Atualização 70. */
+.bar > i, .hp-fill, .mana-fill, [data-bar="hp"], [data-bar="mana"] {
+  transition: width 900ms cubic-bezier(.22,.8,.25,1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar > i, .hp-fill, .mana-fill, [data-bar="hp"], [data-bar="mana"] { transition: none !important; }
+}
 </style>
 </head>
 <body>
@@ -3281,37 +3306,16 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   <section class="panel">
     <h2>Ações do turno</h2>
     <div class="notice">Role os dados fisicamente fora do site. Depois, selecione o resultado obtido. O simulador não rola dados.</div>
-    <div class="ce-action-menu">
-      <div class="ce-action-cats67" id="ceActionCats67">
-        <button type="button" class="sel" id="ceBtnCombat68" data-cat="combat">⚔ Combate</button>
-        <button type="button" class="secondary" id="ceBtnItems67" data-cat="items">🎒 Itens / Inventário</button>
-      </div>
-      <div class="ce-action-panel" id="ceActionPanel67">
-        <div class="ce-combat-direct70" id="ceCombatDirect70">
-          <button type="button" id="ceBtnBasic70">⚔ Ataque básico</button>
-          <button type="button" class="secondary" id="ceBtnSkills70">✦ Habilidades especiais</button>
-        </div>
-        <div class="ce-combat-sub67" id="ceCombatSub68" style="display:none">
-          <button type="button" class="sel" id="ceBtnAtaques68">Ataques</button>
-          <button type="button" class="secondary" id="ceBtnAtivas68">Habilidades ativas</button>
-        </div>
-        <div id="ceAttackList67" class="ce-attack-list" style="display:none" aria-label="Lista de ataques"></div>
-        <div id="ceActivesList68" class="ce-attack-list" style="display:none" aria-label="Habilidades ativas"></div>
-        <div id="ceItemsHint67" class="notice" style="display:none">Abra o inventário do participante ativo para usar poções e consumíveis. O turno não avança automaticamente.</div>
-        <!-- botões legados ocultos: mantêm handlers e IDs -->
-        <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
-          <button id="basicBtn">Ataque básico</button>
-          <button id="skillBtn">Habilidade</button>
-          <button id="healBtn">Recuperar HP</button>
-          <button id="manaBtn">Recuperar Mana</button>
-          <button id="effectBtn">Efeitos</button>
-          <button id="passiveBtn">Habilidades ativas</button>
-          <button id="battleInventoryBtn">Inventário</button>
-          <button id="editBtn">Editar</button>
-        </div>
-        <p class="small muted" id="actionHint">Escolha Combate ou Itens / Inventário.</p>
-      </div>
+    <div class="ce-actions-restore71" id="ceActionsRestore71">
+      <button type="button" id="basicBtn">⚔ Ataque base</button>
+      <button type="button" id="skillBtn" class="secondary">✦ Habilidades especiais</button>
+      <button type="button" id="passiveBtn" class="secondary">◎ Habilidades ativas</button>
+      <button type="button" id="editBtn" class="secondary">✎ Editar participante</button>
+      <button type="button" id="battleInventoryBtn" class="secondary">🎒 Inventário / itens</button>
+      <button type="button" id="manaBtn" class="secondary">💧 Recuperar Mana</button>
+      <button type="button" id="healBtn" class="secondary">❤ Recuperar HP</button>
     </div>
+    <p class="small muted" id="actionHint">Selecione um participante e escolha uma ação.</p>
   </section>
 
   <section class="panel battle-summary-panel" style="align-self:start">
