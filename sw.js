@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v68-battle-cleanup';
+const CACHE = 'cronicas-eter-v69-lib-order';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
