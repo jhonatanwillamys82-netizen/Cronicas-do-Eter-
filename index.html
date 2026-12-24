@@ -4140,6 +4140,8 @@ function snapshotUnitForStorage(u) {
     subClass: u.subClass || '',
     identityMods: normalizeIdentityMods(u.identityMods),
     evoProgression: deepClone(u.evoProgression || { skills: {}, mods: {} }),
+    evoRev: Math.max(0, Math.floor(Number(u.evoRev) || 0)), /* v80: revisão de evolução (impede cópias antigas de sobrescreverem valores evoluídos) */
+    evoPoints: Math.max(0, Math.floor(Number(u.evoPoints) || 0)),
     basicAttack: u.basicAttack && typeof u.basicAttack === 'object' ? {
       name: String(u.basicAttack.name || 'Ataque básico').slice(0, 60),
       power: Math.max(0, Math.floor(Number(u.basicAttack.power) || 0)),
@@ -4213,6 +4215,8 @@ function unitFromStoredRecord(rec, opts) {
     } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
     critFailAttr: (snap.critFailAttr === 'magic' || snap.critFailAttr === 'both') ? snap.critFailAttr : 'str',
     level: snap.level || 1,
+    evoRev: Math.max(0, Math.floor(Number(snap.evoRev) || 0)),
+    evoPoints: Math.max(0, Math.floor(Number(snap.evoPoints) || 0)),
     evoProgression: snap.evoProgression && typeof snap.evoProgression==='object' ? deepClone(snap.evoProgression) : undefined, /* v79: mantém a configuração de evolução ao entrar em batalha */
     xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
     points: Math.max(0, Number(snap.points)||0), evoPoints: Math.max(0, Number(snap.evoPoints)||0),
@@ -4283,8 +4287,56 @@ function unitFromStoredRecord(rec, opts) {
   return unit;
 }
 
+/* Atualização 80 — fonte única de verdade para os valores evoluídos.
+   A Biblioteca guarda a revisão de evolução (evoRev). Uma cópia de batalha com revisão menor é
+   "antiga": ela é atualizada a partir da Biblioteca e NUNCA sobrescreve a Biblioteca. */
+function ceLibRecordFor(u) {
+  if (!u || !u.fromCharLib || typeof charLib === 'undefined' || !Array.isArray(charLib)) return null;
+  return charLib.find(x => String(x.id) === String(u.fromCharLib)) || null;
+}
+function ceUnitIsStaleVsLib(u, rec) {
+  rec = rec || ceLibRecordFor(u);
+  return !!rec && (Number(rec.evoRev) || 0) > (Number(u.evoRev) || 0);
+}
+function ceReconcileUnitFromLib(u, rec) {
+  rec = rec || ceLibRecordFor(u);
+  if (!u || !rec) return false;
+  const copy = (v) => { try { return JSON.parse(JSON.stringify(v)); } catch (e) { return v; } };
+  const libSk = Array.isArray(rec.skills) ? rec.skills : [];
+  const used = new Set();
+  const find = (s, i) => {
+    let k = -1;
+    if (s.id != null) k = libSk.findIndex((x, j) => !used.has(j) && x.id === s.id);
+    if (k < 0) k = libSk.findIndex((x, j) => !used.has(j) && x.name === s.name);
+    if (k < 0 && libSk[i] && !used.has(i)) k = i;
+    if (k >= 0) used.add(k);
+    return k >= 0 ? libSk[k] : null;
+  };
+  if (!Array.isArray(u.skills)) u.skills = [];
+  u.skills.forEach((s, i) => {
+    const l = find(s, i);
+    if (!l) return;
+    ['power', 'damage', 'cost', 'manaCost', 'cooldown', 'recharge'].forEach(k => { if (l[k] !== undefined) s[k] = l[k]; });
+  });
+  ['level', 'xp', 'xpNext', 'maxHp', 'maxMana', 'str', 'magic', 'def', 'intelligence', 'evoPoints', 'evoRev'].forEach(k => { if (rec[k] !== undefined) u[k] = rec[k]; });
+  if (rec.baseStats) u.baseStats = copy(rec.baseStats);
+  if (rec.identityMods) u.identityMods = copy(rec.identityMods);
+  if (rec.evoProgression) u.evoProgression = copy(rec.evoProgression);
+  u.hp = Math.min(Number(u.hp) || 0, Number(u.maxHp) || 0);
+  u.mana = Math.min(Number(u.mana) || 0, Number(u.maxMana) || 0);
+  return true;
+}
+function ceReconcileAllUnits() {
+  try {
+    let n = 0;
+    const each = (arr) => (arr || []).forEach(u => { if (u && ceUnitIsStaleVsLib(u) && ceReconcileUnitFromLib(u)) n++; });
+    if (typeof state !== 'undefined' && state) { each(state.units); (state.battles || []).forEach(b => each(b.units)); }
+    return n;
+  } catch (e) { return 0; }
+}
 function syncUnitToLibrary(u) {
   if (!u || !u.syncToLib) return;
+  if (ceUnitIsStaleVsLib(u)) { ceReconcileUnitFromLib(u); return; } /* v80 */
   const snap = snapshotUnitForStorage(u);
   if (u.fromCharLib && typeof charLib !== 'undefined') {
     const idx = charLib.findIndex(x => x.id === u.fromCharLib);
@@ -4310,6 +4362,7 @@ function syncUnitToLibrary(u) {
 function syncAllLinkedUnits() {
   if (!state || !Array.isArray(state.units)) return;
   state.units.forEach(u => {
+    if (u && u.fromCharLib && ceUnitIsStaleVsLib(u)) ceReconcileUnitFromLib(u); /* v80 */
     if (u && u.syncToLib) syncUnitToLibrary(u);
   });
 }
@@ -4332,6 +4385,7 @@ function storeParticipant(index) {
   `);
 
   const doStore = (removeFromBattle) => {
+    if (ceUnitIsStaleVsLib(u)) ceReconcileUnitFromLib(u); /* v80 */
     const snap = snapshotUnitForStorage(u);
     let libId = isChar ? u.fromCharLib : u.fromBestiary;
 
@@ -11421,6 +11475,7 @@ document.getElementById('a11yTextBtn')?.addEventListener('click', () => {
 })();
 
 renderBestiary();
+try { if (ceReconcileAllUnits()) save(); } catch (e) {} /* v80: cópias antigas na batalha são atualizadas pela Biblioteca ao abrir o site */
 renderCharLib();
 render();
 
@@ -13360,38 +13415,35 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){alert('Não foi possível salvar as configurações.');}};
  const profile=cls=>({...{str:0,magic:0,def:0,power:0,cost:0,cooldown:0},...(cfg.classes[cls||'Sem classe']||{})});
  function syncCharacter(c){
-  if(!c)return;
+  if(!c)return false;
   const snap=typeof snapshotUnitForStorage==='function'?snapshotUnitForStorage(c):JSON.parse(JSON.stringify(c));
-  // v79: o registro da Biblioteca é localizado pelo vínculo (fromCharLib) quando o personagem evoluído é uma unidade de batalha
+  /* v79/v80: o registro da Biblioteca é localizado pelo vínculo (fromCharLib) quando o personagem evoluído é uma unidade de batalha */
   const libId=c.fromCharLib||c.id;
   snap.id=libId;
-  const idx=lib().findIndex(x=>String(x.id)===String(libId));if(idx>=0)lib()[idx]={...lib()[idx],...snap,id:lib()[idx].id};
-  if(typeof saveCharLib==='function')saveCharLib();
-  if(typeof state!=='undefined'&&state.units){
-    state.units.forEach(u=>{
-      if(u.fromCharLib===libId || u.fromCharLib===c.id || String(u.id)===String(c.id)){
-        const hp=u.hp,mana=u.mana;
-        Object.assign(u,JSON.parse(JSON.stringify(snap)),{
-          fromCharLib:u.fromCharLib||c.id,
-          id:u.id||c.id,
-          hp:Math.min(num(hp),num(snap.maxHp)),
-          mana:Math.min(num(mana),num(snap.maxMana))
-        });
-      }
-    });
+  const idx=lib().findIndex(x=>String(x.id)===String(libId));
+  if(idx>=0&&lib()[idx]!==c)lib()[idx]={...lib()[idx],...snap,id:lib()[idx].id};
+  let okLib=true;
+  if(typeof saveCharLib==='function')okLib=saveCharLib()!==false;
+  const rec=idx>=0?lib()[idx]:null;
+  /* demais cópias (batalha ativa e batalhas guardadas): recebem os valores evoluídos sem perder o estado de combate (efeitos, recargas em andamento, turnos) */
+  const touch=u=>{
+    if(!u||u===c)return;
+    if(u.fromCharLib===libId||u.fromCharLib===c.id||String(u.id)===String(c.id)){
+      if(rec&&typeof ceReconcileUnitFromLib==='function'){u.fromCharLib=u.fromCharLib||libId;ceReconcileUnitFromLib(u,rec);}
+      else{const hp=u.hp,mana=u.mana;Object.assign(u,JSON.parse(JSON.stringify(snap)),{fromCharLib:u.fromCharLib||c.id,id:u.id||c.id,hp:Math.min(num(hp),num(snap.maxHp)),mana:Math.min(num(mana),num(snap.maxMana))});}
+    }
+  };
+  if(typeof state!=='undefined'&&state){
+    (state.units||[]).forEach(touch);
+    (state.battles||[]).forEach(b=>(b.units||[]).forEach(touch));
   }
-  if(typeof state!=='undefined'&&Array.isArray(state.battles)){
-    state.battles.forEach(b=> (b.units||[]).forEach(u=>{
-      if(u.fromCharLib===libId || u.fromCharLib===c.id || String(u.id)===String(c.id)){
-        const hp=u.hp,mana=u.mana;
-        Object.assign(u,JSON.parse(JSON.stringify(snap)),{
-          fromCharLib:u.fromCharLib||c.id,id:u.id||c.id,
-          hp:Math.min(num(hp),num(snap.maxHp)),mana:Math.min(num(mana),num(snap.maxMana))
-        });
-      }
-    }));
-  }
-  if(typeof save==='function')save();if(typeof render==='function')render();if(typeof renderCharLib==='function')renderCharLib();
+  let okState=true;
+  try{
+    if(typeof save==='function')save();
+    if(typeof CEStore!=='undefined'&&CEStore.loadErrors&&CEStore.loadErrors.m7state)okState=false;
+  }catch(e){okState=false;}
+  if(typeof render==='function')render();if(typeof renderCharLib==='function')renderCharLib();
+  return okLib&&okState;
  }
  function statCard(label,value,percent){return `<div class="evo-stat"><b>${esc(label)}</b><strong>${esc(value)}</strong>${percent==null?'':`<div class="evo-bar"><i style="width:${Math.max(0,Math.min(100,percent))}%"></i></div>`}</div>`;}
  function renderOverview(){
@@ -13498,7 +13550,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     setCooldownAbsolute(s,Math.max(0,cur-num(cls.cooldown)));
   }
  }
+ let evolving=false;
  function evolve(){
+  if(evolving)return; /* v80: impede aplicação dupla (duplo clique) */
   const c=selected();if(!c)return;if(typeof ensureBaseStats==='function')ensureBaseStats(c);
   const level=integer(c.level)||1,need=Math.max(1,integer(c.xpNext)||100),xp=Math.max(0,integer(c.xp));if(xp<need){alert('XP insuficiente para evoluir.');return;}
   const pc=charCfg(c),nextNeed=need+100,skillChanges=[],modChanges=[];
@@ -13513,6 +13567,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   ['race','subRace','class','subClass'].forEach(group=>(im[group]||[]).forEach((m,i)=>{const v=pc.mods[group+'|'+i];if(v&&num(v.value)!==0)modChanges.push(`${group} — ${m.stat}: ${num(m.value)}→${num(m.value)+num(v.value)}`);}));
   const preview=[`Nível: ${level} → ${level+1}`,`XP: ${xp} → ${xp-need} (consumidos ${need})`,`Próximo requisito: ${nextNeed}`,`HP máximo: ${num(c.maxHp)} → ${num(c.maxHp)+10}`,`Mana máxima: ${num(c.maxMana)} → ${num(c.maxMana)+10}`,'Pontos recebidos: +4',...(skillChanges.length?['','HABILIDADES',...skillChanges]:[]),...(modChanges.length?['','MODIFICADORES',...modChanges]:[])].join('\n');
   if(!confirm('Confirmar evolução?\n\n'+preview))return;
+  evolving=true;try{
+  c.evoRev=Math.max(0,integer(c.evoRev))+1; /* v80: nova revisão — cópias antigas não podem mais sobrescrever */
   c.level=level+1;c.xp=xp-need;c.xpNext=nextNeed;c.maxHp=num(c.maxHp)+10;c.maxMana=num(c.maxMana)+10;c.evoPoints=integer(c.evoPoints)+4;c.hp=Math.min(num(c.hp),c.maxHp);c.mana=Math.min(num(c.mana),c.maxMana);
   const cls=profile(c.className||'Sem classe');
   if(cfg.mode==='automatic'){c.str=num(c.str)+num(cls.str);c.magic=num(c.magic)+num(cls.magic);c.def=num(c.def)+num(cls.def);c.baseStats=c.baseStats||{};c.baseStats.str=num(c.baseStats.str)+num(cls.str);c.baseStats.magic=num(c.baseStats.magic)+num(cls.magic);c.baseStats.def=num(c.baseStats.def)+num(cls.def);}
@@ -13530,12 +13586,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     c.evoProgression=charCfg(c);
     c.skills=(c.skills||[]).map(s=>{try{return JSON.parse(JSON.stringify(s));}catch(e){return s;}});
   }catch(e){}
-  syncCharacter(c);
-  try{if(typeof save==='function')save();}catch(e){}
-  try{if(typeof saveCharLib==='function')saveCharLib();}catch(e){}
-  try{if(typeof render==='function')render();}catch(e){}
+  const saved=syncCharacter(c);
   try{renderOverview();}catch(e){}
-  alert('Personagem evoluiu com sucesso! Potência, Mana e recargas das habilidades foram salvos na ficha.');
+  alert(saved?'Personagem evoluiu com sucesso! Potência, Mana e recargas das habilidades foram salvos na ficha e na Biblioteca.':'Personagem evoluiu, mas o navegador recusou a gravação (armazenamento cheio ou bloqueado). Libere espaço e use "Recuperar dados"/exportação para não perder a evolução.');
+  }finally{evolving=false;}
  }
 
  $('evoLevelBtn').addEventListener('click',evolve);
