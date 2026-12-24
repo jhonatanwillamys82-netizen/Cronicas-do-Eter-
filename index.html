@@ -2843,6 +2843,53 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .ce-order-row69 .btns { display: flex; gap: 4px; }
 .ce-order-row69 .btns button { min-height: 36px; min-width: 36px; padding: 4px 8px; }
 
+
+/* ===== Atualização 70 ===== */
+.bar > i, .hp-fill, .mana-fill, [data-bar="hp"], [data-bar="mana"] {
+  transition: width .55s cubic-bezier(.22,.8,.25,1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar > i, .hp-fill, .mana-fill, [data-bar] { transition: none !important; }
+}
+.ce-combat-direct70 {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;
+}
+.ce-combat-direct70 button {
+  flex: 1 1 140px; min-height: 48px; font-weight: 700;
+}
+#enhanceOverlay {
+  display: none; position: fixed; inset: 0; z-index: 10055;
+  background: rgba(0,0,0,.88); overflow: auto; padding: 10px;
+}
+#enhanceOverlay.open { display: block; }
+.enhance-wrap {
+  max-width: 960px; margin: 8px auto;
+  background: var(--panel, var(--card));
+  border: 1px solid var(--line); border-radius: 18px;
+  padding: clamp(12px, 2.5vw, 22px);
+  box-shadow: 0 18px 60px rgba(0,0,0,.35);
+}
+.enhance-grid {
+  display: grid; gap: 12px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 720px) {
+  .enhance-grid-2 { grid-template-columns: 1fr 1fr; }
+}
+.enhance-item {
+  text-align: left; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--panel2); cursor: pointer;
+}
+.enhance-item.sel { border-color: var(--gold); box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
+.enhance-prop-row {
+  display: grid; grid-template-columns: 1fr 90px 90px; gap: 6px; align-items: center;
+  margin-bottom: 6px;
+}
+.enhance-prop-row input { width: 100%; }
+.enhance-hist {
+  max-height: 180px; overflow: auto; font-size: .85rem;
+}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -2970,6 +3017,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
       <button type="button" class="secondary small-btn" id="openShopBtn" title="Abrir Loja">🏪 Loja</button>
       <button type="button" class="secondary small-btn" id="openCompareBtn" title="Comparar duas fichas" aria-label="Abrir Comparação de Fichas">⚖ Comparar</button>
       <button type="button" class="secondary small-btn" id="openEvolutionBtn" title="Evoluir personagens">⬆ Evolução</button>
+      <button type="button" class="secondary small-btn" id="openEnhanceBtn" title="Aprimorar equipamentos">✦ Aprimorar</button>
     </div>
   </div>
 </header>
@@ -3239,11 +3287,15 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
         <button type="button" class="secondary" id="ceBtnItems67" data-cat="items">🎒 Itens / Inventário</button>
       </div>
       <div class="ce-action-panel" id="ceActionPanel67">
+        <div class="ce-combat-direct70" id="ceCombatDirect70">
+          <button type="button" id="ceBtnBasic70">⚔ Ataque básico</button>
+          <button type="button" class="secondary" id="ceBtnSkills70">✦ Habilidades especiais</button>
+        </div>
         <div class="ce-combat-sub67" id="ceCombatSub68" style="display:none">
           <button type="button" class="sel" id="ceBtnAtaques68">Ataques</button>
           <button type="button" class="secondary" id="ceBtnAtivas68">Habilidades ativas</button>
         </div>
-        <div id="ceAttackList67" class="ce-attack-list" aria-label="Lista de ataques"></div>
+        <div id="ceAttackList67" class="ce-attack-list" style="display:none" aria-label="Lista de ataques"></div>
         <div id="ceActivesList68" class="ce-attack-list" style="display:none" aria-label="Habilidades ativas"></div>
         <div id="ceItemsHint67" class="notice" style="display:none">Abra o inventário do participante ativo para usar poções e consumíveis. O turno não avança automaticamente.</div>
         <!-- botões legados ocultos: mantêm handlers e IDs -->
@@ -13204,6 +13256,47 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 })();
 </script>
 
+
+<div id="enhanceOverlay" role="dialog" aria-modal="true" aria-labelledby="enhanceTitle">
+  <div class="enhance-wrap">
+    <div class="row between" style="gap:8px;flex-wrap:wrap">
+      <div>
+        <div class="kicker">EQUIPAMENTOS</div>
+        <h2 id="enhanceTitle" style="margin:2px 0">Aprimorar</h2>
+        <div class="tiny muted">Melhore armas, armaduras e acessórios com moedas do personagem.</div>
+      </div>
+      <button type="button" class="secondary" id="enhanceClose">Voltar</button>
+    </div>
+    <section class="evo-section" style="margin-top:12px">
+      <label>Selecionar personagem<select id="enhanceCharacter"></select></label>
+      <div id="enhanceCharInfo" class="tiny muted" style="margin-top:8px"></div>
+    </section>
+    <section class="evo-section">
+      <h3>Equipamentos</h3>
+      <div id="enhanceEquipList" class="formstack"></div>
+    </section>
+    <section class="evo-section" id="enhanceDetail" style="display:none">
+      <h3 id="enhanceItemName">Item</h3>
+      <div id="enhanceItemInfo" class="tiny muted"></div>
+      <h4 style="margin-top:12px">Melhorias</h4>
+      <div id="enhanceProps"></div>
+      <div class="grid2" style="margin-top:10px">
+        <label>Custo em moedas<input id="enhanceCost" type="number" min="0" step="1" value="0"></label>
+        <div class="tiny" id="enhanceCoinsInfo" style="align-self:end"></div>
+      </div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
+        <button type="button" id="enhanceConfirm">Confirmar aprimoramento</button>
+        <button type="button" class="secondary" id="enhanceCancelItem">Cancelar seleção</button>
+      </div>
+      <div id="enhanceMsg" class="notice" style="display:none;margin-top:8px"></div>
+    </section>
+    <section class="evo-section">
+      <h3>Histórico de aprimoramentos</h3>
+      <div id="enhanceHistory" class="enhance-hist tiny muted">Nenhum aprimoramento registrado ainda.</div>
+    </section>
+  </div>
+</div>
+
 <div id="evolutionOverlay" role="dialog" aria-modal="true" aria-labelledby="evolutionTitle">
  <div class="evolution-wrap">
   <div class="row between" style="gap:8px;flex-wrap:wrap"><div><div class="kicker">PROGRESSÃO DE PERSONAGENS</div><h2 id="evolutionTitle" style="margin:2px 0">Evolução</h2><div class="tiny muted">Gerencie níveis, atributos, habilidades e modificadores individuais.</div></div><button type="button" class="secondary" id="evolutionClose">Voltar</button></div>
@@ -14284,6 +14377,394 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }, 200);
 
   console.info('[Crônicas do Éter] Atualização 69 carregada');
+})();
+
+
+// ========== ATUALIZAÇÃO 70 ==========
+(function initUpdate70() {
+  // --- Combate: fluxo direto ---
+  function goBasic() {
+    if (typeof active === 'function' && !active()) {
+      alert('Selecione um participante primeiro.');
+      return;
+    }
+    try {
+      if (typeof startAttack === 'function') startAttack(false);
+      else document.getElementById('basicBtn')?.click();
+    } catch (e) { console.warn(e); document.getElementById('basicBtn')?.click(); }
+  }
+  function goSkills() {
+    if (typeof active === 'function' && !active()) {
+      alert('Selecione um participante primeiro.');
+      return;
+    }
+    try {
+      if (typeof startAttack === 'function') startAttack(true);
+      else document.getElementById('skillBtn')?.click();
+    } catch (e) { console.warn(e); document.getElementById('skillBtn')?.click(); }
+  }
+  document.getElementById('ceBtnBasic70')?.addEventListener('click', () => {
+    try { playSfx('ui'); } catch (e) {}
+    goBasic();
+  });
+  document.getElementById('ceBtnSkills70')?.addEventListener('click', () => {
+    try { playSfx('ui'); } catch (e) {}
+    goSkills();
+  });
+  // Ao abrir Combate, mostrar só as duas opções diretas
+  document.getElementById('ceBtnCombat68')?.addEventListener('click', () => {
+    const list = document.getElementById('ceAttackList67');
+    const act = document.getElementById('ceActivesList68');
+    const sub = document.getElementById('ceCombatSub68');
+    const direct = document.getElementById('ceCombatDirect70');
+    if (list) list.style.display = 'none';
+    if (act) act.style.display = 'none';
+    if (sub) sub.style.display = 'none';
+    if (direct) direct.style.display = 'flex';
+  });
+
+  // --- Barras: garantir transição suave (CSS) + classe animada ---
+  function animateBarsIn(root) {
+    (root || document).querySelectorAll('.bar > i, .hp-fill, .mana-fill').forEach(el => {
+      if (!el.style.transition) el.style.transition = 'width .55s cubic-bezier(.22,.8,.25,1)';
+    });
+  }
+  if (typeof render === 'function') {
+    const prev = render;
+    window.render = render = function() {
+      const out = prev.apply(this, arguments);
+      try { animateBarsIn(document); } catch (e) {}
+      return out;
+    };
+  }
+
+  // --- Aprimorar equipamentos ---
+  const HIST_KEY = 'ce_enhance_hist_v70';
+  let enhanceState = { charId: null, itemId: null, itemRef: null, charRef: null };
+
+  function loadHist() {
+    try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function saveHist(h) {
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 80))); } catch (e) {}
+  }
+
+  function allEnhanceChars() {
+    const out = [];
+    const seen = new Set();
+    const add = (c, tag) => {
+      if (!c || c.kind === 'Monstro' || c.kind === 'Inimigo') return;
+      const id = String(c.id || ('tmp:' + c.name));
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push({ c, id, tag });
+    };
+    try {
+      if (typeof charLib !== 'undefined') (charLib || []).forEach(c => add(c, 'Biblioteca'));
+      if (state && Array.isArray(state.units)) state.units.forEach(u => add(u, 'Batalha'));
+      if (state && Array.isArray(state.battles)) state.battles.forEach(b => (b.units || []).forEach(u => add(u, 'Batalha')));
+    } catch (e) {}
+    return out;
+  }
+
+  function getCharByEnhanceId(id) {
+    const all = allEnhanceChars();
+    const hit = all.find(x => x.id === String(id));
+    return hit ? hit.c : null;
+  }
+
+  function equipItemsOf(c) {
+    if (!c) return [];
+    const inv = Array.isArray(c.inventory) ? c.inventory : [];
+    return inv.filter(it => {
+      if (!it) return false;
+      const kind = String(it.kind || '').toLowerCase();
+      const slot = String(it.slot || '');
+      if (kind === 'consumable' || kind === 'potion') return false;
+      // equipment-like
+      if (kind === 'equip' || kind === 'equipment' || kind === 'weapon' || kind === 'armor' || kind === 'accessory') return true;
+      if (slot && (slot.startsWith('weapon') || slot === 'armor' || slot.startsWith('accessory'))) return true;
+      if (it.bonus || it.ignoreDefOn || it.turnFx) return true;
+      return false;
+    });
+  }
+
+  function catOf(it) {
+    const slot = String(it.slot || '');
+    if (slot === 'armor') return 'Armaduras';
+    if (slot.startsWith('accessory')) return 'Acessórios';
+    if (slot.startsWith('weapon')) return 'Armas';
+    const k = String(it.kind || '').toLowerCase();
+    if (k.includes('armor')) return 'Armaduras';
+    if (k.includes('access')) return 'Acessórios';
+    return 'Armas';
+  }
+
+  function propDefs(it) {
+    const b = it.bonus || {};
+    const fx = it.turnFx || {};
+    const defs = [
+      { key: 'bonus.str', label: 'Força', get: () => Number(b.str) || 0, set: (v) => { it.bonus = it.bonus || {}; it.bonus.str = v; } },
+      { key: 'bonus.magic', label: 'Magia', get: () => Number(b.magic) || 0, set: (v) => { it.bonus = it.bonus || {}; it.bonus.magic = v; } },
+      { key: 'bonus.def', label: 'Defesa', get: () => Number(b.def) || 0, set: (v) => { it.bonus = it.bonus || {}; it.bonus.def = v; } },
+      { key: 'ignoreDefValue', label: 'Ignorar Defesa (valor)', get: () => Number(it.ignoreDefValue) || 0, set: (v) => { it.ignoreDefValue = v; if (v > 0) it.ignoreDefOn = true; } },
+    ];
+    // turnFx keys
+    const fxKeys = [
+      ['regenHp', 'Regenerar HP/turno'],
+      ['regenMana', 'Regenerar Mana/turno'],
+      ['drainHp', 'Reduzir HP/turno'],
+      ['drainMana', 'Reduzir Mana/turno']
+    ];
+    fxKeys.forEach(([k, lab]) => {
+      defs.push({
+        key: 'turnFx.' + k,
+        label: lab,
+        get: () => {
+          const f = it.turnFx && it.turnFx[k];
+          return f && f.on ? (Number(f.val) || 0) : 0;
+        },
+        set: (v) => {
+          it.turnFx = it.turnFx || {};
+          it.turnFx[k] = { on: v > 0, val: Math.max(0, v) };
+        }
+      });
+    });
+    return defs;
+  }
+
+  function suggestDelta(val, rarity) {
+    const r = String(rarity || '').toLowerCase();
+    let base = 1;
+    if (r.includes('raro') || r.includes('rare')) base = 2;
+    if (r.includes('épico') || r.includes('epico') || r.includes('epic')) base = 3;
+    if (r.includes('lend') || r.includes('legend')) base = 4;
+    return Math.max(1, base + Math.floor(Math.abs(val) / 10));
+  }
+
+  function suggestCost(deltas, rarity, level) {
+    let sum = 0;
+    deltas.forEach(d => { sum += Math.abs(d) * 12; });
+    const r = String(rarity || '').toLowerCase();
+    let mult = 1;
+    if (r.includes('raro')) mult = 1.3;
+    if (r.includes('épico') || r.includes('epico')) mult = 1.7;
+    if (r.includes('lend')) mult = 2.2;
+    const lv = Math.max(0, Number(level) || 0);
+    return Math.max(5, Math.round(sum * mult * (1 + lv * 0.08)));
+  }
+
+  function renderEnhanceHistory() {
+    const host = document.getElementById('enhanceHistory');
+    if (!host) return;
+    const h = loadHist();
+    if (!h.length) {
+      host.textContent = 'Nenhum aprimoramento registrado ainda.';
+      return;
+    }
+    host.innerHTML = h.map(e =>
+      '<div style="margin-bottom:6px"><b>' + (e.item || '?') + '</b> · ' + (e.char || '') +
+      ' · Nv.apr ' + (e.level || 0) + ' · −' + (e.cost || 0) + ' moedas<br><span class="tiny">' +
+      (e.changes || '') + '</span></div>'
+    ).join('');
+  }
+
+  function fillEnhanceChars() {
+    const sel = document.getElementById('enhanceCharacter');
+    if (!sel) return;
+    const prev = sel.value;
+    const all = allEnhanceChars();
+    sel.innerHTML = all.map(x =>
+      '<option value="' + x.id + '">' + (x.c.name || 'Sem nome') + ' — Nv.' + (x.c.level || 1) +
+      (x.tag ? ' · ' + x.tag : '') + '</option>'
+    ).join('') || '<option value="">Nenhum personagem</option>';
+    if (all.some(x => x.id === prev)) sel.value = prev;
+  }
+
+  function renderEnhanceEquips() {
+    const host = document.getElementById('enhanceEquipList');
+    const info = document.getElementById('enhanceCharInfo');
+    const c = enhanceState.charRef = getCharByEnhanceId(document.getElementById('enhanceCharacter')?.value);
+    enhanceState.charId = c ? String(c.id || document.getElementById('enhanceCharacter').value) : null;
+    if (!host) return;
+    if (!c) {
+      host.innerHTML = '<div class="notice">Selecione um personagem.</div>';
+      if (info) info.textContent = '';
+      document.getElementById('enhanceDetail').style.display = 'none';
+      return;
+    }
+    if (info) {
+      info.textContent = (c.name || '') + ' · Moedas: ' + Math.max(0, Number(c.coins) || 0) +
+        ' · HP ' + (c.hp || 0) + '/' + (c.maxHp || 0) + ' · Mana ' + (c.mana || 0) + '/' + (c.maxMana || 0);
+    }
+    const items = equipItemsOf(c);
+    if (!items.length) {
+      host.innerHTML = '<div class="notice">Este personagem não possui armas, armaduras ou acessórios no inventário.</div>';
+      return;
+    }
+    const groups = { 'Armas': [], 'Armaduras': [], 'Acessórios': [] };
+    items.forEach(it => { (groups[catOf(it)] || groups['Armas']).push(it); });
+    let html = '';
+    Object.keys(groups).forEach(g => {
+      if (!groups[g].length) return;
+      html += '<div class="tiny" style="margin:8px 0 4px;font-weight:700">' + g + '</div>';
+      groups[g].forEach(it => {
+        const lvl = Number(it.enhanceLevel) || 0;
+        html += '<button type="button" class="enhance-item' + (enhanceState.itemId === it.id ? ' sel' : '') +
+          '" data-item="' + String(it.id).replace(/"/g, '') + '"><b>' + (it.name || 'Item') +
+          '</b> <span class="tiny muted">' + (it.rarity || '') + (lvl ? ' · Apr.' + lvl : '') +
+          '</span></button>';
+      });
+    });
+    host.innerHTML = html;
+    host.querySelectorAll('[data-item]').forEach(btn => {
+      btn.onclick = () => selectEnhanceItem(btn.dataset.item);
+    });
+  }
+
+  function selectEnhanceItem(itemId) {
+    const c = enhanceState.charRef;
+    if (!c) return;
+    const it = (c.inventory || []).find(x => String(x.id) === String(itemId));
+    if (!it) return;
+    enhanceState.itemId = String(it.id);
+    enhanceState.itemRef = it;
+    const detail = document.getElementById('enhanceDetail');
+    detail.style.display = '';
+    document.getElementById('enhanceItemName').textContent = it.name || 'Equipamento';
+    const info = [];
+    info.push('Categoria: ' + catOf(it));
+    if (it.rarity) info.push('Raridade: ' + it.rarity);
+    if (it.desc) info.push(it.desc);
+    info.push('Nível de aprimoramento: ' + (Number(it.enhanceLevel) || 0));
+    document.getElementById('enhanceItemInfo').textContent = info.join(' · ');
+
+    const props = propDefs(it);
+    const host = document.getElementById('enhanceProps');
+    host.innerHTML = props.map(p => {
+      const cur = p.get();
+      const sug = suggestDelta(cur, it.rarity);
+      return '<div class="enhance-prop-row" data-pkey="' + p.key + '">' +
+        '<span class="tiny"><b>' + p.label + '</b> (atual: ' + cur + ')</span>' +
+        '<input type="number" data-delta step="1" value="' + sug + '" aria-label="Melhoria ' + p.label + '">' +
+        '<span class="tiny muted">sugerido +' + sug + '</span></div>';
+    }).join('');
+
+    const deltas = props.map(p => suggestDelta(p.get(), it.rarity));
+    const cost = suggestCost(deltas, it.rarity, it.enhanceLevel);
+    document.getElementById('enhanceCost').value = cost;
+    updateCoinsInfo();
+    renderEnhanceEquips();
+  }
+
+  function updateCoinsInfo() {
+    const c = enhanceState.charRef;
+    const cost = Math.max(0, Math.floor(Number(document.getElementById('enhanceCost')?.value) || 0));
+    const coins = c ? Math.max(0, Number(c.coins) || 0) : 0;
+    const el = document.getElementById('enhanceCoinsInfo');
+    if (el) el.innerHTML = 'Saldo: <b>' + coins + '</b> · Após: <b>' + Math.max(0, coins - cost) + '</b>';
+  }
+
+  function confirmEnhance() {
+    const c = enhanceState.charRef;
+    const it = enhanceState.itemRef;
+    const msg = document.getElementById('enhanceMsg');
+    if (!c || !it) return;
+    const cost = Math.max(0, Math.floor(Number(document.getElementById('enhanceCost')?.value) || 0));
+    const coins = Math.max(0, Number(c.coins) || 0);
+    if (cost > coins) {
+      if (msg) { msg.style.display = ''; msg.textContent = 'Moedas insuficientes. Necessário: ' + cost + ', disponível: ' + coins + '.'; }
+      alert('Moedas insuficientes.');
+      return;
+    }
+    const props = propDefs(it);
+    const changes = [];
+    const before = {};
+    document.querySelectorAll('#enhanceProps .enhance-prop-row').forEach(row => {
+      const key = row.dataset.pkey;
+      const delta = Math.floor(Number(row.querySelector('[data-delta]')?.value) || 0);
+      if (!delta) return;
+      const p = props.find(x => x.key === key);
+      if (!p) return;
+      const oldV = p.get();
+      before[key] = oldV;
+      p.set(oldV + delta);
+      changes.push(p.label + ': ' + oldV + ' → ' + (oldV + delta));
+    });
+    if (!changes.length && cost === 0) {
+      alert('Defina ao menos uma melhoria ou um custo.');
+      return;
+    }
+    // Operação atômica: moedas + item
+    c.coins = coins - cost;
+    it.enhanceLevel = (Number(it.enhanceLevel) || 0) + 1;
+    // Histórico
+    const hist = loadHist();
+    hist.unshift({
+      ts: Date.now(),
+      char: c.name,
+      item: it.name,
+      level: it.enhanceLevel,
+      cost,
+      changes: changes.join('; ')
+    });
+    saveHist(hist);
+    // Persistência biblioteca / batalha
+    try {
+      if (typeof charLib !== 'undefined' && c.id) {
+        const idx = charLib.findIndex(x => x.id === c.id);
+        if (idx >= 0) {
+          // entry may be same ref
+          charLib[idx] = c;
+        }
+        if (typeof saveCharLib === 'function') saveCharLib();
+      }
+    } catch (e) {}
+    try { if (typeof save === 'function') save(); } catch (e) {}
+    try { if (typeof render === 'function') render(); } catch (e) {}
+    try { if (typeof renderCharLib === 'function') renderCharLib(); } catch (e) {}
+    if (msg) { msg.style.display = ''; msg.textContent = 'Aprimoramento aplicado com sucesso.'; }
+    renderEnhanceHistory();
+    selectEnhanceItem(it.id);
+    updateCoinsInfo();
+    try { playSfx('confirm'); } catch (e) {}
+  }
+
+  function openEnhance() {
+    const ov = document.getElementById('enhanceOverlay');
+    if (!ov) return;
+    ov.classList.add('open');
+    fillEnhanceChars();
+    renderEnhanceEquips();
+    renderEnhanceHistory();
+    document.getElementById('enhanceDetail').style.display = 'none';
+    try { playSfx('open'); } catch (e) {}
+  }
+  function closeEnhance() {
+    document.getElementById('enhanceOverlay')?.classList.remove('open');
+  }
+
+  document.getElementById('openEnhanceBtn')?.addEventListener('click', openEnhance);
+  document.getElementById('enhanceClose')?.addEventListener('click', closeEnhance);
+  document.getElementById('enhanceOverlay')?.addEventListener('click', e => {
+    if (e.target.id === 'enhanceOverlay') closeEnhance();
+  });
+  document.getElementById('enhanceCharacter')?.addEventListener('change', () => {
+    enhanceState.itemId = null;
+    enhanceState.itemRef = null;
+    document.getElementById('enhanceDetail').style.display = 'none';
+    renderEnhanceEquips();
+  });
+  document.getElementById('enhanceCost')?.addEventListener('input', updateCoinsInfo);
+  document.getElementById('enhanceConfirm')?.addEventListener('click', confirmEnhance);
+  document.getElementById('enhanceCancelItem')?.addEventListener('click', () => {
+    enhanceState.itemId = null;
+    enhanceState.itemRef = null;
+    document.getElementById('enhanceDetail').style.display = 'none';
+    renderEnhanceEquips();
+  });
+
+  console.info('[Crônicas do Éter] Atualização 70 carregada');
 })();
 
 </script>
