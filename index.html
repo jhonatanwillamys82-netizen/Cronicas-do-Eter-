@@ -15556,5 +15556,28 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   </div>
 </div>
 
+
+<!-- Atualização 75: fechamento resiliente das janelas de compartilhamento -->
+<script>
+(function () {
+  const closeTargets = {
+    shareCfgClose: 'shareCfgOverlay',
+    shareClose: 'shareOverlay',
+    sharedLibClose: 'sharedLibOverlay',
+    shareAdminClose: 'shareAdminOverlay'
+  };
+  document.addEventListener('click', function (event) {
+    const button = event.target && event.target.closest
+      ? event.target.closest('button') : null;
+    if (!button || !Object.prototype.hasOwnProperty.call(closeTargets, button.id)) return;
+    const overlay = document.getElementById(closeTargets[button.id]);
+    if (!overlay) return;
+    event.preventDefault();
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }, true);
+})();
+</script>
+
 </body>
 </html>
