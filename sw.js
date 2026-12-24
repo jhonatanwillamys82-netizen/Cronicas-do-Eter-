@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v78-evo-skills';
+const CACHE = 'cronicas-eter-v79-evo-biblioteca';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',

@@ -4213,6 +4213,7 @@ function unitFromStoredRecord(rec, opts) {
     } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
     critFailAttr: (snap.critFailAttr === 'magic' || snap.critFailAttr === 'both') ? snap.critFailAttr : 'str',
     level: snap.level || 1,
+    evoProgression: snap.evoProgression && typeof snap.evoProgression==='object' ? deepClone(snap.evoProgression) : undefined, /* v79: mantém a configuração de evolução ao entrar em batalha */
     xp: Math.max(0, Number(snap.xp)||0), xpNext: Math.max(1, Number(snap.xpNext)||100), coins: Math.max(0, Number(snap.coins)||0),
     points: Math.max(0, Number(snap.points)||0), evoPoints: Math.max(0, Number(snap.evoPoints)||0),
     rewardXp: Math.max(0, Number(snap.rewardXp)||0), rewardCoins: Math.max(0, Number(snap.rewardCoins)||0), rewardsGranted: false,
@@ -13336,11 +13337,22 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   let c=lib().find(x=>String(x.id)===String(id));
   if(c) return c;
   // personagem só na batalha
-  const findIn=(arr)=> (arr||[]).find(x=>x&&String(x.id)===String(id)&&x.kind!=='Monstro'&&x.kind!=='Inimigo');
+  /* v79: unidades de batalha podem não ter id próprio; a lista usa 'battle:<nome>' nesse caso */
+  const findIn=(arr)=> (arr||[]).find(x=>x&&x.kind!=='Monstro'&&x.kind!=='Inimigo'&&(String(x.id||('battle:'+x.name))===String(id)));
+  const link=u=>{
+    /* herda a configuração de evolução da Biblioteca se a unidade ainda não a tem */
+    try{
+      if(u&&u.fromCharLib&&(!u.evoProgression||!u.evoProgression.skills||!Object.keys(u.evoProgression.skills).length)){
+        const L=lib().find(x=>String(x.id)===String(u.fromCharLib));
+        if(L&&L.evoProgression&&typeof L.evoProgression==='object')u.evoProgression=JSON.parse(JSON.stringify(L.evoProgression));
+      }
+    }catch(e){}
+    return u;
+  };
   c=findIn(state&&state.units);
-  if(c) return c;
+  if(c) return link(c);
   if(state&&Array.isArray(state.battles)){
-    for(const b of state.battles){ c=findIn(b.units); if(c) return c; }
+    for(const b of state.battles){ c=findIn(b.units); if(c) return link(c); }
   }
   return null;
 };
@@ -13350,12 +13362,14 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  function syncCharacter(c){
   if(!c)return;
   const snap=typeof snapshotUnitForStorage==='function'?snapshotUnitForStorage(c):JSON.parse(JSON.stringify(c));
-  snap.id=c.id;
-  const idx=lib().findIndex(x=>x.id===c.id);if(idx>=0)lib()[idx]={...lib()[idx],...snap,id:c.id};
+  // v79: o registro da Biblioteca é localizado pelo vínculo (fromCharLib) quando o personagem evoluído é uma unidade de batalha
+  const libId=c.fromCharLib||c.id;
+  snap.id=libId;
+  const idx=lib().findIndex(x=>String(x.id)===String(libId));if(idx>=0)lib()[idx]={...lib()[idx],...snap,id:lib()[idx].id};
   if(typeof saveCharLib==='function')saveCharLib();
   if(typeof state!=='undefined'&&state.units){
     state.units.forEach(u=>{
-      if(u.fromCharLib===c.id || String(u.id)===String(c.id)){
+      if(u.fromCharLib===libId || u.fromCharLib===c.id || String(u.id)===String(c.id)){
         const hp=u.hp,mana=u.mana;
         Object.assign(u,JSON.parse(JSON.stringify(snap)),{
           fromCharLib:u.fromCharLib||c.id,
@@ -13368,7 +13382,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
   if(typeof state!=='undefined'&&Array.isArray(state.battles)){
     state.battles.forEach(b=> (b.units||[]).forEach(u=>{
-      if(u.fromCharLib===c.id || String(u.id)===String(c.id)){
+      if(u.fromCharLib===libId || u.fromCharLib===c.id || String(u.id)===String(c.id)){
         const hp=u.hp,mana=u.mana;
         Object.assign(u,JSON.parse(JSON.stringify(snap)),{
           fromCharLib:u.fromCharLib||c.id,id:u.id||c.id,
