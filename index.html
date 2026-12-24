@@ -2902,10 +2902,21 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 
 /* ===== Atualização 72 — Fichas compartilhadas ===== */
 #shareOverlay, #sharedLibOverlay, #shareAdminOverlay, #shareCfgOverlay {
-  display: none; position: fixed; inset: 0; z-index: 10060;
+  display: none !important; position: fixed; inset: 0; z-index: 10060;
   background: rgba(0,0,0,.9); overflow: auto; padding: 10px;
+  pointer-events: auto;
 }
-#shareOverlay.open, #sharedLibOverlay.open, #shareAdminOverlay.open, #shareCfgOverlay.open { display: block; }
+#shareOverlay.open, #sharedLibOverlay.open, #shareAdminOverlay.open, #shareCfgOverlay.open {
+  display: block !important;
+}
+#shareOverlay .share-wrap, #sharedLibOverlay .share-wrap,
+#shareAdminOverlay .share-wrap, #shareCfgOverlay .share-wrap {
+  position: relative; z-index: 1; pointer-events: auto;
+}
+#sharedLibClose, #shareAdminClose, #shareClose, #shareCfgClose {
+  position: relative; z-index: 2; pointer-events: auto !important;
+  cursor: pointer; min-height: 40px; min-width: 72px;
+}
 .share-wrap {
   max-width: 920px; margin: 8px auto;
   background: var(--panel); border: 1px solid var(--line);
@@ -15085,8 +15096,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     openShareUI(picks);
   });
 
-  document.getElementById('shareClose')?.addEventListener('click', () => {
-    document.getElementById('shareOverlay')?.classList.remove('open');
+  document.getElementById('shareClose')?.addEventListener('click', (ev) => {
+    ev?.preventDefault?.();
+    const ov = document.getElementById('shareOverlay');
+    if (ov) { ov.classList.remove('open'); ov.style.display = 'none'; ov.setAttribute('aria-hidden', 'true'); }
   });
 
   document.getElementById('shareConfirm')?.addEventListener('click', async () => {
@@ -15460,17 +15473,25 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   document.getElementById('openSharedLibBtn')?.addEventListener('click', () => {
     renderSharedLib();
-    document.getElementById('sharedLibOverlay')?.classList.add('open');
+    const ov = document.getElementById('sharedLibOverlay');
+    if (ov) { ov.style.display = ''; ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false'); }
   });
-  document.getElementById('sharedLibClose')?.addEventListener('click', () => {
-    document.getElementById('sharedLibOverlay')?.classList.remove('open');
+  document.getElementById('sharedLibClose')?.addEventListener('click', (ev) => {
+    ev?.preventDefault?.();
+    ev?.stopPropagation?.();
+    const ov = document.getElementById('sharedLibOverlay');
+    if (ov) { ov.classList.remove('open'); ov.style.display = 'none'; ov.setAttribute('aria-hidden', 'true'); }
   });
   document.getElementById('openShareAdminBtn')?.addEventListener('click', () => {
     renderShareAdmin();
-    document.getElementById('shareAdminOverlay')?.classList.add('open');
+    const ov = document.getElementById('shareAdminOverlay');
+    if (ov) { ov.style.display = ''; ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false'); }
   });
-  document.getElementById('shareAdminClose')?.addEventListener('click', () => {
-    document.getElementById('shareAdminOverlay')?.classList.remove('open');
+  document.getElementById('shareAdminClose')?.addEventListener('click', (ev) => {
+    ev?.preventDefault?.();
+    ev?.stopPropagation?.();
+    const ov = document.getElementById('shareAdminOverlay');
+    if (ov) { ov.classList.remove('open'); ov.style.display = 'none'; ov.setAttribute('aria-hidden', 'true'); }
   });
 
   // bestiary share buttons after render
@@ -15557,25 +15578,114 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 </div>
 
 
-<!-- Atualização 75: fechamento resiliente das janelas de compartilhamento -->
+<!-- Atualização 76: correção definitiva dos botões Fechar das áreas de compartilhamento -->
 <script>
 (function () {
-  const closeTargets = {
+  var CLOSE_MAP = {
     shareCfgClose: 'shareCfgOverlay',
     shareClose: 'shareOverlay',
     sharedLibClose: 'sharedLibOverlay',
     shareAdminClose: 'shareAdminOverlay'
   };
-  document.addEventListener('click', function (event) {
-    const button = event.target && event.target.closest
-      ? event.target.closest('button') : null;
-    if (!button || !Object.prototype.hasOwnProperty.call(closeTargets, button.id)) return;
-    const overlay = document.getElementById(closeTargets[button.id]);
-    if (!overlay) return;
-    event.preventDefault();
+
+  function closeShareOverlay(idOrEl) {
+    var overlay = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
+    if (!overlay) return false;
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
+    // Fallback: força ocultação mesmo se outra regra CSS interferir
+    try { overlay.style.display = 'none'; } catch (e) {}
+    return true;
+  }
+
+  function openShareOverlay(id) {
+    var overlay = document.getElementById(id);
+    if (!overlay) return false;
+    try { overlay.style.display = ''; } catch (e) {}
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    return true;
+  }
+
+  window.ceCloseShareOverlay = closeShareOverlay;
+  window.ceOpenShareOverlay = openShareOverlay;
+
+  function bindCloseButtons() {
+    Object.keys(CLOSE_MAP).forEach(function (btnId) {
+      var btn = document.getElementById(btnId);
+      if (!btn) return;
+      // Remove flags antigas e reassocia de forma idempotente
+      btn.onclick = function (ev) {
+        if (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+        closeShareOverlay(CLOSE_MAP[btnId]);
+        return false;
+      };
+    });
+  }
+
+  // Delegação em captura: funciona mesmo se o botão for recriado
+  document.addEventListener('click', function (event) {
+    var t = event.target;
+    if (!t) return;
+    var button = t.id && CLOSE_MAP[t.id] ? t : (t.closest ? t.closest('button') : null);
+    if (!button || !CLOSE_MAP[button.id]) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeShareOverlay(CLOSE_MAP[button.id]);
   }, true);
+
+  // Clique no fundo escuro (fora do painel) também fecha
+  ['sharedLibOverlay', 'shareAdminOverlay', 'shareOverlay', 'shareCfgOverlay'].forEach(function (oid) {
+    var ov = document.getElementById(oid);
+    if (!ov) return;
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov) closeShareOverlay(ov);
+    });
+  });
+
+  // ESC fecha qualquer overlay de compartilhamento aberto
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    Object.keys(CLOSE_MAP).forEach(function (btnId) {
+      var ov = document.getElementById(CLOSE_MAP[btnId]);
+      if (ov && ov.classList.contains('open')) closeShareOverlay(ov);
+    });
+  });
+
+  // Abertura: garantir style.display limpo
+  function wireOpen(btnId, overlayId, before) {
+    var btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      try { if (typeof before === 'function') before(); } catch (err) {}
+      openShareOverlay(overlayId);
+      bindCloseButtons();
+    });
+  }
+
+  function whenReady(fn) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fn);
+    } else {
+      fn();
+    }
+  }
+
+  whenReady(function () {
+    bindCloseButtons();
+    // Reforça abertura/fechamento mesmo se listeners antigos falharam por ordem do DOM
+    wireOpen('openSharedLibBtn', 'sharedLibOverlay', function () {
+      try { if (typeof renderSharedLib === 'function') renderSharedLib(); } catch (e) {}
+    });
+    wireOpen('openShareAdminBtn', 'shareAdminOverlay', function () {
+      try { if (typeof renderShareAdmin === 'function') renderShareAdmin(); } catch (e) {}
+    });
+  });
+
+  console.info('[Crônicas do Éter] Atualização 76 — botões Fechar de compartilhamento corrigidos');
 })();
 </script>
 

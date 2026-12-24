@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v72-share';
+const CACHE = 'cronicas-eter-v76-share-close';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
