@@ -2890,6 +2890,15 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   max-height: 180px; overflow: auto; font-size: .85rem;
 }
 
+
+/* Atualização 71 — painel de ações em grade 2 × 4 */
+.ce-action-menu71 { display:block !important; margin-top:8px; }
+.ce-action-panel71 { width:100%; min-height:0; padding:10px; }
+.ce-action-grid71 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(48px,auto)); gap:8px; }
+.ce-action-button71 { min-width:0; min-height:52px; padding:9px 7px; display:flex; align-items:center; justify-content:center; text-align:center; white-space:normal; overflow-wrap:anywhere; line-height:1.2; font-weight:700; }
+@media (max-width:380px) { .ce-action-grid71 { gap:6px; } .ce-action-button71 { min-height:48px; padding:7px 5px; font-size:.88rem; } }
+/* Transição ligeiramente mais lenta para permitir acompanhar a variação de HP/Mana. */
+.bar > i, .hp-fill, .mana-fill, .ce-animated-bar { transition:width 850ms cubic-bezier(.22,.8,.25,1) !important; }
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -3281,24 +3290,19 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   <section class="panel">
     <h2>Ações do turno</h2>
     <div class="notice">Role os dados fisicamente fora do site. Depois, selecione o resultado obtido. O simulador não rola dados.</div>
-    <div class="ce-action-menu">
-      <div class="ce-action-cats67" id="ceActionCats67">
-        <button type="button" class="sel" id="ceBtnCombat68" data-cat="combat">⚔ Combate</button>
-        <button type="button" class="secondary" id="ceBtnItems67" data-cat="items">🎒 Itens / Inventário</button>
-      </div>
-      <div class="ce-action-panel" id="ceActionPanel67">
-        <div class="ce-combat-direct70" id="ceCombatDirect70">
-          <button type="button" id="ceBtnBasic70">⚔ Ataque básico</button>
-          <button type="button" class="secondary" id="ceBtnSkills70">✦ Habilidades especiais</button>
+    <div class="ce-action-menu ce-action-menu71">
+      <div class="ce-action-panel ce-action-panel71" id="ceActionPanel71">
+        <div class="ce-action-grid71" role="group" aria-label="Ações do participante">
+          <button type="button" class="ce-action-button71" data-action71="basic">⚔ Ataque base</button>
+          <button type="button" class="ce-action-button71" data-action71="special">✦ Habilidades especiais</button>
+          <button type="button" class="ce-action-button71" data-action71="active">◆ Habilidades ativas</button>
+          <button type="button" class="ce-action-button71" data-action71="edit">✎ Editar participante</button>
+          <button type="button" class="ce-action-button71" data-action71="mana">✧ Recuperar Mana</button>
+          <button type="button" class="ce-action-button71" data-action71="hp">❤ Recuperar HP</button>
+          <button type="button" class="ce-action-button71" data-action71="items">🎒 Itens/Inventário</button>
+          <button type="button" class="ce-action-button71" data-action71="passives">📖 Passivas</button>
         </div>
-        <div class="ce-combat-sub67" id="ceCombatSub68" style="display:none">
-          <button type="button" class="sel" id="ceBtnAtaques68">Ataques</button>
-          <button type="button" class="secondary" id="ceBtnAtivas68">Habilidades ativas</button>
-        </div>
-        <div id="ceAttackList67" class="ce-attack-list" style="display:none" aria-label="Lista de ataques"></div>
-        <div id="ceActivesList68" class="ce-attack-list" style="display:none" aria-label="Habilidades ativas"></div>
-        <div id="ceItemsHint67" class="notice" style="display:none">Abra o inventário do participante ativo para usar poções e consumíveis. O turno não avança automaticamente.</div>
-        <!-- botões legados ocultos: mantêm handlers e IDs -->
+        <!-- Controles legados ocultos: preservam os handlers dos sistemas existentes. -->
         <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
           <button id="basicBtn">Ataque básico</button>
           <button id="skillBtn">Habilidade</button>
@@ -3309,7 +3313,6 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
           <button id="battleInventoryBtn">Inventário</button>
           <button id="editBtn">Editar</button>
         </div>
-        <p class="small muted" id="actionHint">Escolha Combate ou Itens / Inventário.</p>
       </div>
     </div>
   </section>
@@ -14767,6 +14770,70 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   console.info('[Crônicas do Éter] Atualização 70 carregada');
 })();
 
+
+
+// ========== ATUALIZAÇÃO 71 ==========
+(function initUpdate71() {
+  const grid = document.querySelector('.ce-action-grid71');
+  if (!grid) return;
+  const requireParticipant = () => {
+    if (typeof active === 'function' && active()) return true;
+    alert('Selecione um participante primeiro.');
+    return false;
+  };
+  const run = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.click();
+  };
+  grid.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action71]');
+    if (!button) return;
+    const action = button.dataset.action71;
+    try { if (typeof playSfx === 'function') playSfx('ui'); } catch (e) {}
+    if (action !== 'basic' && action !== 'special' && !requireParticipant()) return;
+    try {
+      switch (action) {
+        case 'basic':
+          if (!requireParticipant()) return;
+          if (typeof startAttack === 'function') startAttack(false); else run('basicBtn');
+          break;
+        case 'special':
+          if (typeof startAttack === 'function') startAttack(true); else run('skillBtn');
+          break;
+        case 'active':
+          if (typeof openPassivesManager === 'function') openPassivesManager(state.active); else run('passiveBtn');
+          break;
+        case 'edit': run('editBtn'); break;
+        case 'mana': run('manaBtn'); break;
+        case 'hp': run('healBtn'); break;
+        case 'items': run('battleInventoryBtn'); break;
+        case 'passives':
+          if (typeof openLorePassivesManager === 'function') openLorePassivesManager(state.active);
+          else alert('O painel de passivas não está disponível.');
+          break;
+      }
+    } catch (error) {
+      console.error('Erro ao abrir ação do participante:', action, error);
+      alert('Não foi possível abrir esta ação. Verifique se o participante está selecionado.');
+    }
+  });
+  // Garante a velocidade visual ajustada também nos elementos criados dinamicamente.
+  function applySlowerResourceTransitions(root) {
+    (root || document).querySelectorAll('.bar > i, .hp-fill, .mana-fill, .ce-animated-bar').forEach(el => {
+      el.style.setProperty('transition', 'width 850ms cubic-bezier(.22,.8,.25,1)', 'important');
+    });
+  }
+  if (typeof render === 'function') {
+    const previousRender = render;
+    window.render = render = function() {
+      const result = previousRender.apply(this, arguments);
+      try { applySlowerResourceTransitions(document); } catch (e) {}
+      return result;
+    };
+  }
+  applySlowerResourceTransitions(document);
+  console.info('[Crônicas do Éter] Atualização 71 carregada');
+})();
 </script>
 
 </body>
