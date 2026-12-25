@@ -4589,6 +4589,7 @@ function render() {
         <button class="secondary small-btn" data-select="${i}">${i === state.active ? 'Ativo' : 'Selecionar'}</button>
         <button class="secondary small-btn" data-edit="${i}">Editar</button>
         ${u.kind === 'Personagem' ? `<button class="secondary small-btn" data-sheet-view="${i}">Ver ficha</button>` : ''}
+        ${u.kind === 'Personagem' ? `<button class="secondary small-btn" data-evolve-unit="${i}" title="Evoluir este personagem sem sair da batalha">⬆ Evoluir</button>` : ''}
         <button class="secondary small-btn" data-set-team="${i}">Equipe / Cores</button>
         <button class="secondary small-btn" data-fx="${i}">Efeitos (${(u.effects || []).length})</button>
         <button class="secondary small-btn" data-inventory="${i}">Inventário (${(u.inventory || []).reduce((n,it)=>n+(Number(it.qty)||0),0)})</button>
@@ -4651,6 +4652,10 @@ function render() {
   document.querySelectorAll('[data-sheet-export]').forEach(b => b.onclick = () => {
     const u = state.units[+b.dataset.sheetExport];
     if (u) exportCharSheet(u);
+  });
+  document.querySelectorAll('[data-evolve-unit]').forEach(b => b.onclick = () => {
+    const u = state.units[+b.dataset.evolveUnit];
+    if (u && typeof window.ceOpenEvolutionForUnit === 'function') window.ceOpenEvolutionForUnit(u);
   });
   document.querySelectorAll('[data-sheet-view]').forEach(b => b.onclick = () => {
     const u = state.units[+b.dataset.sheetView];
@@ -6295,7 +6300,23 @@ function openAoEDamageReview(result, actor, hitIdx, data, skill) {
     return `<div class="aoe-dmg-row" data-aoe-idx="${i}" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0">
       <div class="row between"><b>${esc(t.name)}</b><span class="tag">Def. ${usedDef}</span></div>
       <div class="tiny muted">Automático: <b class="aoe-auto-val">${auto}</b>${result==='critical'?' (crítico ×2)':''}</div>
-      <label>Dano manual<input type="number" min="0" class="aoe-manual-val" value="${auto}"></label>
+      <div class="formstack">
+        <label>Dano inicial<input type="number" class="aoe-manual-val aoe-start" value="${auto}"></label>
+        <div class="row">
+          <label>Operação
+            <select class="aoe-op-type">
+              <option value="multiply">Multiplicar (×)</option>
+              <option value="add">Adicionar (+)</option>
+              <option value="subtract">Subtrair (−)</option>
+              <option value="divide">Dividir (÷)</option>
+            </select>
+          </label>
+          <label>Valor<input type="number" class="aoe-op-value" value="2"></label>
+          <button type="button" class="aoe-add-op" style="align-self:end">Adicionar</button>
+        </div>
+        <div class="aoe-op-list small muted">Nenhuma operação adicionada.</div>
+        <div class="tiny">Dano final: <b class="aoe-final-val">${auto}</b></div>
+      </div>
     </div>`;
   }).join('');
 
@@ -6313,7 +6334,7 @@ function openAoEDamageReview(result, actor, hitIdx, data, skill) {
         <button type="button" class="secondary" id="aoeManualMode">Ajustar manualmente</button>
       </div>
       <div id="aoeAdjustArea" style="display:none" class="formstack">
-        <div class="tiny muted" style="margin-bottom:4px">Defina o dano de cada alvo e confirme:</div>
+        <div class="tiny muted" style="margin-bottom:4px">Ajuste o dano de cada alvo separadamente (mesmo sistema do alvo único) e confirme:</div>
         <div id="aoeDmgList">${rows}</div>
         <button type="button" id="aoeDmgConfirm">Confirmar dano ajustado</button>
       </div>
@@ -6330,7 +6351,7 @@ function openAoEDamageReview(result, actor, hitIdx, data, skill) {
     document.querySelectorAll('.aoe-dmg-row').forEach(row => {
       const idx = +row.getAttribute('data-aoe-idx');
       const auto = Math.max(0, Math.floor(Number(row.querySelector('.aoe-auto-val')?.textContent) || 0));
-      const man = Math.max(0, Math.floor(Number(row.querySelector('.aoe-manual-val')?.value) || 0));
+      const man = Math.max(0, Math.floor(Number(row.querySelector('.aoe-final-val')?.textContent) || 0));
       map[idx] = manual ? man : auto;
     });
     return map;
@@ -6346,9 +6367,44 @@ function openAoEDamageReview(result, actor, hitIdx, data, skill) {
     resolveAttackAoE(result, actor, hitIdx, data, skill, map);
   };
 
+  /* v81: ajuste manual por alvo, idêntico ao de alvo único (dano inicial + operações ×, +, −, ÷) */
+  document.querySelectorAll('.aoe-dmg-row').forEach(row => {
+    const ops = [];
+    const startEl = row.querySelector('.aoe-start'), listEl = row.querySelector('.aoe-op-list'), finEl = row.querySelector('.aoe-final-val');
+    const calc = () => {
+      let n = Number(startEl.value);
+      if (!Number.isFinite(n) || n < 0) n = 0;
+      ops.forEach(o => {
+        if (o.type === 'multiply') n *= o.value;
+        else if (o.type === 'add') n += o.value;
+        else if (o.type === 'divide') { if (o.value !== 0) n = n / o.value; }
+        else n -= o.value;
+        if (!Number.isFinite(n)) n = 0;
+      });
+      finEl.textContent = String(Math.max(0, Math.floor(n)));
+    };
+    const showOps = () => {
+      listEl.innerHTML = ops.length ? ops.map((o, k) => `
+        <div class="row between" style="padding:4px 0;border-bottom:1px solid var(--line)">
+          <span>${k + 1}. ${o.label} <b>${o.value}</b></span>
+          <button class="danger small-btn" data-aoe-remove="${k}" type="button">Remover</button>
+        </div>`).join('') : 'Nenhuma operação adicionada.';
+      listEl.querySelectorAll('[data-aoe-remove]').forEach(b => b.onclick = () => { ops.splice(+b.dataset.aoeRemove, 1); showOps(); calc(); });
+    };
+    startEl.oninput = calc;
+    row.querySelector('.aoe-add-op').onclick = () => {
+      const type = row.querySelector('.aoe-op-type').value;
+      const value = Number(row.querySelector('.aoe-op-value').value);
+      if (!Number.isFinite(value) || value < 0) { alert('Digite um valor válido.'); return; }
+      if (type === 'divide' && value === 0) { alert('Não é possível dividir por zero.'); return; }
+      ops.push({ type, value, label: type === 'multiply' ? 'Multiplicar por' : type === 'add' ? 'Adicionar' : type === 'divide' ? 'Dividir por' : 'Subtrair' });
+      showOps(); calc();
+    };
+  });
+
   document.getElementById('aoeManualMode').onclick = () => {
     const area = document.getElementById('aoeAdjustArea');
-    if (area) area.style.display = '';
+    if (area) area.style.display = 'grid';
     document.querySelectorAll('.aoe-manual-val').forEach(inp => {
       inp.disabled = false;
       inp.style.opacity = '1';
@@ -6523,7 +6579,7 @@ function resolveAttackAoE(result, actor, hitIdx, data, skill, damageMap) {
       if (result === 'critical') amount = amount * 2;
       amount = Math.max(0, Math.floor(amount));
     }
-    target.hp = Math.max(0, target.hp - amount);
+    target.hp = Math.max(0, target.hp - amount); markDefeatedIfNeeded(target); /* v81: igual ao alvo único */
     grantEnemyRewardsIfDefeated(target);
     details.push(`${esc(target.name)}${idx === actorIdx ? ' (si mesmo)' : ''}: ${amount} dano (Def ${effectiveStats(target).def}, considerada ${usedDefense}) → HP ${target.hp}/${target.maxHp}`);
   });
@@ -13428,7 +13484,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   /* demais cópias (batalha ativa e batalhas guardadas): recebem os valores evoluídos sem perder o estado de combate (efeitos, recargas em andamento, turnos) */
   const touch=u=>{
     if(!u||u===c)return;
-    if(u.fromCharLib===libId||u.fromCharLib===c.id||String(u.id)===String(c.id)){
+    /* v81: unidades sem id não podem ser confundidas entre si (undefined === undefined) */
+    const sameId=c.id!=null&&u.id!=null&&String(u.id)===String(c.id);
+    const linked=!!libId&&(u.fromCharLib===libId||(c.id!=null&&u.fromCharLib===c.id));
+    if(linked||sameId){
       if(rec&&typeof ceReconcileUnitFromLib==='function'){u.fromCharLib=u.fromCharLib||libId;ceReconcileUnitFromLib(u,rec);}
       else{const hp=u.hp,mana=u.mana;Object.assign(u,JSON.parse(JSON.stringify(snap)),{fromCharLib:u.fromCharLib||c.id,id:u.id||c.id,hp:Math.min(num(hp),num(snap.maxHp)),mana:Math.min(num(mana),num(snap.maxMana))});}
     }
@@ -13497,6 +13556,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  }
  function loadAuto(){const p=profile($('evoClass').value);['str','magic','def','power','cost','cooldown'].forEach(k=>$('evoAuto'+({str:'Str',magic:'Magic',def:'Def',power:'Power',cost:'Cost',cooldown:'Cd'}[k])).value=num(p[k]));}
  function open(){render();$('evolutionOverlay').classList.add('open');}function close(){$('evolutionOverlay').classList.remove('open');}
+ /* v81: evoluir direto da batalha — mesma tela da Biblioteca, com o participante já selecionado */
+ window.ceOpenEvolutionForUnit=function(u){
+  open();
+  try{
+   const sel=$('evoCharacter');const want=String(u.id||('battle:'+u.name));
+   let opt=[...sel.options].find(o=>o.value===want);
+   if(!opt&&u.fromCharLib)opt=[...sel.options].find(o=>o.value===String(u.fromCharLib));
+   if(opt){sel.value=opt.value;renderOverview();}
+  }catch(e){console.warn('ceOpenEvolutionForUnit',e);}
+ };
  $('openEvolutionBtn').addEventListener('click',open);$('evolutionClose').addEventListener('click',close);$('evolutionOverlay').addEventListener('click',e=>{if(e.target===$('evolutionOverlay'))close();});
  $('evoCharacter').addEventListener('change',renderOverview);/* v64: botão Configurações gerais removido da UI */ const _evoSetBtn=$('evoSettingsBtn'); if(_evoSetBtn)_evoSetBtn.addEventListener('click',()=>{$('evoSettings').style.display=$('evoSettings').style.display==='none'?'block':'none';});
  $('evoMode').addEventListener('change',()=>{cfg.mode=$('evoMode').value;saveCfg();});$('evoClass').addEventListener('change',loadAuto);
