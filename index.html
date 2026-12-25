@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=47">
+<link rel="manifest" href="./manifest.webmanifest?v=82">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=47" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=47" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=47" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=82" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=82" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=82" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -15040,6 +15040,180 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
   applySlowerResourceTransitions(document);
   console.info('[Crônicas do Éter] Atualização 71 carregada');
+})();
+</script>
+
+
+<style id="ceUpdate82Styles">
+/* Atualização 82: barras com rastro e efeitos de combate */
+.unit .bar { position:relative !important; overflow:hidden !important; isolation:isolate; }
+.ce-bar-trail82 {
+  position:absolute; top:0; bottom:0; left:0; width:var(--trail-from,0%);
+  border-radius:inherit; pointer-events:none; z-index:2;
+  animation:ceTrail82 .72s cubic-bezier(.2,.75,.25,1) forwards;
+}
+.ce-bar-trail82.loss { background:linear-gradient(90deg,rgba(255,55,65,.9),rgba(255,55,65,.22)); box-shadow:0 0 9px rgba(255,45,55,.55); }
+.ce-bar-trail82.gain.hp { background:linear-gradient(90deg,rgba(34,197,94,.85),rgba(34,197,94,.2)); box-shadow:0 0 9px rgba(34,197,94,.45); }
+.ce-bar-trail82.gain.mana { background:linear-gradient(90deg,rgba(59,130,246,.9),rgba(59,130,246,.2)); box-shadow:0 0 9px rgba(59,130,246,.5); }
+@keyframes ceTrail82 { from { width:var(--trail-from,0%); opacity:.95; } to { width:var(--trail-to,0%); opacity:0; } }
+.unit.ce-hit82 { animation:ceCardHit82 .42s ease; }
+.unit.ce-heal82 { animation:ceCardHeal82 .55s ease; }
+.unit.ce-mana82 { animation:ceCardMana82 .55s ease; }
+@keyframes ceCardHit82 { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px);box-shadow:0 0 18px rgba(239,68,68,.45)} 45%{transform:translateX(4px)} 70%{transform:translateX(-2px)} }
+@keyframes ceCardHeal82 { 0%{box-shadow:0 0 0 rgba(34,197,94,0)} 45%{box-shadow:0 0 22px rgba(34,197,94,.55)} 100%{box-shadow:0 0 0 rgba(34,197,94,0)} }
+@keyframes ceCardMana82 { 0%{box-shadow:0 0 0 rgba(59,130,246,0)} 45%{box-shadow:0 0 22px rgba(59,130,246,.55)} 100%{box-shadow:0 0 0 rgba(59,130,246,0)} }
+
+/* Campo de confronto em janela pop-up */
+#ceConfrontModal82 {
+  position:fixed; inset:0; z-index:30000; display:none;
+  align-items:center; justify-content:center; padding:16px;
+  background:rgba(3,6,15,.78); backdrop-filter:blur(7px);
+}
+#ceConfrontModal82.open { display:flex; animation:ceModalIn82 .18s ease-out; }
+#ceConfrontModal82 .ce-confront-dialog82 {
+  width:min(900px,96vw); max-height:90vh; overflow:auto;
+  padding:12px; border:1px solid var(--line); border-radius:18px;
+  background:var(--panel, #171923); box-shadow:0 24px 80px rgba(0,0,0,.6);
+}
+#ceConfrontModal82 .ce-confront-head82 {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-bottom:10px;
+}
+#ceConfrontModal82 #ceBattleStage66 { margin:0; min-height:220px; }
+#ceOpenConfront82 { margin:6px 0 10px; }
+@keyframes ceModalIn82 { from{opacity:0} to{opacity:1} }
+@media(max-width:560px) {
+  #ceConfrontModal82 { padding:8px; }
+  #ceConfrontModal82 .ce-confront-dialog82 { width:100%; max-height:92vh; padding:8px; }
+  #ceConfrontModal82 #ceBattleStage66 { min-height:190px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ce-bar-trail82,.unit.ce-hit82,.unit.ce-heal82,.unit.ce-mana82,
+  #ceConfrontModal82.open { animation:none!important; }
+}
+</style>
+<script id="ceUpdate82">
+(function initUpdate82(){
+  'use strict';
+  const $82 = id => document.getElementById(id);
+  const reduced82 = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Campo de confronto: move a telinha para um modal sem recriar seu conteúdo. */
+  function setupConfrontPopup82(){
+    const stage = $82('ceBattleStage66');
+    const arena = $82('battleArena64');
+    if(!stage || !arena || $82('ceConfrontModal82')) return;
+    const heading = arena.querySelector('h2');
+    const launcher = document.createElement('button');
+    launcher.type='button'; launcher.id='ceOpenConfront82';
+    launcher.className='secondary small-btn';
+    launcher.textContent='⛶ Abrir campo de confronto';
+    launcher.setAttribute('aria-haspopup','dialog');
+    if(heading && heading.parentElement) heading.parentElement.appendChild(launcher);
+    const modal=document.createElement('div');
+    modal.id='ceConfrontModal82';
+    modal.setAttribute('role','dialog');
+    modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-label','Campo de confronto');
+    const dialog=document.createElement('div');
+    dialog.className='ce-confront-dialog82';
+    const head=document.createElement('div');
+    head.className='ce-confront-head82';
+    const title=document.createElement('strong');
+    title.textContent='⚔ Campo de confronto';
+    const close=document.createElement('button');
+    close.type='button'; close.className='secondary small-btn';
+    close.textContent='✕ Fechar'; close.setAttribute('aria-label','Fechar campo de confronto');
+    head.append(title,close);
+    dialog.append(head,stage);
+    modal.appendChild(dialog);
+    document.body.appendChild(modal);
+    const open=()=>{modal.classList.add('open');document.body.style.overflow='hidden';close.focus();};
+    const shut=()=>{modal.classList.remove('open');document.body.style.overflow='';launcher.focus();};
+    launcher.addEventListener('click',open);
+    close.addEventListener('click',shut);
+    modal.addEventListener('click',e=>{if(e.target===modal)shut();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))shut();});
+    window.ceOpenConfront82=open;
+  }
+
+  /* Compara recursos antes/depois do render para animar as barras reais das fichas. */
+  const previous82=new Map();
+  function key82(u,i){return String(u && (u.id || u.uid || u.name) || i);}
+  function animateBar82(card, selector, fromPct, toPct, kind, direction){
+    const bar=card.querySelector(selector);
+    if(!bar || reduced82 || Math.abs(fromPct-toPct)<.05) return;
+    const trail=document.createElement('span');
+    trail.className='ce-bar-trail82 '+direction+' '+kind;
+    trail.style.setProperty('--trail-from',Math.min(100,Math.max(0,fromPct))+'%');
+    trail.style.setProperty('--trail-to',Math.min(100,Math.max(0,toPct))+'%');
+    bar.appendChild(trail);
+    setTimeout(()=>trail.remove(),800);
+  }
+  function refreshResourceEffects82(){
+    if(!window.state || !Array.isArray(state.units)) return;
+    state.units.forEach((u,i)=>{
+      const key=key82(u,i);
+      const hp=Number(u.hp)||0, mana=Number(u.mana)||0;
+      const maxHp=Math.max(1,Number(u.maxHp)||1), maxMana=Math.max(1,Number(u.maxMana)||1);
+      const old=previous82.get(key);
+      const card=document.querySelector('.unit[data-unit-index="'+i+'"]');
+      if(old && card){
+        const hpBefore=old.hp/old.maxHp*100, hpAfter=hp/maxHp*100;
+        const mpBefore=old.mana/old.maxMana*100, mpAfter=mana/maxMana*100;
+        if(hp!==old.hp){
+          animateBar82(card,'.bar:not(.mana)',hpBefore,hpAfter,'hp',hp<old.hp?'loss':'gain');
+          card.classList.remove('ce-hit82','ce-heal82'); void card.offsetWidth;
+          card.classList.add(hp<old.hp?'ce-hit82':'ce-heal82');
+          setTimeout(()=>card.classList.remove('ce-hit82','ce-heal82'),650);
+        }
+        if(mana!==old.mana){
+          animateBar82(card,'.bar.mana',mpBefore,mpAfter,'mana',mana<old.mana?'loss':'gain');
+          if(mana>old.mana){card.classList.remove('ce-mana82');void card.offsetWidth;card.classList.add('ce-mana82');setTimeout(()=>card.classList.remove('ce-mana82'),650);}
+        }
+      }
+      previous82.set(key,{hp,mana,maxHp,maxMana});
+    });
+  }
+  if(typeof window.render==='function'){
+    const previousRender82=window.render;
+    window.render=function(){
+      const result=previousRender82.apply(this,arguments);
+      try{refreshResourceEffects82();}catch(e){console.warn('Efeitos de recursos Atualização 82',e);}
+      return result;
+    };
+  }
+
+  /* FX mais distintos: magia emana energia/runa; força usa corte/impacto físico. */
+  const style=document.createElement('style');
+  style.textContent=`
+    .ce-fx-bolt.magic{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#c4b5fd 24%,#7c3aed 62%,rgba(124,58,237,0) 75%);box-shadow:0 0 12px #a78bfa,0 0 28px #7c3aed;animation:ceMagicPulse82 .42s ease-out;}
+    .ce-fx-bolt.phys{width:28px;height:5px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff7ed,#f59e0b);box-shadow:0 0 12px #f59e0b;transform:translate(-50%,-50%) rotate(-22deg);}
+    .ce-fx-impact.magic{width:58px;height:58px;border:3px solid #c4b5fd;box-shadow:0 0 18px #8b5cf6,inset 0 0 18px #8b5cf6;animation:ceRuneBurst82 .55s ease-out forwards;}
+    .ce-fx-impact.phys{width:44px;height:16px;border:0;border-top:4px solid #fbbf24;border-bottom:2px solid #fff7ed;border-radius:50%;box-shadow:0 0 16px #f59e0b;animation:ceSlashBurst82 .38s ease-out forwards;}
+    .ce-fx-impact.hybrid{border-color:#e879f9;box-shadow:0 0 20px #a78bfa,0 0 14px #f59e0b;}
+    @keyframes ceMagicPulse82{0%{transform:translate(-50%,-50%) scale(.5);opacity:.5}50%{transform:translate(-50%,-50%) scale(1.25);opacity:1}100%{transform:translate(-50%,-50%) scale(.8);opacity:.9}}
+    @keyframes ceRuneBurst82{0%{opacity:1;transform:translate(-50%,-50%) scale(.2) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8) rotate(100deg)}}
+    @keyframes ceSlashBurst82{0%{opacity:1;transform:translate(-50%,-50%) scale(.4) rotate(-18deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8) rotate(18deg)}}
+  `;
+  document.head.appendChild(style);
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setupConfrontPopup82,{once:true});
+  else setupConfrontPopup82();
+  setTimeout(setupConfrontPopup82,250);
+  /* Ao iniciar um ataque, abre o campo para que a animação fique visível. */
+  setTimeout(()=>{
+    if(typeof window.playAttackFx67==='function' && !window.playAttackFx67.__wrapped82){
+      const baseFx=window.playAttackFx67;
+      const wrappedFx=function(attacker,skillInfo,attackStyle){
+        if(window.ceOpenConfront82) window.ceOpenConfront82();
+        setTimeout(()=>{try{baseFx(attacker,skillInfo,attackStyle);}catch(e){console.warn(e);}},90);
+      };
+      wrappedFx.__wrapped82=true;
+      window.playAttackFx67=wrappedFx;
+    }
+  },300);
+  console.info('[Crônicas do Éter] Atualização 82 carregada');
 })();
 </script>
 
