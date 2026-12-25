@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=82">
+<link rel="manifest" href="./manifest.webmanifest?v=83">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=82" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=82" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=82" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=83" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=83" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=83" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -15214,6 +15214,171 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     }
   },300);
   console.info('[Crônicas do Éter] Atualização 82 carregada');
+})();
+</script>
+
+
+<style id="ceUpdate83Styles">
+/* Atualização 83: campo de confronto flutuante e redimensionável */
+#ceConfrontModal82.ce83-floating {
+  display:block !important; position:fixed !important; inset:0 !important;
+  z-index:30000; padding:0 !important; background:transparent !important;
+  backdrop-filter:none !important; pointer-events:none;
+}
+#ceConfrontModal82.ce83-floating .ce-confront-dialog82 {
+  position:fixed !important; left:24px; top:100px; width:min(680px,calc(100vw - 32px));
+  height:auto; max-height:calc(100vh - 32px); min-width:280px; min-height:180px;
+  overflow:auto; resize:both; pointer-events:auto; touch-action:pan-y;
+  box-sizing:border-box; z-index:30001;
+}
+#ceConfrontModal82.ce83-floating .ce-confront-head82 {
+  position:sticky; top:-12px; z-index:5; background:var(--panel,#171923);
+  padding:5px 0; cursor:move; user-select:none; touch-action:none;
+}
+#ceConfrontModal82.ce83-floating .ce-confront-head82 button { cursor:pointer; }
+#ceConfrontModal82.ce83-floating .ce-confront-dialog82 #ceBattleStage66 { min-height:150px; }
+.ce83-resource-fill { transition:width 1100ms cubic-bezier(.2,.72,.25,1) !important; will-change:width; }
+@media(max-width:560px) {
+  #ceConfrontModal82.ce83-floating .ce-confront-dialog82 {
+    left:8px; top:72px; width:calc(100vw - 16px); max-height:calc(100vh - 80px);
+    min-width:250px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ce83-resource-fill { transition:none !important; }
+}
+</style>
+<script id="ceUpdate83">
+(function initUpdate83(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function setup83(){
+   const modal=$('ceConfrontModal82');
+   if(!modal || modal.dataset.ce83Ready) return;
+   const dialog=modal.querySelector('.ce-confront-dialog82');
+   const head=modal.querySelector('.ce-confront-head82');
+   const stage=$('ceBattleStage66');
+   if(!dialog||!head||!stage) return;
+   modal.dataset.ce83Ready='1';
+   const placeholder=document.createComment('local original do campo de confronto');
+   stage.parentNode.insertBefore(placeholder,stage);
+   const title=head.querySelector('strong');
+   const controls=document.createElement('div');
+   controls.className='row';
+   controls.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+   const floatBtn=document.createElement('button');
+   floatBtn.type='button'; floatBtn.className='secondary small-btn';
+   floatBtn.textContent='↗ Flutuar';
+   const defaultBtn=document.createElement('button');
+   defaultBtn.type='button'; defaultBtn.className='secondary small-btn';
+   defaultBtn.textContent='↩ Posição padrão';
+   controls.append(floatBtn,defaultBtn);
+   head.appendChild(controls);
+   const launcher=$('ceOpenConfront82');
+   let floating=false;
+   function setFloating(on){
+     floating=!!on;
+     if(floating){
+       if(stage.parentNode!==dialog) dialog.appendChild(stage);
+       modal.classList.add('ce83-floating','open');
+       modal.style.display='block';
+       document.body.style.overflow='';
+       floatBtn.hidden=true; defaultBtn.hidden=false;
+       if(!dialog.dataset.ce83Position){dialog.style.left='24px';dialog.style.top='100px';}
+     } else {
+       modal.classList.remove('ce83-floating','open');
+       modal.style.display='none';
+       const partyHud=$('cePartyHud66');
+       if(partyHud && partyHud.parentNode) partyHud.parentNode.insertBefore(stage,partyHud);
+       else if(placeholder.parentNode) placeholder.parentNode.insertBefore(stage,placeholder);
+       document.body.style.overflow='';
+       floatBtn.hidden=false; defaultBtn.hidden=true;
+     }
+   }
+   floatBtn.addEventListener('click',()=>setFloating(true));
+   defaultBtn.addEventListener('click',()=>setFloating(false));
+   if(launcher){
+     launcher.textContent='⛶ Abrir campo de confronto';
+     launcher.addEventListener('click',()=>setFloating(true));
+   const closeBtn=head.querySelector('button[aria-label="Fechar campo de confronto"]') || head.querySelector('button');
+   if(closeBtn) closeBtn.addEventListener('click',()=>setFloating(false));
+   document.addEventListener('keydown',e=>{if(e.key==='Escape' && floating) setFloating(false);});
+   }
+   // Arrastar pela barra de título, sem interferir nos botões.
+   let drag=null;
+   head.addEventListener('pointerdown',e=>{
+     if(!floating || e.target.closest('button')) return;
+     const r=dialog.getBoundingClientRect();
+     drag={x:e.clientX-r.left,y:e.clientY-r.top};
+     head.setPointerCapture?.(e.pointerId);
+     e.preventDefault();
+   });
+   head.addEventListener('pointermove',e=>{
+     if(!drag || !floating) return;
+     const maxX=Math.max(0,innerWidth-dialog.offsetWidth);
+     const maxY=Math.max(0,innerHeight-70);
+     dialog.style.left=Math.min(maxX,Math.max(0,e.clientX-drag.x))+'px';
+     dialog.style.top=Math.min(maxY,Math.max(0,e.clientY-drag.y))+'px';
+     dialog.dataset.ce83Position='1';
+   });
+   const stop=()=>{drag=null;};
+   head.addEventListener('pointerup',stop); head.addEventListener('pointercancel',stop);
+   // Começa no modo padrão; o usuário escolhe quando destacar.
+   setFloating(false);
+   window.ceSetConfrontFloating83=setFloating;
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup83,{once:true});
+ else setup83();
+ setTimeout(setup83,350);
+
+ // As fichas são recriadas durante render; capturamos os percentuais anteriores
+ // e animamos o preenchimento novo desde o valor anterior até o valor final.
+ const last=new Map();
+ function snapshot(){
+   const units=window.state && Array.isArray(state.units)?state.units:[];
+   const out=new Map();
+   units.forEach((u,i)=>{
+     const id=String(u.id||u.uid||u.name||i);
+     out.set(id,{
+       hpPct:Math.max(0,Math.min(100,(Number(u.maxHp)>0?Number(u.hp)/Number(u.maxHp)*100:0))),
+       manaPct:Math.max(0,Math.min(100,(Number(u.maxMana)>0?Number(u.mana)/Number(u.maxMana)*100:0)))
+     });
+   });
+   return out;
+ }
+ function animateRenderedBars(before){
+   requestAnimationFrame(()=>{
+     document.querySelectorAll('#units .unit').forEach((card,i)=>{
+       const u=state?.units?.[i]; if(!u) return;
+       const id=String(u.id||u.uid||u.name||i), old=before.get(id);
+       if(!old) return;
+       const hp=Math.max(0,Math.min(100,Number(u.maxHp)>0?Number(u.hp)/Number(u.maxHp)*100:0));
+       const mp=Math.max(0,Math.min(100,Number(u.maxMana)>0?Number(u.mana)/Number(u.maxMana)*100:0));
+       const hpFill=card.querySelector('.bar:not(.mana) > i');
+       const mpFill=card.querySelector('.bar.mana > i');
+       [[hpFill,old.hpPct,hp],[mpFill,old.manaPct,mp]].forEach(([el,from,to])=>{
+         if(!el || Math.abs(from-to)<.05) return;
+         el.classList.add('ce83-resource-fill');
+         el.style.transition='none';
+         el.style.width=from+'%';
+         void el.offsetWidth;
+         requestAnimationFrame(()=>{el.style.transition='';el.style.width=to+'%';});
+       });
+     });
+   });
+ }
+ if(typeof window.render==='function' && !window.render.__ce83Wrapped){
+   const base=window.render;
+   const wrapped=function(){
+     const before=snapshot();
+     const result=base.apply(this,arguments);
+     animateRenderedBars(before);
+     return result;
+   };
+   wrapped.__ce83Wrapped=true;
+   window.render=render=wrapped;
+ }
+ console.info('[Crônicas do Éter] Atualização 83 carregada');
 })();
 </script>
 
