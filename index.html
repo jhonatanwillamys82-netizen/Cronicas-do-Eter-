@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=83">
+<link rel="manifest" href="./manifest.webmanifest?v=84">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=83" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=83" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=83" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=84" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=84" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=84" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -15379,6 +15379,93 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
    window.render=render=wrapped;
  }
  console.info('[Crônicas do Éter] Atualização 83 carregada');
+})();
+</script>
+
+
+<style id="ce84ResourceAnimationStyles">
+/* Atualização 84: transição real das barras de recursos durante a batalha. */
+#units .bar > i.ce84-resource-fill {
+  transition: width 1050ms cubic-bezier(.22,.75,.25,1) !important;
+  will-change: width;
+}
+@media (prefers-reduced-motion: reduce) {
+  #units .bar > i.ce84-resource-fill { transition-duration: 180ms !important; }
+}
+</style>
+<script id="ce84ResourceAnimation">
+(function initCE84ResourceAnimation(){
+  if (window.__ce84ResourceAnimationInstalled) return;
+  window.__ce84ResourceAnimationInstalled = true;
+
+  function readPercent(fill, track) {
+    if (!fill || !track) return null;
+    const trackWidth = track.getBoundingClientRect().width;
+    if (!trackWidth) return null;
+    const fillWidth = fill.getBoundingClientRect().width;
+    return Math.max(0, Math.min(100, fillWidth / trackWidth * 100));
+  }
+
+  function captureVisibleBars() {
+    const previous = new Map();
+    document.querySelectorAll('#units .unit').forEach((card, index) => {
+      const heading = card.querySelector('h3');
+      const identity = card.getAttribute('data-unit-index') + '|' + (heading ? heading.textContent.trim() : index);
+      const hpTrack = card.querySelector('.bar:not(.mana)');
+      const manaTrack = card.querySelector('.bar.mana');
+      previous.set(identity, {
+        hp: readPercent(hpTrack && hpTrack.querySelector('i'), hpTrack),
+        mana: readPercent(manaTrack && manaTrack.querySelector('i'), manaTrack)
+      });
+    });
+    return previous;
+  }
+
+  function animateToRenderedValues(previous) {
+    requestAnimationFrame(() => {
+      document.querySelectorAll('#units .unit').forEach((card, index) => {
+        const heading = card.querySelector('h3');
+        const identity = card.getAttribute('data-unit-index') + '|' + (heading ? heading.textContent.trim() : index);
+        const old = previous.get(identity);
+        if (!old) return;
+
+        [['hp', '.bar:not(.mana)'], ['mana', '.bar.mana']].forEach(([kind, selector]) => {
+          const track = card.querySelector(selector);
+          const fill = track && track.querySelector('i');
+          if (!fill) return;
+
+          const target = readPercent(fill, track);
+          const start = old[kind];
+          if (target === null || start === null || Math.abs(target - start) < 0.05) return;
+
+          fill.classList.add('ce84-resource-fill');
+          fill.style.setProperty('transition', 'none', 'important');
+          fill.style.width = start + '%';
+          void fill.offsetWidth;
+
+          requestAnimationFrame(() => {
+            fill.style.setProperty('transition', 'width 1050ms cubic-bezier(.22,.75,.25,1)', 'important');
+            fill.style.width = target + '%';
+          });
+        });
+      });
+    });
+  }
+
+  if (typeof window.render === 'function' && !window.render.__ce84Wrapped) {
+    const originalRender = window.render;
+    const animatedRender = function(){
+      const previous = captureVisibleBars();
+      const result = originalRender.apply(this, arguments);
+      animateToRenderedValues(previous);
+      return result;
+    };
+    animatedRender.__ce84Wrapped = true;
+    window.render = animatedRender;
+    if (typeof render === 'function') render = animatedRender;
+  }
+
+  console.info('[Crônicas do Éter] Atualização 84 — animações de HP/Mana carregadas');
 })();
 </script>
 
