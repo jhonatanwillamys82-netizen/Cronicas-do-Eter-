@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=84">
+<link rel="manifest" href="./manifest.webmanifest?v=85">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=84" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=84" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=84" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=85" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=85" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=85" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -2899,6 +2899,29 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 @media (max-width:380px) { .ce-action-grid71 { gap:6px; } .ce-action-button71 { min-height:48px; padding:7px 5px; font-size:.88rem; } }
 /* Transição ligeiramente mais lenta para permitir acompanhar a variação de HP/Mana. */
 .bar > i, .hp-fill, .mana-fill, .ce-animated-bar { transition:width 850ms cubic-bezier(.22,.8,.25,1) !important; }
+
+/* ===== Atualização 85 — Ficha completa expandida ===== */
+.char-phys-row {
+  display: flex; flex-wrap: wrap; gap: 10px 16px;
+  margin-top: 8px; padding: 8px 10px;
+  background: var(--panel2); border-radius: 10px; border: 1px solid var(--line);
+}
+.char-phys-row span { font-size: .85rem; }
+.char-phys-row b { color: var(--gold, #e8c36a); }
+.skill-sheet-img {
+  width: 56px; height: 56px; object-fit: cover; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--panel2); flex: 0 0 auto;
+}
+.skill-sheet-head { display: flex; gap: 10px; align-items: flex-start; }
+.skill-img-editor {
+  margin-top: 8px; padding: 8px; border-radius: 10px;
+  border: 1px dashed var(--line); background: var(--panel2);
+}
+.skill-img-editor img {
+  max-width: 96px; max-height: 96px; object-fit: contain; border-radius: 8px;
+  display: block; margin-bottom: 6px;
+}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -4142,12 +4165,17 @@ function snapshotUnitForStorage(u) {
     evoProgression: deepClone(u.evoProgression || { skills: {}, mods: {} }),
     evoRev: Math.max(0, Math.floor(Number(u.evoRev) || 0)), /* v80: revisão de evolução (impede cópias antigas de sobrescreverem valores evoluídos) */
     evoPoints: Math.max(0, Math.floor(Number(u.evoPoints) || 0)),
+    age: u.age != null ? String(u.age) : '',
+    height: u.height != null ? String(u.height) : '',
+    weight: u.weight != null ? String(u.weight) : '',
     basicAttack: u.basicAttack && typeof u.basicAttack === 'object' ? {
       name: String(u.basicAttack.name || 'Ataque básico').slice(0, 60),
       power: Math.max(0, Math.floor(Number(u.basicAttack.power) || 0)),
       useStr: !!u.basicAttack.useStr,
-      useMagic: !!u.basicAttack.useMagic
-    } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
+      useMagic: !!u.basicAttack.useMagic,
+      description: String(u.basicAttack.description || u.basicAttack.desc || ''),
+      image: typeof u.basicAttack.image === 'string' ? u.basicAttack.image : ''
+    } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false, description: '', image: '' },
     critFailAttr: (u.critFailAttr === 'magic' || u.critFailAttr === 'both') ? u.critFailAttr : 'str',
     level: u.level || 1,
     xp: Math.max(0, Number(u.xp)||0), xpNext: Math.max(1, Number(u.xpNext)||100), coins: Math.max(0, Number(u.coins)||0),
@@ -4207,12 +4235,17 @@ function unitFromStoredRecord(rec, opts) {
     className: snap.className || (snap.isBoss ? 'Chefe' : ''),
     subClass: snap.subClass || '',
     identityMods: normalizeIdentityMods(snap.identityMods),
+    age: snap.age != null ? String(snap.age) : '',
+    height: snap.height != null ? String(snap.height) : '',
+    weight: snap.weight != null ? String(snap.weight) : '',
     basicAttack: snap.basicAttack && typeof snap.basicAttack === 'object' ? {
       name: String(snap.basicAttack.name || 'Ataque básico').slice(0, 60),
       power: Math.max(0, Math.floor(Number(snap.basicAttack.power) || 0)),
       useStr: !!snap.basicAttack.useStr,
-      useMagic: !!snap.basicAttack.useMagic
-    } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false },
+      useMagic: !!snap.basicAttack.useMagic,
+      description: String(snap.basicAttack.description || snap.basicAttack.desc || ''),
+      image: typeof snap.basicAttack.image === 'string' ? snap.basicAttack.image : ''
+    } : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false, description: '', image: '' },
     critFailAttr: (snap.critFailAttr === 'magic' || snap.critFailAttr === 'both') ? snap.critFailAttr : 'str',
     level: snap.level || 1,
     evoRev: Math.max(0, Math.floor(Number(snap.evoRev) || 0)),
@@ -5379,6 +5412,11 @@ function openUnit(index = null, opts = {}) {
           </select>
         </label>
         <label>Nível<input name="level" type="number" min="1" value="${u.level || 1}"></label>
+        <div class="grid3">
+          <label>Idade<input name="age" value="${esc(u.age || '')}" placeholder="Opcional"></label>
+          <label>Altura<input name="height" value="${esc(u.height || '')}" placeholder="Opcional"></label>
+          <label>Peso<input name="weight" value="${esc(u.weight || '')}" placeholder="Opcional"></label>
+        </div>
       </div>
       <div id="unitHeroFields" style="${isMon ? 'display:none' : ''}">
         <div class="grid3"><label>XP atual<input name="xp" type="number" min="0" value="${u.xp||0}"></label><label>XP próximo nível<input name="xpNext" type="number" min="1" value="${u.xpNext||100}"></label><label>Moedas<input name="coins" type="number" min="0" value="${u.coins||0}"></label></div>
@@ -5403,6 +5441,17 @@ function openUnit(index = null, opts = {}) {
       <div class="identity-mod-section" style="margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:10px">
         <div class="tiny" style="margin-bottom:6px"><b>Ataque Básico</b> (salvo na ficha)</div>
         <label>Nome do ataque<input name="basicName" value="${esc((u.basicAttack&&u.basicAttack.name)||'Ataque básico')}"></label>
+        <label>Descrição do ataque básico<textarea name="basicDesc" rows="2">${esc((u.basicAttack&&(u.basicAttack.description||u.basicAttack.desc))||'')}</textarea></label>
+        <div class="skill-img-editor" data-skill-img-wrap data-basic-attack-img>
+          <div class="tiny" style="margin-bottom:4px">IMAGEM DO ATAQUE BÁSICO</div>
+          <div data-skill-img-preview>${(u.basicAttack&&u.basicAttack.image) ? `<img src="${esc(u.basicAttack.image)}" alt="Prévia">` : '<span class="muted tiny">Sem imagem</span>'}</div>
+          <input type="hidden" name="basicImage" data-s="image" value="${esc((u.basicAttack&&u.basicAttack.image)||'')}">
+          <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+            <button type="button" class="secondary small-btn" data-skill-img-pick>Selecionar imagem</button>
+            <button type="button" class="secondary small-btn" data-skill-img-clear>Remover</button>
+          </div>
+          <input type="file" accept="image/*" data-skill-img-file style="display:none">
+        </div>
         <div class="grid2">
           <label>Poder<input name="basicPower" type="number" min="0" step="1" value="${Math.max(0, Number((u.basicAttack&&u.basicAttack.power)!=null?u.basicAttack.power:5)||0)}"></label>
           <label>Atributo
@@ -5493,12 +5542,17 @@ function openUnit(index = null, opts = {}) {
         cooldown: 0,
         useStr: true,
         useMagic: false,
-        cooldownLeft: 0
+        cooldownLeft: 0,
+        image: ''
       }, $('#skillList').children.length)
     );
+    try { wireSkillImagePickers(document.getElementById('skillList')); } catch (e) {}
   };
+  try { wireSkillImagePickers(document.getElementById('skillList')); } catch (e) {}
+  try { wireSkillImagePickers(document.getElementById('unitForm')); } catch (e) {}
 
   try { wireIdentityModSections(document.getElementById('unitForm')); } catch (e) {}
+  try { wireSkillImagePickers(document.getElementById('unitForm')||document); } catch (e) {}
   const kindSel = document.getElementById('unitKindSelect');
   if (kindSel) {
     const syncKindFields = () => {
@@ -5531,6 +5585,7 @@ function openUnit(index = null, opts = {}) {
         ...deepClone(origSk), // Atualização 54: campos que o formulário não edita são preservados
         name: el.querySelector('[data-s=name]').value.trim(),
         description: el.querySelector('[data-s=description]').value.trim(),
+        image: (el.querySelector('[data-s=image]')?.value || origSk.image || ''),
         type: useMagic && !useStr ? 'magic' : 'physical',
         power: +el.querySelector('[data-s=power]').value || 0,
         cost: +el.querySelector('[data-s=cost]').value || 0,
@@ -5575,6 +5630,9 @@ function openUnit(index = null, opts = {}) {
       ...u,
       name: d.name.trim(),
       kind: d.kind,
+      age: (d.age || '').trim(),
+      height: (d.height || '').trim(),
+      weight: (d.weight || '').trim(),
       level: Math.max(1, +d.level || 1),
       xp: Math.max(0, Number(d.xp ?? u.xp)||0), xpNext: Math.max(1, Number(d.xpNext ?? u.xpNext)||100), coins: Math.max(0, Number(d.coins ?? u.coins)||0),
       points: Math.max(0, Math.floor(Number(d.points !== undefined && d.points !== '' ? d.points : (u.points || 0)) || 0)),
@@ -5588,7 +5646,9 @@ function openUnit(index = null, opts = {}) {
         name: (d.basicName || 'Ataque básico').trim() || 'Ataque básico',
         power: Math.max(0, Math.floor(Number(d.basicPower) || 0)),
         useStr: (d.basicAttr === 'str' || d.basicAttr === 'both'),
-        useMagic: (d.basicAttr === 'magic' || d.basicAttr === 'both')
+        useMagic: (d.basicAttr === 'magic' || d.basicAttr === 'both'),
+        description: (d.basicDesc || '').trim(),
+        image: (d.basicImage || (u.basicAttack && u.basicAttack.image) || '')
       },
       critFailAttr: (d.critFailAttr === 'magic' || d.critFailAttr === 'both') ? d.critFailAttr : 'str',
       hp: +d.hp || 0,
@@ -5642,6 +5702,52 @@ function openUnit(index = null, opts = {}) {
   }
 }
 
+
+/** Atualização 85 — seletor de imagem da galeria para habilidades (sem capture/câmera) */
+function wireSkillImagePickers(root) {
+  const scope = root || document;
+  scope.querySelectorAll('[data-skill-img-wrap]').forEach(wrap => {
+    if (wrap.dataset.wiredImg === '1') return;
+    wrap.dataset.wiredImg = '1';
+    const file = wrap.querySelector('[data-skill-img-file]');
+    const hidden = wrap.querySelector('[data-s="image"]');
+    const preview = wrap.querySelector('[data-skill-img-preview]');
+    const pick = wrap.querySelector('[data-skill-img-pick]');
+    const clear = wrap.querySelector('[data-skill-img-clear]');
+    if (pick && file) {
+      pick.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        file.click();
+      });
+    }
+    if (file) {
+      file.addEventListener('change', async () => {
+        const f = file.files && file.files[0];
+        if (!f) return;
+        try {
+          let dataUrl;
+          if (typeof compressImageFile === 'function') dataUrl = await compressImageFile(f, 320, 0.72);
+          else dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+          if (hidden) hidden.value = dataUrl;
+          if (preview) preview.innerHTML = '<img src="' + dataUrl + '" alt="Prévia">';
+        } catch (err) {
+          console.warn(err);
+          alert('Não foi possível carregar a imagem.');
+        }
+        file.value = '';
+      });
+    }
+    if (clear) {
+      clear.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (hidden) hidden.value = '';
+        if (preview) preview.innerHTML = '<span class="muted tiny">Sem imagem</span>';
+      });
+    }
+  });
+}
+
 function skillEditor(s, i) {
   const useStr = typeof s.useStr === 'boolean' ? s.useStr : (s.bonus !== false && s.type !== 'magic');
   const useMagic = typeof s.useMagic === 'boolean' ? s.useMagic : (s.bonus !== false && s.type === 'magic');
@@ -5655,6 +5761,16 @@ function skillEditor(s, i) {
       </div>
       <label style="margin-top:6px">Nome<input data-s="name" value="${esc(s.name)}" required></label>
       <label style="margin-top:6px">Descrição<textarea data-s="description">${esc(s.description || '')}</textarea></label>
+      <div class="skill-img-editor" data-skill-img-wrap>
+        <div class="tiny" style="margin-bottom:4px">IMAGEM DA HABILIDADE (galeria)</div>
+        <div data-skill-img-preview>${s.image ? `<img src="${esc(s.image)}" alt="Prévia">` : '<span class="muted tiny">Sem imagem</span>'}</div>
+        <input type="hidden" data-s="image" value="${esc(s.image || '')}">
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+          <button type="button" class="secondary small-btn" data-skill-img-pick>Selecionar imagem</button>
+          <button type="button" class="secondary small-btn" data-skill-img-clear>Remover</button>
+        </div>
+        <input type="file" accept="image/*" data-skill-img-file style="display:none">
+      </div>
       <div class="grid3" style="margin-top:6px">
         <label>Potência base<input data-s="power" type="number" value="${s.power ?? 5}"></label>
         <label>Custo Mana<input data-s="cost" type="number" min="0" value="${s.cost ?? 0}"></label>
@@ -7485,7 +7601,7 @@ function openCharLibLorePassives(id) {
 
   const openForm = (idx) => {
     const isNew = idx === null || idx === undefined;
-    const p = isNew ? { name: '', desc: '' } : (c.lorePassives[idx] || { name: '', desc: '' });
+    const p = isNew ? { name: '', desc: '', image: '' } : (c.lorePassives[idx] || { name: '', desc: '', image: '' });
     modal(isNew ? 'Nova passiva (Biblioteca)' : 'Editar passiva (Biblioteca)', `
       <div class="formstack">
         <label>Nome<input id="clpName" maxlength="80" value="${esc(p.name || '')}"></label>
@@ -7563,7 +7679,7 @@ function openLorePassivesManager(unitIndex = state.active) {
 
   const openForm = (idx) => {
     const isNew = idx === null || idx === undefined;
-    const p = isNew ? { name: '', desc: '' } : (u.lorePassives[idx] || { name: '', desc: '' });
+    const p = isNew ? { name: '', desc: '', image: '' } : (u.lorePassives[idx] || { name: '', desc: '', image: '' });
     modal(isNew ? 'Nova passiva' : 'Editar passiva', `
       <div class="formstack">
         <label>Nome da habilidade<input id="lpName" maxlength="80" value="${esc(p.name || '')}" placeholder="Ex.: Idiomas antigos"></label>
@@ -8430,27 +8546,43 @@ function buildCharSheetHtml(c, opts) {
     if (s.drainMana || s.canDrainMana) lines.push('<div class="tiny">Drena Mana</div>');
     if (s.canAttr) lines.push(`<div class="tiny">Modifica atributos${s.allowedAttrs && s.allowedAttrs.length ? ': ' + s.allowedAttrs.join(', ') : ''}${s.effectTargetMode === 'individual' ? ' (alvos individuais)' : ''}</div>`);
     if (s.effectName) lines.push(`<div class="tiny"><b>Efeito:</b> ${esc(s.effectName)}${s.effectTurns ? ` (${s.effectTurns} turnos)` : ''}${s.effectDesc ? ' — ' + esc(s.effectDesc) : ''}</div>`);
+    const img = s.image ? `<img class="skill-sheet-img" src="${esc(s.image)}" alt="">` : '';
     return `<div class="char-sheet-block">
-      <div class="row between"><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b></div>
+      <div class="skill-sheet-head">${img}<div style="flex:1;min-width:0"><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b>
       ${s.description ? `<p class="small muted" style="margin:4px 0">${esc(s.description)}</p>` : ''}
-      ${lines.join('')}
+      ${lines.join('')}</div></div>
     </div>`;
   }).join('') || '<p class="small muted">Nenhuma habilidade especial.</p>';
 
+  const ba = c.basicAttack && typeof c.basicAttack === 'object' ? c.basicAttack : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false };
+  const baAttr = ba.useStr && ba.useMagic ? 'Força + Magia' : (ba.useMagic ? 'Magia' : 'Força');
+  const baImg = ba.image ? `<img class="skill-sheet-img" src="${esc(ba.image)}" alt="">` : '';
+  const basicAttackBlock = `<div class="char-sheet-block">
+    <div class="skill-sheet-head">${baImg}<div style="flex:1;min-width:0">
+      <b>${esc(ba.name || 'Ataque básico')}</b>
+      ${(ba.description || ba.desc) ? `<p class="small muted" style="margin:4px 0">${esc(ba.description || ba.desc)}</p>` : ''}
+      <div class="tiny"><b>Potência:</b> ${ba.power ?? 0} · <b>Atributos:</b> ${esc(baAttr)}</div>
+    </div></div>
+  </div>`;
+
   const passiveBlocks = passives.map((p, i) => {
+    const pImg = p.image ? `<img class="skill-sheet-img" src="${esc(p.image)}" alt="">` : '';
     return `<div class="char-sheet-block">
+      <div class="skill-sheet-head">${pImg}<div style="flex:1;min-width:0">
       <div class="row between"><b>✦ ${esc(p.name || ('Ativa ' + (i+1)))}</b><span class="tag">${p.used||0}/${p.max||1} usos</span></div>
       ${p.desc ? `<p class="small muted" style="margin:4px 0">${esc(p.desc)}</p>` : ''}
       <div class="tiny">Máximo de usos: ${p.max||1}${p.canAttr ? ' · Pode modificar atributos' : ''}</div>
+      </div></div>
     </div>`;
   }).join('') || '<p class="small muted">Nenhuma habilidade ativa.</p>';
 
   const loreList = Array.isArray(c.lorePassives) ? c.lorePassives : [];
   const lorePassiveBlocks = loreList.map((p, i) => {
-    return `<div class="char-sheet-block">
+    const lpImg = p.image ? `<img class="skill-sheet-img" src="${esc(p.image)}" alt="">` : '';
+    return `<div class="char-sheet-block"><div class="skill-sheet-head">${lpImg}<div style="flex:1;min-width:0">
       <div class="row between"><b>${esc(p.name || ('Passiva ' + (i+1)))}</b></div>
       ${p.desc ? `<p class="small muted" style="margin:4px 0">${esc(p.desc)}</p>` : '<p class="small muted">Sem descrição.</p>'}
-    </div>`;
+    </div></div></div>`;
   }).join('') || '<p class="small muted">Nenhuma habilidade passiva cadastrada.</p>';
 
   const itemBlocks = inv.map(it => {
@@ -8520,6 +8652,11 @@ function buildCharSheetHtml(c, opts) {
           <div class="small"><b>Raça:</b> ${esc(c.race || '—')}${c.subRace ? ' · <b>Sub-raça:</b> ' + esc(c.subRace) : ''}</div>
           <div class="small"><b>Classe:</b> ${esc(c.className || '—')}${c.subClass ? ' · <b>Sub-classe:</b> ' + esc(c.subClass) : ''}</div>
           <div class="small"><b>Nível:</b> ${c.level || 1}</div>
+          ${(c.age || c.height || c.weight) ? `<div class="char-phys-row">
+            ${c.age ? `<span><b>Idade</b> ${esc(c.age)}</span>` : ''}
+            ${c.height ? `<span><b>Altura</b> ${esc(c.height)}</span>` : ''}
+            ${c.weight ? `<span><b>Peso</b> ${esc(c.weight)}</span>` : ''}
+          </div>` : ''}
           ${c.description ? `<p class="small muted" style="margin-top:8px">${esc(c.description)}</p>` : ''}
         </div>
       </div>
@@ -8539,6 +8676,11 @@ function buildCharSheetHtml(c, opts) {
       </div>
       <div class="tiny" style="margin-top:8px">XP ${c.xp || 0}/${c.xpNext || 100} · Moedas ${c.coins || 0} · Pontos ${c.points || 0}</div>
       ${(c.regenHp || c.regenMana) ? `<div class="tiny muted">Regeneração: HP ${c.regenHp||0}/turno · Mana ${c.regenMana||0}/turno</div>` : ''}
+    </section>
+
+    <section class="char-sheet-section">
+      <h3>Ataque básico</h3>
+      ${basicAttackBlock}
     </section>
 
     <section class="char-sheet-section">
@@ -8826,6 +8968,11 @@ function openCharLibEditor(id = null) {
   modal(isNew ? 'Novo personagem (Biblioteca)' : 'Editar personagem (Biblioteca)', `
     <form id="charLibForm" class="formstack">
       <label>Nome<input name="name" required value="${esc(c.name)}" placeholder="Ex.: Frosten"></label>
+      <div class="grid3">
+        <label>Idade<input name="age" value="${esc(c.age || '')}" placeholder="Opcional"></label>
+        <label>Altura<input name="height" value="${esc(c.height || '')}" placeholder="Ex.: 1,75 m"></label>
+        <label>Peso<input name="weight" value="${esc(c.weight || '')}" placeholder="Ex.: 70 kg"></label>
+      </div>
       <label>Raça<input name="race" value="${esc(c.race || '')}"></label>
       <label>Sub-raça<input name="subRace" value="${esc(c.subRace || '')}" placeholder="Opcional"></label>
       ${identityModRow('race', 'Raça', (c.identityMods||{}).race)}
@@ -8860,6 +9007,17 @@ function openCharLibEditor(id = null) {
       <div class="row between" style="margin-top:10px">
         <h3 style="margin:0">Habilidades</h3>
         <button type="button" class="secondary small-btn" id="addCharSkill">+ Habilidade</button>
+      </div>
+      <div class="notice" style="margin-top:8px">Ataque básico</div>
+      <label>Nome do ataque básico<input name="basicName" value="${esc((c.basicAttack&&c.basicAttack.name)||'Ataque básico')}"></label>
+      <label>Potência<input name="basicPower" type="number" min="0" value="${Math.max(0, Number((c.basicAttack&&c.basicAttack.power)!=null?c.basicAttack.power:5)||0)}"></label>
+      <label>Descrição<textarea name="basicDesc" rows="2">${esc((c.basicAttack&&(c.basicAttack.description||c.basicAttack.desc))||'')}</textarea></label>
+      <div class="skill-img-editor" data-skill-img-wrap>
+        <div class="tiny">IMAGEM DO ATAQUE BÁSICO</div>
+        <div data-skill-img-preview>${(c.basicAttack&&c.basicAttack.image)?`<img src="${esc(c.basicAttack.image)}" alt="Prévia">`:'<span class="muted tiny">Sem imagem</span>'}</div>
+        <input type="hidden" name="basicImage" data-s="image" value="${esc((c.basicAttack&&c.basicAttack.image)||'')}">
+        <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="secondary small-btn" data-skill-img-pick>Selecionar imagem</button><button type="button" class="secondary small-btn" data-skill-img-clear>Remover</button></div>
+        <input type="file" accept="image/*" data-skill-img-file style="display:none">
       </div>
       <div id="charSkillList">${skills.map((s, i) => skillEditor(s, i)).join('')}</div>
       <div class="row between" style="margin-top:10px">
@@ -8896,6 +9054,7 @@ function openCharLibEditor(id = null) {
   try { wireLorePassiveList(document.getElementById('charLorePassiveList')); } catch (e) {}
   $('#cancelCharLib').onclick = close;
   try { wireIdentityModSections(document.getElementById('charLibForm')); } catch (e) {}
+  try { wireSkillImagePickers(document.getElementById('charLibForm') || document.getElementById('modal') || document); } catch (e) {}
   const getCharImage = wireImagePicker('char', c.image || '');
 
   $('#charLibForm').onsubmit = e => {
@@ -8904,6 +9063,9 @@ function openCharLibEditor(id = null) {
     const obj = {
       id: c.id,
       name: (fd.get('name') || '').trim(),
+      age: (fd.get('age') || '').trim(),
+      height: (fd.get('height') || '').trim(),
+      weight: (fd.get('weight') || '').trim(),
       race: (fd.get('race') || '').trim(),
       subRace: (fd.get('subRace') || '').trim(),
       className: (fd.get('className') || '').trim(),
@@ -8944,6 +9106,17 @@ function openCharLibEditor(id = null) {
         desc: (el.querySelector('[data-lp=desc]')?.value || '').trim()
       })).filter(p => p.name)
     };
+    obj.age = (d.age || '').trim();
+    obj.height = (d.height || '').trim();
+    obj.weight = (d.weight || '').trim();
+    obj.basicAttack = {
+      name: (d.basicName || (c.basicAttack && c.basicAttack.name) || 'Ataque básico').trim() || 'Ataque básico',
+      power: Math.max(0, Math.floor(Number(d.basicPower != null ? d.basicPower : (c.basicAttack && c.basicAttack.power) || 5) || 0)),
+      useStr: c.basicAttack ? !!c.basicAttack.useStr : true,
+      useMagic: c.basicAttack ? !!c.basicAttack.useMagic : false,
+      description: (d.basicDesc || '').trim(),
+      image: (d.basicImage || (c.basicAttack && c.basicAttack.image) || '')
+    };
     if (!obj.name) { alert('Informe o nome.'); return; }
     document.querySelectorAll('#charSkillList .skill').forEach(skEl => {
       const get = k => skEl.querySelector(`[data-s="${k}"]`);
@@ -8954,6 +9127,7 @@ function openCharLibEditor(id = null) {
         ...deepClone(origSk), // Atualização 54: preserva campos que o formulário não edita (ex.: ressuscitar, efeitos)
         name,
         description: get('description')?.value || '',
+        image: (get('image')?.value || origSk.image || ''),
         power: Number(get('power')?.value) || 0,
         cost: Number(get('cost')?.value) || 0,
         cooldown: Number(get('cooldown')?.value) || 0,
@@ -9365,6 +9539,7 @@ function openCreatureEditor(id = null) {
         ...deepClone(origSk), // Atualização 54: preserva campos que o formulário não edita (ex.: ressuscitar, efeitos)
         name,
         description: get('description')?.value || '',
+        image: (get('image')?.value || origSk.image || ''),
         power: Number(get('power')?.value) || 0,
         cost: Number(get('cost')?.value) || 0,
         cooldown: Number(get('cooldown')?.value) || 0,
