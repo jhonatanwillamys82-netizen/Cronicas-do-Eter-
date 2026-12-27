@@ -1,17 +1,9 @@
-const CACHE = 'cronicas-eter-v88-music-theme';
+const CACHE = 'cronicas-eter-v89';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
   './icon.png', './icon-192.png', './icon-512.png', './icon-180.png',
-  './favicon-32.png',
-  './audio/green-hill-zone.m4a',
-  './audio/panpan-panaran.m4a',
-  './audio/genshin-main-theme.m4a',
-  './audio/dawn-winery.m4a',
-  './audio/a-sweet-smile.m4a',
-  './audio/dream-aria.m4a',
-  './audio/day-in-mondstadt.m4a',
-  './audio/caelestinum-finale.m4a'
+  './favicon-32.png'
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();
