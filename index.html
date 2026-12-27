@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=85">
+<link rel="manifest" href="./manifest.webmanifest?v=86">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=85" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=85" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=85" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=86" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=86" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=86" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -2922,6 +2922,86 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   display: block; margin-bottom: 6px;
 }
 
+
+/* ===== Atualização 86 — Ficha ilustrada + Ficha Teste ===== */
+.char-sheet-wrap { max-width: 960px; margin: 0 auto; }
+.char-sheet-illustrated {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 780px) {
+  .char-sheet-illustrated {
+    grid-template-columns: 1fr minmax(200px, 260px) 1fr;
+    grid-template-areas:
+      "left center right"
+      "bottom bottom bottom";
+    align-items: start;
+  }
+  .cs-col-left { grid-area: left; }
+  .cs-col-center { grid-area: center; }
+  .cs-col-right { grid-area: right; }
+  .cs-col-bottom { grid-area: bottom; }
+}
+.cs-portrait-card {
+  text-align: center;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel2) 80%, transparent), var(--panel));
+  box-shadow: 0 10px 28px rgba(0,0,0,.25);
+}
+.cs-portrait-card .char-sheet-imgframe {
+  width: min(100%, 240px);
+  height: min(52vw, 280px);
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--gold, #e8c36a);
+  background: var(--panel2);
+}
+.cs-portrait-card .char-sheet-imgframe img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.cs-portrait-name {
+  font-size: 1.25rem; font-weight: 800; margin: 0 0 4px;
+}
+.cs-portrait-sub { font-size: .85rem; color: var(--muted); }
+.cs-panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: var(--panel);
+  margin-bottom: 10px;
+}
+.cs-panel h4 {
+  margin: 0 0 8px; font-size: .8rem; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--gold, #e8c36a);
+}
+.cs-bio {
+  white-space: pre-wrap; line-height: 1.55; font-size: .92rem;
+  max-height: 320px; overflow: auto;
+}
+#testSheetOverlay {
+  display: none; position: fixed; inset: 0; z-index: 10070;
+  background: rgba(0,0,0,.9); overflow: auto; padding: 10px;
+}
+#testSheetOverlay.open { display: block; }
+.test-sheet-wrap {
+  max-width: 920px; margin: 8px auto;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 18px; padding: clamp(12px, 2.5vw, 22px);
+  box-shadow: 0 18px 60px rgba(0,0,0,.4);
+}
+.test-card {
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; background: var(--panel2); margin-bottom: 8px;
+}
+.test-skill-row {
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px; margin-bottom: 8px; background: var(--panel);
+}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -3042,6 +3122,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
         <input type="range" id="sfxVolume" min="0" max="100" value="85" style="width:80px">
       </label>
       <button type="button" class="secondary small-btn" id="openCharLibBtn" title="Biblioteca de Personagens" aria-label="Biblioteca de Personagens">👤 Biblioteca</button>
+      <button type="button" class="secondary small-btn" id="openTestSheetBtn" title="Fichas teste experimentais">🧪 Ficha Teste</button>
       <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos" aria-label="Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
       <button type="button" class="secondary small-btn" id="openMapsBtn" title="Mapas" aria-label="Abrir Mapas">🗺️ Mapas</button>
       <button type="button" class="secondary small-btn" id="openQuestsBtn" title="Diário de Missões" aria-label="Abrir Diário de Missões">📜 Missões</button>
@@ -4183,7 +4264,8 @@ function snapshotUnitForStorage(u) {
     rewardXp: Math.max(0, Number(u.rewardXp)||0), rewardCoins: Math.max(0, Number(u.rewardCoins)||0), rewardsGranted: false,
     category: u.category || (u.kind === 'Monstro' ? 'Monstros' : ''),
     isBoss: !!u.isBoss,
-    description: u.description || '',
+    description: u.description || u.biography || '',
+    biography: u.biography || u.description || '',
     lore: u.lore || '',
     resistances: u.resistances || '',
     weaknesses: u.weaknesses || '',
@@ -4256,7 +4338,8 @@ function unitFromStoredRecord(rec, opts) {
     rewardXp: Math.max(0, Number(snap.rewardXp)||0), rewardCoins: Math.max(0, Number(snap.rewardCoins)||0), rewardsGranted: false,
     category: snap.category || '',
     isBoss: !!snap.isBoss,
-    description: snap.description || '',
+    description: snap.description || snap.biography || '',
+    biography: snap.biography || snap.description || '',
     lore: snap.lore || '',
     image: snap.image || '',
     panelColor: snap.panelColor || '',
@@ -8630,8 +8713,17 @@ function buildCharSheetHtml(c, opts) {
     </div>`;
   }).join('') || '<p class="small muted">Nenhum efeito ativo.</p>';
 
+  const bioText = (c.biography || c.description || '').trim();
+  const raceLine = [c.race, c.subRace].filter(Boolean).map(esc).join(' · ') || '—';
+  const classLine = [c.className, c.subClass].filter(Boolean).map(esc).join(' · ') || '—';
+  const physBits = [
+    c.age ? `<span><b>Idade</b> ${esc(c.age)}</span>` : '',
+    c.height ? `<span><b>Altura</b> ${esc(c.height)}</span>` : '',
+    c.weight ? `<span><b>Peso</b> ${esc(c.weight)}</span>` : ''
+  ].filter(Boolean).join('');
+
   return `<div class="char-sheet-wrap">
-    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <div>
         <div class="kicker">FICHA COMPLETA</div>
         <h2 style="margin:2px 0">${esc(c.name || 'Sem nome')}</h2>
@@ -8644,77 +8736,85 @@ function buildCharSheetHtml(c, opts) {
       </div>
     </div>
 
-    <section class="char-sheet-section">
-      <h3>Informações gerais</h3>
-      <div class="char-sheet-hero">
-        ${c.image ? `<div class="char-sheet-imgframe"><img src="${esc(c.image)}" alt="${esc(c.name)}"></div>` : '<div class="tiny muted" style="width:120px;height:120px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:14px">Sem imagem</div>'}
-        <div style="flex:1;min-width:180px">
-          <div class="small"><b>Raça:</b> ${esc(c.race || '—')}${c.subRace ? ' · <b>Sub-raça:</b> ' + esc(c.subRace) : ''}</div>
-          <div class="small"><b>Classe:</b> ${esc(c.className || '—')}${c.subClass ? ' · <b>Sub-classe:</b> ' + esc(c.subClass) : ''}</div>
-          <div class="small"><b>Nível:</b> ${c.level || 1}</div>
-          ${(c.age || c.height || c.weight) ? `<div class="char-phys-row">
-            ${c.age ? `<span><b>Idade</b> ${esc(c.age)}</span>` : ''}
-            ${c.height ? `<span><b>Altura</b> ${esc(c.height)}</span>` : ''}
-            ${c.weight ? `<span><b>Peso</b> ${esc(c.weight)}</span>` : ''}
-          </div>` : ''}
-          ${c.description ? `<p class="small muted" style="margin-top:8px">${esc(c.description)}</p>` : ''}
+    <div class="char-sheet-illustrated">
+      <div class="cs-col-left">
+        <div class="cs-panel">
+          <h4>Identidade</h4>
+          <div class="small"><b>Raça:</b> ${raceLine}</div>
+          <div class="small"><b>Classe:</b> ${classLine}</div>
+          <div class="small"><b>Nível:</b> ${c.level || 1} · XP ${c.xp || 0}/${c.xpNext || 100}</div>
+          <div class="small">Moedas ${c.coins || 0} · Pontos ${c.points || 0}</div>
+          ${physBits ? `<div class="char-phys-row" style="margin-top:8px">${physBits}</div>` : ''}
+        </div>
+        <div class="cs-panel">
+          <h4>Status</h4>
+          <div class="grid2">
+            <div class="stat">HP <b>${c.hp != null ? c.hp : (c.maxHp || 0)}/${c.maxHp || 0}</b></div>
+            <div class="stat">Mana <b>${c.mana != null ? c.mana : (c.maxMana || 0)}/${c.maxMana || 0}</b></div>
+          </div>
+          ${(c.regenHp || c.regenMana) ? `<div class="tiny muted" style="margin-top:6px">Regen: HP ${c.regenHp||0}/t · Mana ${c.regenMana||0}/t</div>` : ''}
+        </div>
+        <div class="cs-panel">
+          <h4>Atributos</h4>
+          <div class="grid3">
+            <div class="stat">Força<br><b>${c.str || 0}</b></div>
+            <div class="stat">Magia<br><b>${c.magic || 0}</b></div>
+            <div class="stat">Inteligência<br><b>${Number(c.intelligence) || 0}</b></div>
+            <div class="stat">Defesa<br><b>${c.def || 0}</b></div>
+          </div>
+        </div>
+        <div class="cs-panel">
+          <h4>Ataque básico</h4>
+          ${basicAttackBlock}
         </div>
       </div>
-    </section>
 
-    <section class="char-sheet-section">
-      <h3>Status</h3>
-      <div class="grid2">
-        <div class="stat">HP <b>${c.hp != null ? c.hp : (c.maxHp || 0)}/${c.maxHp || 0}</b></div>
-        <div class="stat">Mana <b>${c.mana != null ? c.mana : (c.maxMana || 0)}/${c.maxMana || 0}</b></div>
+      <div class="cs-col-center">
+        <div class="cs-portrait-card">
+          ${c.image
+            ? `<div class="char-sheet-imgframe"><img src="${esc(c.image)}" alt="${esc(c.name || '')}"></div>`
+            : `<div class="char-sheet-imgframe" style="display:grid;place-items:center"><span class="muted">Sem imagem</span></div>`}
+          <div class="cs-portrait-name">${esc(c.name || 'Sem nome')}</div>
+          <div class="cs-portrait-sub">${raceLine} · ${classLine}</div>
+          <div class="cs-portrait-sub" style="margin-top:4px">Nv. ${c.level || 1}</div>
+        </div>
+        ${bioText ? `<div class="cs-panel" style="margin-top:10px"><h4>Biografia</h4><div class="cs-bio">${esc(bioText)}</div></div>` : ''}
       </div>
-      <div class="grid3" style="margin-top:8px">
-        <div class="stat">Força<br><b>${c.str || 0}</b></div>
-        <div class="stat">Magia<br><b>${c.magic || 0}</b></div>
-        <div class="stat">Inteligência<br><b>${Number(c.intelligence) || 0}</b></div>
-        <div class="stat">Defesa<br><b>${c.def || 0}</b></div>
+
+      <div class="cs-col-right">
+        <div class="cs-panel">
+          <h4>Habilidades especiais (${skills.length})</h4>
+          ${skillBlocks}
+        </div>
+        <div class="cs-panel">
+          <h4>Habilidades ativas (${passives.length})</h4>
+          <p class="tiny muted">Com limite de utilizações em combate.</p>
+          ${passiveBlocks}
+        </div>
+        <div class="cs-panel">
+          <h4>Habilidades passivas (${(Array.isArray(c.lorePassives)?c.lorePassives:[]).length})</h4>
+          <p class="tiny muted">Somente descritivas.</p>
+          ${lorePassiveBlocks}
+        </div>
       </div>
-      <div class="tiny" style="margin-top:8px">XP ${c.xp || 0}/${c.xpNext || 100} · Moedas ${c.coins || 0} · Pontos ${c.points || 0}</div>
-      ${(c.regenHp || c.regenMana) ? `<div class="tiny muted">Regeneração: HP ${c.regenHp||0}/turno · Mana ${c.regenMana||0}/turno</div>` : ''}
-    </section>
 
-    <section class="char-sheet-section">
-      <h3>Ataque básico</h3>
-      ${basicAttackBlock}
-    </section>
-
-    <section class="char-sheet-section">
-      <h3>Habilidades especiais (${skills.length})</h3>
-      ${skillBlocks}
-    </section>
-
-    <section class="char-sheet-section">
-      <h3>Habilidades ativas (${passives.length})</h3>
-      <p class="tiny muted">Podem ser usadas em combate (com limite de utilizações).</p>
-      ${passiveBlocks}
-    </section>
-
-    <section class="char-sheet-section">
-      <h3>Habilidades passivas (${(Array.isArray(c.lorePassives)?c.lorePassives:[]).length})</h3>
-      <p class="tiny muted">Somente descritivas — não executam ações.</p>
-      ${lorePassiveBlocks}
-    </section>
-
-    <section class="char-sheet-section">
-      <h3>Equipamentos</h3>
-      ${equipBlocks}
-    </section>
-
-    <section class="char-sheet-section">
-      <h3>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h3>
-      ${itemBlocks}
-    </section>
-
-    <section class="char-sheet-section">
-      <h3>Efeitos ativos (${effects.length})</h3>
-      ${effectBlocks}
-    </section>
+      <div class="cs-col-bottom">
+        <div class="cs-panel">
+          <h4>Equipamentos</h4>
+          ${equipBlocks}
+        </div>
+        <div class="cs-panel">
+          <h4>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h4>
+          ${itemBlocks}
+        </div>
+        <div class="cs-panel">
+          <h4>Efeitos ativos (${effects.length})</h4>
+          ${effectBlocks}
+        </div>
+      </div>
+    </div>
   </div>`;
+
 }
 
 function openCharSheetOverlay(htmlContent) {
@@ -9003,7 +9103,7 @@ function openCharLibEditor(id = null) {
         <label>HP regenerado por turno<input name="regenHp" type="number" min="0" value="${c.regenHp ?? 0}"></label>
         <label>Mana regenerada por turno<input name="regenMana" type="number" min="0" value="${c.regenMana ?? 0}"></label>
       </div>
-      <label>Observações<textarea name="description">${esc(c.description || '')}</textarea></label>
+      <label>Descrição / Biografia<textarea name="description" rows="8" placeholder="História, origem, personalidade, objetivos...">${esc(c.description || c.biography || '')}</textarea></label>
       <div class="row between" style="margin-top:10px">
         <h3 style="margin:0">Habilidades</h3>
         <button type="button" class="secondary small-btn" id="addCharSkill">+ Habilidade</button>
@@ -9387,7 +9487,7 @@ function openCreatureEditor(id = null) {
         <label>Magia<input name="magic" type="number" value="${c.magic || 0}"></label>
         <label>Defesa<input name="def" type="number" value="${c.def || 0}"></label>
       </div>
-      <label>Descrição<textarea name="description">${esc(c.description || '')}</textarea></label>
+      <label>Descrição / Biografia<textarea name="description" rows="6" placeholder="História e características do personagem">${esc(c.description || c.biography || '')}</textarea></label>
       <label>História / Lore<textarea name="lore">${esc(c.lore || '')}</textarea></label>
       <label>Resistências<textarea name="resistances">${esc(c.resistances || '')}</textarea></label>
       <label>Fraquezas<textarea name="weaknesses">${esc(c.weaknesses || '')}</textarea></label>
@@ -15644,5 +15744,304 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 })();
 </script>
 
+
+<div id="testSheetOverlay" aria-label="Ficha Teste">
+  <div class="test-sheet-wrap">
+    <div class="row between" style="gap:8px;flex-wrap:wrap">
+      <div>
+        <div class="kicker">EXPERIMENTAL</div>
+        <h2 style="margin:2px 0">Ficha Teste</h2>
+        <div class="tiny muted">Fichas narrativas isoladas — não entram na Biblioteca nem na Batalha.</div>
+      </div>
+      <button type="button" class="secondary" id="testSheetClose">Fechar</button>
+    </div>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+      <button type="button" id="testSheetNew">+ Nova ficha teste</button>
+      <button type="button" class="secondary" id="testSheetImport">Importar ficha teste</button>
+      <input type="file" id="testSheetImportFile" accept=".m7test,.json,application/json" style="display:none">
+    </div>
+    <div id="testSheetList" style="margin-top:14px"></div>
+    <div id="testSheetEditor" style="display:none;margin-top:16px"></div>
+  </div>
+</div>
+
+<script>
+
+// ========== ATUALIZAÇÃO 86 — Ficha Teste + biografia ==========
+(function initUpdate86() {
+  const KEY = 'ce_test_sheets_v86';
+  const FMT = 'm7test';
+  const VER = 1;
+
+  function loadTests() {
+    try {
+      const a = JSON.parse(localStorage.getItem(KEY) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function saveTests(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
+    catch (e) { alert('Não foi possível salvar as fichas teste.'); return false; }
+  }
+  function newId() {
+    return 'test-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function renderList() {
+    const host = document.getElementById('testSheetList');
+    if (!host) return;
+    const list = loadTests();
+    if (!list.length) {
+      host.innerHTML = '<div class="notice">Nenhuma ficha teste ainda. Crie uma ou importe um arquivo .m7test.</div>';
+      return;
+    }
+    host.innerHTML = list.map(t => `
+      <div class="test-card">
+        <div class="row between" style="flex-wrap:wrap;gap:6px">
+          <div>
+            <b>${esc(t.name || 'Sem nome')}</b>
+            <div class="tiny muted">${[t.age && ('Idade ' + t.age), t.height && ('Altura ' + t.height), t.weight && ('Peso ' + t.weight)].filter(Boolean).join(' · ') || 'Sem dados físicos'}</div>
+            <div class="tiny muted">${(t.skills || []).length} habilidade(s)</div>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            <button type="button" class="small-btn" data-tv="${esc(t.id)}">Ver</button>
+            <button type="button" class="secondary small-btn" data-te="${esc(t.id)}">Editar</button>
+            <button type="button" class="secondary small-btn" data-tdl="${esc(t.id)}">Baixar</button>
+            <button type="button" class="danger small-btn" data-tx="${esc(t.id)}">Excluir</button>
+          </div>
+        </div>
+      </div>`).join('');
+    host.querySelectorAll('[data-tv]').forEach(b => b.onclick = () => viewTest(b.dataset.tv));
+    host.querySelectorAll('[data-te]').forEach(b => b.onclick = () => editTest(b.dataset.te));
+    host.querySelectorAll('[data-tdl]').forEach(b => b.onclick = () => downloadTest(b.dataset.tdl));
+    host.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => {
+      if (!confirm('Excluir esta ficha teste?')) return;
+      saveTests(loadTests().filter(x => x.id !== b.dataset.tx));
+      renderList();
+      document.getElementById('testSheetEditor').style.display = 'none';
+    });
+  }
+
+  function skillRowsHtml(skills) {
+    const list = Array.isArray(skills) ? skills : [];
+    if (!list.length) return '<div class="tiny muted" id="testSkillEmpty">Nenhuma habilidade. Use “Adicionar habilidade”.</div>';
+    return list.map((s, i) => `
+      <div class="test-skill-row" data-tsi="${i}">
+        <div class="row between"><b>Habilidade ${i + 1}</b>
+          <button type="button" class="danger small-btn" data-ts-rem="${i}">Remover</button></div>
+        <label>Nome<input data-ts-name value="${esc(s.name || '')}" placeholder="Ex.: Chamas do Abismo"></label>
+        <label>Descrição<textarea data-ts-desc rows="4" placeholder="Explique livremente o que a habilidade faria...">${esc(s.description || s.desc || '')}</textarea></label>
+      </div>`).join('');
+  }
+
+  function readEditorSkills(root) {
+    return [...root.querySelectorAll('.test-skill-row')].map(row => ({
+      name: (row.querySelector('[data-ts-name]')?.value || '').trim(),
+      description: (row.querySelector('[data-ts-desc]')?.value || '').trim()
+    })).filter(s => s.name || s.description);
+  }
+
+  function editTest(id) {
+    const list = loadTests();
+    const t = id ? list.find(x => x.id === id) : null;
+    const data = t ? JSON.parse(JSON.stringify(t)) : {
+      id: newId(), name: '', age: '', height: '', weight: '', biography: '', skills: []
+    };
+    const ed = document.getElementById('testSheetEditor');
+    ed.style.display = '';
+    ed.innerHTML = `
+      <div class="cs-panel">
+        <h3 style="margin-top:0">${t ? 'Editar ficha teste' : 'Nova ficha teste'}</h3>
+        <form id="testSheetForm" class="formstack">
+          <label>Nome<input name="name" required value="${esc(data.name || '')}" placeholder="Nome do personagem experimental"></label>
+          <div class="grid3">
+            <label>Idade<input name="age" value="${esc(data.age || '')}"></label>
+            <label>Altura<input name="height" value="${esc(data.height || '')}"></label>
+            <label>Peso<input name="weight" value="${esc(data.weight || '')}"></label>
+          </div>
+          <label>Biografia<textarea name="biography" rows="8" placeholder="História, personalidade, objetivos...">${esc(data.biography || data.description || '')}</textarea></label>
+          <div class="row between" style="margin-top:8px">
+            <h4 style="margin:0">Habilidades</h4>
+            <button type="button" class="secondary small-btn" id="testAddSkill">Adicionar habilidade</button>
+          </div>
+          <div id="testSkillList">${skillRowsHtml(data.skills)}</div>
+          <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+            <button type="submit">Salvar ficha teste</button>
+            <button type="button" class="secondary" id="testEditCancel">Cancelar</button>
+          </div>
+        </form>
+      </div>`;
+    const form = document.getElementById('testSheetForm');
+    const skillList = document.getElementById('testSkillList');
+    document.getElementById('testAddSkill').onclick = () => {
+      const empty = document.getElementById('testSkillEmpty');
+      if (empty) empty.remove();
+      const i = skillList.querySelectorAll('.test-skill-row').length;
+      skillList.insertAdjacentHTML('beforeend', skillRowsHtml([{ name: '', description: '' }]).replace('Habilidade 1', 'Habilidade ' + (i + 1)));
+      bindSkillRemovers();
+    };
+    function bindSkillRemovers() {
+      skillList.querySelectorAll('[data-ts-rem]').forEach(btn => {
+        btn.onclick = () => { btn.closest('.test-skill-row')?.remove(); };
+      });
+    }
+    bindSkillRemovers();
+    document.getElementById('testEditCancel').onclick = () => { ed.style.display = 'none'; };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const entry = {
+        id: data.id,
+        name: (fd.get('name') || '').trim(),
+        age: (fd.get('age') || '').trim(),
+        height: (fd.get('height') || '').trim(),
+        weight: (fd.get('weight') || '').trim(),
+        biography: (fd.get('biography') || '').trim(),
+        skills: readEditorSkills(skillList),
+        updatedAt: Date.now()
+      };
+      if (!entry.name) { alert('Informe o nome.'); return; }
+      let all = loadTests();
+      const ix = all.findIndex(x => x.id === entry.id);
+      if (ix >= 0) all[ix] = entry; else all.push(entry);
+      saveTests(all);
+      renderList();
+      ed.style.display = 'none';
+      try { playSfx('confirm'); } catch (err) {}
+    };
+  }
+
+  function viewTest(id) {
+    const t = loadTests().find(x => x.id === id);
+    if (!t) return;
+    const skills = (t.skills || []).map(s =>
+      `<div class="char-sheet-block"><b>${esc(s.name || 'Habilidade')}</b>
+       <p class="small" style="white-space:pre-wrap;margin:6px 0 0">${esc(s.description || s.desc || 'Sem descrição.')}</p></div>`
+    ).join('') || '<p class="small muted">Nenhuma habilidade.</p>';
+    const html = `
+      <div class="formstack">
+        <h3 style="margin:0">${esc(t.name)}</h3>
+        <div class="char-phys-row">${[
+          t.age ? `<span><b>Idade</b> ${esc(t.age)}</span>` : '',
+          t.height ? `<span><b>Altura</b> ${esc(t.height)}</span>` : '',
+          t.weight ? `<span><b>Peso</b> ${esc(t.weight)}</span>` : ''
+        ].filter(Boolean).join('') || '<span class="muted">Sem dados físicos</span>'}</div>
+        <div class="cs-panel"><h4>Biografia</h4>
+          <div class="cs-bio">${esc(t.biography || t.description || 'Sem biografia.')}</div></div>
+        <div class="cs-panel"><h4>Habilidades (${(t.skills||[]).length})</h4>${skills}</div>
+        <button type="button" class="secondary" id="testViewClose">Fechar</button>
+      </div>`;
+    if (typeof modal === 'function') {
+      modal('Ficha teste — ' + (t.name || ''), html);
+      document.getElementById('testViewClose')?.addEventListener('click', () => { try { close(); } catch (e) {} });
+    } else alert(t.name);
+  }
+
+  function downloadTest(id) {
+    const t = loadTests().find(x => x.id === id);
+    if (!t) return;
+    const payload = {
+      format: FMT,
+      version: VER,
+      exportedAt: new Date().toISOString(),
+      app: 'Crônicas do Éter',
+      testSheet: {
+        name: t.name || '',
+        age: t.age || '',
+        height: t.height || '',
+        weight: t.weight || '',
+        biography: t.biography || '',
+        skills: (t.skills || []).map(s => ({
+          name: s.name || '',
+          description: s.description || s.desc || ''
+        }))
+      }
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const safe = String(t.name || 'ficha_teste').replace(/[^\w\u00C0-\u024f\- ]+/g, '').trim().replace(/\s+/g, '_') || 'ficha_teste';
+    a.href = URL.createObjectURL(blob);
+    a.download = safe + '.m7test';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+  }
+
+  function importTestFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || ''));
+        if (!data || data.format !== FMT || !data.testSheet || typeof data.testSheet !== 'object') {
+          alert('Arquivo inválido. Selecione um arquivo .m7test exportado pelo Crônicas do Éter.');
+          return;
+        }
+        const src = data.testSheet;
+        const entry = {
+          id: newId(),
+          name: String(src.name || 'Ficha importada').slice(0, 120),
+          age: String(src.age || ''),
+          height: String(src.height || ''),
+          weight: String(src.weight || ''),
+          biography: String(src.biography || src.description || ''),
+          skills: Array.isArray(src.skills) ? src.skills.map(s => ({
+            name: String((s && s.name) || '').slice(0, 120),
+            description: String((s && (s.description || s.desc)) || '')
+          })).filter(s => s.name || s.description) : [],
+          updatedAt: Date.now(),
+          imported: true
+        };
+        const all = loadTests();
+        const dup = all.some(x => (x.name || '').toLowerCase() === entry.name.toLowerCase());
+        if (dup) {
+          if (!confirm(`Já existe uma ficha teste chamada "${entry.name}". Importar mesmo assim como nova cópia?`)) return;
+          entry.name = entry.name + ' (importada)';
+        }
+        all.push(entry);
+        saveTests(all);
+        renderList();
+        alert('Ficha teste importada com sucesso na área Ficha Teste.');
+        try { playSfx('confirm'); } catch (e) {}
+      } catch (err) {
+        console.error(err);
+        alert('Não foi possível ler o arquivo. Verifique se é um .m7test válido.');
+      }
+    };
+    reader.onerror = () => alert('Falha ao ler o arquivo.');
+    reader.readAsText(file);
+  }
+
+  function openTestArea() {
+    const ov = document.getElementById('testSheetOverlay');
+    if (!ov) return;
+    ov.classList.add('open');
+    document.getElementById('testSheetEditor').style.display = 'none';
+    renderList();
+  }
+  function closeTestArea() {
+    const ov = document.getElementById('testSheetOverlay');
+    if (ov) { ov.classList.remove('open'); ov.style.display = ''; }
+  }
+
+  document.getElementById('openTestSheetBtn')?.addEventListener('click', openTestArea);
+  document.getElementById('testSheetClose')?.addEventListener('click', closeTestArea);
+  document.getElementById('testSheetOverlay')?.addEventListener('click', e => {
+    if (e.target.id === 'testSheetOverlay') closeTestArea();
+  });
+  document.getElementById('testSheetNew')?.addEventListener('click', () => editTest(null));
+  document.getElementById('testSheetImport')?.addEventListener('click', () => {
+    document.getElementById('testSheetImportFile')?.click();
+  });
+  document.getElementById('testSheetImportFile')?.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    importTestFile(f);
+    e.target.value = '';
+  });
+
+  console.info('[Crônicas do Éter] Atualização 86 — ficha ilustrada + Ficha Teste');
+})();
+
+</script>
 </body>
 </html>
