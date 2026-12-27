@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=87">
+<link rel="manifest" href="./manifest.webmanifest?v=88">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=87" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=87" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=87" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=88" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=88" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=88" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -2927,16 +2927,40 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 
 
 /* ===== Atualização 86 — Ficha ilustrada + Ficha Teste ===== */
-/* ===== Atualização 87 — Tema medieval / pergaminho na ficha completa ===== */
-#charSheetOverlay.open,
-#charSheetOverlay[aria-hidden="false"] {
+/* ===== Atualização 87/88 — Ficha acompanha tema; pergaminho só no tema medieval ===== */
+
+/* Ficha completa acompanha o tema ativo (exceto overrides do medieval-pergaminho) */
+#charSheetOverlay.open {
+  background: var(--bg-grad, var(--bg));
+  background-color: var(--bg);
+  color: var(--text);
+}
+#charSheetOverlay .char-sheet-wrap {
+  color: var(--text);
+}
+#charSheetOverlay .cs-panel {
+  background: var(--panel, var(--panel-grad));
+  border-color: var(--line);
+  color: var(--text);
+}
+#charSheetOverlay .cs-panel h4 {
+  color: var(--gold, var(--accent));
+  border-bottom-color: var(--line);
+}
+#charSheetOverlay .cs-portrait-card {
+  background: var(--panel2, var(--panel));
+  border-color: var(--line);
+}
+
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay.open,
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay[aria-hidden="false"] {
   background:
     radial-gradient(ellipse at 20% 10%, rgba(120, 70, 30, .18), transparent 55%),
     radial-gradient(ellipse at 80% 90%, rgba(90, 40, 30, .2), transparent 50%),
     linear-gradient(180deg, #2a1810 0%, #1a100c 100%) !important;
   color: #2a1a12;
 }
-#charSheetOverlay .char-sheet-wrap {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-wrap {
   max-width: 980px;
   margin: 0 auto;
   padding: 18px 16px 28px;
@@ -2962,7 +2986,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     0 18px 50px rgba(0, 0, 0, .55),
     inset 0 0 80px rgba(90, 50, 20, .12);
 }
-#charSheetOverlay .char-sheet-wrap::before {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-wrap::before {
   content: "";
   pointer-events: none;
   position: absolute;
@@ -2971,36 +2995,36 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px rgba(201, 162, 39, .25);
 }
-#charSheetOverlay .char-sheet-wrap > * { position: relative; z-index: 1; }
-#charSheetOverlay .kicker {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-wrap > * { position: relative; z-index: 1; }
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .kicker {
   color: #7a2e2e !important;
   letter-spacing: .14em;
   font-weight: 800;
 }
-#charSheetOverlay h2 {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay h2 {
   color: #4a1c1c !important;
   font-family: Georgia, "Times New Roman", serif;
   text-shadow: 0 1px 0 rgba(255, 245, 220, .5);
 }
-#charSheetOverlay .char-sheet-illustrated {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-illustrated {
   display: grid;
   gap: 14px;
   grid-template-columns: 1fr;
 }
 @media (min-width: 780px) {
-  #charSheetOverlay .char-sheet-illustrated {
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-illustrated {
     grid-template-columns: 1fr minmax(210px, 280px) 1fr;
     grid-template-areas:
       "left center right"
       "bottom bottom bottom";
     align-items: start;
   }
-  #charSheetOverlay .cs-col-left { grid-area: left; }
-  #charSheetOverlay .cs-col-center { grid-area: center; }
-  #charSheetOverlay .cs-col-right { grid-area: right; }
-  #charSheetOverlay .cs-col-bottom { grid-area: bottom; }
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-col-left { grid-area: left; }
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-col-center { grid-area: center; }
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-col-right { grid-area: right; }
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-col-bottom { grid-area: bottom; }
 }
-#charSheetOverlay .cs-panel {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel {
   border: 1px solid #8b5a3c;
   border-radius: 4px;
   padding: 11px 13px;
@@ -3012,7 +3036,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     0 1px 0 rgba(74, 36, 24, .15);
   color: #2a1a12;
 }
-#charSheetOverlay .cs-panel h4 {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel h4 {
   margin: 0 0 9px;
   font-size: .78rem;
   letter-spacing: .1em;
@@ -3022,31 +3046,31 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   border-bottom: 1px solid rgba(107, 58, 40, .35);
   padding-bottom: 5px;
 }
-#charSheetOverlay .cs-panel .small,
-#charSheetOverlay .cs-panel .tiny,
-#charSheetOverlay .cs-panel .stat,
-#charSheetOverlay .cs-panel b {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel .small,
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel .tiny,
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel .stat,
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel b {
   color: #2a1a12;
 }
-#charSheetOverlay .cs-panel .muted,
-#charSheetOverlay .cs-panel .tiny.muted {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel .muted,
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel .tiny.muted {
   color: #5c4030 !important;
 }
-#charSheetOverlay .cs-panel .stat b {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-panel .stat b {
   color: #6b1f1f;
 }
-#charSheetOverlay .char-sheet-block {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-block {
   border-top: 1px solid rgba(107, 58, 40, .28);
   padding: 9px 0;
   color: #2a1a12;
 }
-#charSheetOverlay .char-sheet-block:first-of-type { border-top: 0; padding-top: 0; }
-#charSheetOverlay .tag {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-block:first-of-type { border-top: 0; padding-top: 0; }
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .tag {
   background: rgba(107, 31, 31, .12);
   border: 1px solid rgba(107, 58, 40, .4);
   color: #6b1f1f;
 }
-#charSheetOverlay .cs-portrait-card {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-portrait-card {
   text-align: center;
   padding: 14px 12px 16px;
   border-radius: 6px;
@@ -3060,8 +3084,8 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     0 8px 22px rgba(0, 0, 0, .2);
 }
 /* Imagem inteira, sem corte — object-fit: contain */
-#charSheetOverlay .cs-portrait-card .char-sheet-imgframe,
-#charSheetOverlay .char-sheet-imgframe {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-portrait-card .char-sheet-imgframe,
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-imgframe {
   width: min(100%, 260px);
   height: auto !important;
   min-height: 160px;
@@ -3078,8 +3102,8 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   justify-content: center;
   flex: 0 0 auto;
 }
-#charSheetOverlay .cs-portrait-card .char-sheet-imgframe img,
-#charSheetOverlay .char-sheet-imgframe img {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-portrait-card .char-sheet-imgframe img,
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-imgframe img {
   width: 100% !important;
   height: 100% !important;
   max-width: 100%;
@@ -3088,18 +3112,18 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   object-position: center center !important;
   display: block;
 }
-#charSheetOverlay .cs-portrait-name {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-portrait-name {
   font-size: 1.35rem;
   font-weight: 800;
   margin: 0 0 4px;
   color: #4a1c1c;
   font-family: Georgia, "Times New Roman", serif;
 }
-#charSheetOverlay .cs-portrait-sub {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-portrait-sub {
   font-size: .86rem;
   color: #5c4030;
 }
-#charSheetOverlay .cs-bio {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-bio {
   white-space: pre-wrap;
   line-height: 1.6;
   font-size: .92rem;
@@ -3108,26 +3132,26 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   color: #2a1a12;
   font-family: Georgia, "Times New Roman", serif;
 }
-#charSheetOverlay .char-phys-row {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-phys-row {
   background: rgba(107, 58, 40, .08);
   border: 1px solid rgba(107, 58, 40, .3);
   color: #2a1a12;
 }
-#charSheetOverlay .char-phys-row b { color: #6b1f1f; }
-#charSheetOverlay .skill-sheet-img {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-phys-row b { color: #6b1f1f; }
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay .skill-sheet-img {
   border: 1px solid #8b5a3c;
   background: #e8d5b0;
   object-fit: contain !important;
 }
-#charSheetOverlay button {
+:root[data-theme="medieval-pergaminho"] #charSheetOverlay button {
   border-radius: 4px;
 }
 @media (max-width: 779px) {
-  #charSheetOverlay .char-sheet-wrap { padding: 12px 10px 24px; }
-  #charSheetOverlay .cs-portrait-card .char-sheet-imgframe {
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .char-sheet-wrap { padding: 12px 10px 24px; }
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-portrait-card .char-sheet-imgframe {
     max-height: min(62vw, 300px);
   }
-  #charSheetOverlay .cs-portrait-card .char-sheet-imgframe img {
+  :root[data-theme="medieval-pergaminho"] #charSheetOverlay .cs-portrait-card .char-sheet-imgframe img {
     max-height: min(62vw, 300px);
   }
 }
@@ -3219,6 +3243,125 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   padding: 8px; margin-bottom: 8px; background: var(--panel);
 }
 
+
+/* Tema Medieval de Pergaminho — Atualização 88 */
+:root[data-theme="medieval-pergaminho"] {
+  --bg: #e8d5b0;
+  --bg-grad: linear-gradient(180deg, #f0e0c0 0%, #e2c894 50%, #d4b57a 100%);
+  --panel: #f3e6c8;
+  --panel2: #e8d5b0;
+  --panel-grad: linear-gradient(180deg, #f8eed8, #e8d5b0);
+  --text: #2a1a12;
+  --muted: #5c4030;
+  --line: #8b5a3c;
+  --gold: #8a6a12;
+  --accent: #6b1f1f;
+  --btn: #6b3a28;
+  --btn-border: #c9a227;
+  --btn-text: #fff8e8;
+  --danger: #8b1e1e;
+  --ok: #2f6b3a;
+  --unit-bg: #efe0c0;
+  --shadow: 0 8px 28px rgba(60, 30, 10, .25);
+  color-scheme: light;
+}
+:root[data-theme="medieval-pergaminho"] body {
+  background: var(--bg-grad);
+  background-color: var(--bg);
+  color: var(--text);
+}
+:root[data-theme="medieval-pergaminho"] .panel,
+:root[data-theme="medieval-pergaminho"] .card,
+:root[data-theme="medieval-pergaminho"] .modal-card,
+:root[data-theme="medieval-pergaminho"] .unit-card {
+  background: var(--panel-grad);
+  border-color: var(--line);
+  color: var(--text);
+}
+:root[data-theme="medieval-pergaminho"] button {
+  background: var(--btn);
+  color: var(--btn-text);
+  border-color: var(--btn-border);
+}
+:root[data-theme="medieval-pergaminho"] button.secondary {
+  background: #dcc89a;
+  color: #2a1a12;
+  border-color: #8b5a3c;
+}
+:root[data-theme="medieval-pergaminho"] h1,
+:root[data-theme="medieval-pergaminho"] h2,
+:root[data-theme="medieval-pergaminho"] h3 {
+  color: #4a1c1c;
+  font-family: Georgia, "Times New Roman", serif;
+}
+:root[data-theme="medieval-pergaminho"] .kicker { color: #7a2e2e; }
+:root[data-theme="medieval-pergaminho"] input,
+:root[data-theme="medieval-pergaminho"] select,
+:root[data-theme="medieval-pergaminho"] textarea {
+  background: #f8eed8;
+  color: #2a1a12;
+  border-color: #8b5a3c;
+}
+
+
+/* ===== Atualização 88 — Player de trilhas (compacto) ===== */
+#ceMusicDock {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 14000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 12px;
+  pointer-events: none;
+}
+#ceMusicDock > * { pointer-events: auto; }
+#ceMusicToggle {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  cursor: pointer;
+  font-size: 18px;
+}
+#ceMusicPanel {
+  display: none;
+  width: min(92vw, 320px);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.4);
+}
+#ceMusicPanel.open { display: block; }
+#ceMusicTitle {
+  font-weight: 700;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#ceMusicPanel .ce-music-row {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px;
+}
+#ceMusicPanel button.small-btn {
+  padding: 4px 8px; font-size: 12px; min-height: 32px;
+}
+#ceMusicVolume { width: 100%; margin-top: 6px; }
+#ceMusicSelect {
+  width: 100%; margin-top: 6px;
+  background: var(--panel2, var(--panel));
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -3279,6 +3422,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
       <span>Tema:</span>
       <select id="themeSelect" class="theme-select" aria-label="Selecionar tema">
         <option value="default">Padrão</option>
+        <option value="medieval-pergaminho">Medieval de Pergaminho</option>
         <option value="blue">Azul</option>
         <option value="light">Branco / Claro</option>
         <option value="black">Preto</option>
@@ -3722,6 +3866,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 <script>
 const $ = s => document.querySelector(s);
 const THEME_COLORS = {
+  'medieval-pergaminho': '#e8d5b0',
   default: '#171923',
   blue: '#0a172e',
   light: '#ffffff',
@@ -3753,6 +3898,7 @@ const BUILTIN_THEMES = ['default', 'blue', 'light', 'black', 'purple', 'green', 
 // e a lista de cores dos participantes são gerados a partir deste registro.
 // ==========================================
 const NEW_THEMES = [
+  { id: 'medieval-pergaminho', label: 'Medieval de Pergaminho', mode: 'light', bg: '#e8d5b0', base: '#f3e6c8', accent: '#6b1f1f', btn: '#6b3a28', btnBorder: '#c9a227', btnText: '#fff8e8', text: '#2a1a12', muted: '#5c4030' },
   // id, rótulo, modo, fundo geral, base dos painéis, destaque, botão, borda do botão, texto do botão, texto, texto secundário
   { id: 'carmesim-vermelho', label: 'Vermelho Carmesim', mode: 'dark',  bg: '#14050a', base: '#2a0a12', accent: '#ff5566', btn: '#a3122a', btnBorder: '#ff5566', btnText: '#fff0f2', text: '#fbe9ec', muted: '#d6a4ac' },
   { id: 'dourado-real',      label: 'Dourado Real',      mode: 'dark',  bg: '#0a0904', base: '#1a1608', accent: '#ffd426', btn: '#8a6a0a', btnBorder: '#ffd426', btnText: '#fff8d0', text: '#fbf3d0', muted: '#cdbf8a' },
@@ -16260,5 +16406,136 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 })();
 
 </script>
+
+<div id="ceMusicDock" aria-label="Trilhas sonoras">
+  <div id="ceMusicPanel" role="region" aria-label="Controles de música">
+    <div id="ceMusicTitle">Trilha: —</div>
+    <select id="ceMusicSelect" aria-label="Selecionar música"></select>
+    <div class="ce-music-row">
+      <button type="button" class="small-btn" id="ceMusicPrev" title="Anterior">⏮</button>
+      <button type="button" class="small-btn" id="ceMusicPlay" title="Play/Pause">▶</button>
+      <button type="button" class="small-btn" id="ceMusicNext" title="Próxima">⏭</button>
+    </div>
+    <label class="tiny" style="display:block;margin-top:6px">Volume
+      <input type="range" id="ceMusicVolume" min="0" max="1" step="0.01" value="0.55">
+    </label>
+  </div>
+  <button type="button" id="ceMusicToggle" title="Trilhas sonoras" aria-label="Abrir trilhas sonoras">🎵</button>
+</div>
+
+
+<script>
+// ========== ATUALIZAÇÃO 88 — Trilhas sonoras ==========
+(function initMusicPlayer88() {
+  const TRACKS = [
+    { file: 'audio/green-hill-zone.m4a', title: 'Sonic the Hedgehog OST - Green Hill Zone' },
+    { file: 'audio/panpan-panaran.m4a', title: 'PANPAN PANARAN — Homem-Aranha 3' },
+    { file: 'audio/genshin-main-theme.m4a', title: 'Genshin Impact - Main Theme' },
+    { file: 'audio/dawn-winery.m4a', title: 'Genshin Impact - Dawn Winery Theme' },
+    { file: 'audio/a-sweet-smile.m4a', title: 'Genshin Impact - A Sweet Smile' },
+    { file: 'audio/dream-aria.m4a', title: 'Genshin Impact - Dream Aria' },
+    { file: 'audio/day-in-mondstadt.m4a', title: 'Genshin Impact - A Day in Mondstadt' },
+    { file: 'audio/caelestinum-finale.m4a', title: 'Genshin Impact - Caelestinum Finale Termini' }
+  ];
+  const KEY_VOL = 'ce_music_vol_v88';
+  const KEY_IDX = 'ce_music_idx_v88';
+  let idx = 0;
+  try { idx = Math.max(0, Math.min(TRACKS.length - 1, Number(localStorage.getItem(KEY_IDX)) || 0)); } catch (e) {}
+  let vol = 0.55;
+  try {
+    const v = Number(localStorage.getItem(KEY_VOL));
+    if (!isNaN(v) && v >= 0 && v <= 1) vol = v;
+  } catch (e) {}
+
+  const audio = new Audio();
+  audio.preload = 'metadata';
+  audio.volume = vol;
+  window.__ceMusicAudio = audio; // single instance survives SPA-like navigation
+
+  const titleEl = document.getElementById('ceMusicTitle');
+  const sel = document.getElementById('ceMusicSelect');
+  const playBtn = document.getElementById('ceMusicPlay');
+  const panel = document.getElementById('ceMusicPanel');
+  const toggle = document.getElementById('ceMusicToggle');
+  const volEl = document.getElementById('ceMusicVolume');
+  if (!sel || !playBtn) return;
+
+  TRACKS.forEach((t, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = t.title;
+    sel.appendChild(o);
+  });
+  sel.value = String(idx);
+  if (volEl) volEl.value = String(vol);
+
+  function setTitle() {
+    const t = TRACKS[idx];
+    if (titleEl) titleEl.textContent = t ? t.title : '—';
+  }
+  function loadTrack(i, autoplay) {
+    idx = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    const t = TRACKS[idx];
+    try { localStorage.setItem(KEY_IDX, String(idx)); } catch (e) {}
+    sel.value = String(idx);
+    setTitle();
+    audio.src = t.file;
+    audio.load();
+    if (autoplay) {
+      const p = audio.play();
+      if (p && p.catch) p.catch(err => {
+        console.warn('[música] autoplay bloqueado ou arquivo inválido', err);
+        if (playBtn) playBtn.textContent = '▶';
+      });
+    }
+    if (playBtn) playBtn.textContent = autoplay ? '⏸' : '▶';
+  }
+  function togglePlay() {
+    if (audio.paused) {
+      const p = audio.play();
+      if (p && p.catch) p.catch(err => {
+        alert('Não foi possível reproduzir esta trilha. Verifique o arquivo ou interaja novamente.');
+        console.warn(err);
+      });
+      playBtn.textContent = '⏸';
+    } else {
+      audio.pause();
+      playBtn.textContent = '▶';
+    }
+  }
+
+  loadTrack(idx, false);
+
+  playBtn.addEventListener('click', togglePlay);
+  document.getElementById('ceMusicPrev')?.addEventListener('click', () => loadTrack(idx - 1, true));
+  document.getElementById('ceMusicNext')?.addEventListener('click', () => loadTrack(idx + 1, true));
+  sel.addEventListener('change', () => loadTrack(Number(sel.value) || 0, true));
+  volEl?.addEventListener('input', () => {
+    vol = Number(volEl.value);
+    audio.volume = vol;
+    try { localStorage.setItem(KEY_VOL, String(vol)); } catch (e) {}
+  });
+  audio.addEventListener('ended', () => loadTrack(idx + 1, true));
+  audio.addEventListener('error', () => {
+    console.warn('[música] erro ao carregar', TRACKS[idx] && TRACKS[idx].file);
+    if (titleEl) titleEl.textContent = (TRACKS[idx]?.title || 'Trilha') + ' (indisponível)';
+  });
+  audio.addEventListener('play', () => { if (playBtn) playBtn.textContent = '⏸'; });
+  audio.addEventListener('pause', () => { if (playBtn) playBtn.textContent = '▶'; });
+
+  toggle?.addEventListener('click', () => {
+    panel?.classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => {
+    const dock = document.getElementById('ceMusicDock');
+    if (panel && panel.classList.contains('open') && dock && !dock.contains(e.target)) {
+      panel.classList.remove('open');
+    }
+  });
+
+  console.info('[Crônicas do Éter] Atualização 88 — tema Medieval de Pergaminho + trilhas');
+})();
+</script>
+
 </body>
 </html>
