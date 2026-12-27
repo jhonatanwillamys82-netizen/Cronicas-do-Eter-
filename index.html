@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=86">
+<link rel="manifest" href="./manifest.webmanifest?v=87">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=86" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=86" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=86" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=87" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=87" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=87" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -1028,7 +1028,9 @@ footer {
 }
 .char-sheet-imgframe {
   width: min(100%, 240px);
-  height: 240px;
+  height: auto;
+  min-height: 140px;
+  max-height: 320px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1040,9 +1042,10 @@ footer {
 }
 .char-sheet-imgframe img {
   width: 100%;
-  height: 100%;
-  object-fit: contain; /* Atualização 24: mostra a imagem inteira, sem cortar nem deformar */
-  object-position: center;
+  height: auto;
+  max-height: 320px;
+  object-fit: contain !important; /* Atualização 87: imagem inteira, sem corte */
+  object-position: center center;
   display: block;
 }
 
@@ -2924,6 +2927,210 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 
 
 /* ===== Atualização 86 — Ficha ilustrada + Ficha Teste ===== */
+/* ===== Atualização 87 — Tema medieval / pergaminho na ficha completa ===== */
+#charSheetOverlay.open,
+#charSheetOverlay[aria-hidden="false"] {
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(120, 70, 30, .18), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(90, 40, 30, .2), transparent 50%),
+    linear-gradient(180deg, #2a1810 0%, #1a100c 100%) !important;
+  color: #2a1a12;
+}
+#charSheetOverlay .char-sheet-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 18px 16px 28px;
+  border-radius: 6px;
+  position: relative;
+  color: #2a1a12;
+  background-color: #e8d5b0;
+  background-image:
+    radial-gradient(ellipse at 15% 20%, rgba(160, 110, 60, .18), transparent 50%),
+    radial-gradient(ellipse at 85% 80%, rgba(120, 70, 40, .16), transparent 45%),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(90, 55, 25, .025) 2px,
+      rgba(90, 55, 25, .025) 3px
+    ),
+    linear-gradient(180deg, #f0e0c0 0%, #e2c894 45%, #d4b57a 100%);
+  border: 3px solid #6b3a28;
+  box-shadow:
+    0 0 0 2px #c9a227,
+    0 0 0 5px #4a2418,
+    0 18px 50px rgba(0, 0, 0, .55),
+    inset 0 0 80px rgba(90, 50, 20, .12);
+}
+#charSheetOverlay .char-sheet-wrap::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(107, 58, 40, .45);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 39, .25);
+}
+#charSheetOverlay .char-sheet-wrap > * { position: relative; z-index: 1; }
+#charSheetOverlay .kicker {
+  color: #7a2e2e !important;
+  letter-spacing: .14em;
+  font-weight: 800;
+}
+#charSheetOverlay h2 {
+  color: #4a1c1c !important;
+  font-family: Georgia, "Times New Roman", serif;
+  text-shadow: 0 1px 0 rgba(255, 245, 220, .5);
+}
+#charSheetOverlay .char-sheet-illustrated {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 780px) {
+  #charSheetOverlay .char-sheet-illustrated {
+    grid-template-columns: 1fr minmax(210px, 280px) 1fr;
+    grid-template-areas:
+      "left center right"
+      "bottom bottom bottom";
+    align-items: start;
+  }
+  #charSheetOverlay .cs-col-left { grid-area: left; }
+  #charSheetOverlay .cs-col-center { grid-area: center; }
+  #charSheetOverlay .cs-col-right { grid-area: right; }
+  #charSheetOverlay .cs-col-bottom { grid-area: bottom; }
+}
+#charSheetOverlay .cs-panel {
+  border: 1px solid #8b5a3c;
+  border-radius: 4px;
+  padding: 11px 13px;
+  margin-bottom: 11px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 230, .55), rgba(232, 210, 160, .35));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 240, .4),
+    0 1px 0 rgba(74, 36, 24, .15);
+  color: #2a1a12;
+}
+#charSheetOverlay .cs-panel h4 {
+  margin: 0 0 9px;
+  font-size: .78rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #6b1f1f;
+  font-family: Georgia, "Times New Roman", serif;
+  border-bottom: 1px solid rgba(107, 58, 40, .35);
+  padding-bottom: 5px;
+}
+#charSheetOverlay .cs-panel .small,
+#charSheetOverlay .cs-panel .tiny,
+#charSheetOverlay .cs-panel .stat,
+#charSheetOverlay .cs-panel b {
+  color: #2a1a12;
+}
+#charSheetOverlay .cs-panel .muted,
+#charSheetOverlay .cs-panel .tiny.muted {
+  color: #5c4030 !important;
+}
+#charSheetOverlay .cs-panel .stat b {
+  color: #6b1f1f;
+}
+#charSheetOverlay .char-sheet-block {
+  border-top: 1px solid rgba(107, 58, 40, .28);
+  padding: 9px 0;
+  color: #2a1a12;
+}
+#charSheetOverlay .char-sheet-block:first-of-type { border-top: 0; padding-top: 0; }
+#charSheetOverlay .tag {
+  background: rgba(107, 31, 31, .12);
+  border: 1px solid rgba(107, 58, 40, .4);
+  color: #6b1f1f;
+}
+#charSheetOverlay .cs-portrait-card {
+  text-align: center;
+  padding: 14px 12px 16px;
+  border-radius: 6px;
+  border: 2px solid #6b3a28;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 245, 220, .5), transparent 60%),
+    linear-gradient(180deg, #f3e4c4, #dfc08a);
+  box-shadow:
+    0 0 0 1px #c9a227,
+    inset 0 0 30px rgba(90, 50, 20, .1),
+    0 8px 22px rgba(0, 0, 0, .2);
+}
+/* Imagem inteira, sem corte — object-fit: contain */
+#charSheetOverlay .cs-portrait-card .char-sheet-imgframe,
+#charSheetOverlay .char-sheet-imgframe {
+  width: min(100%, 260px);
+  height: auto !important;
+  min-height: 160px;
+  max-height: min(58vw, 340px);
+  margin: 0 auto 12px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 2px solid #8b5a3c;
+  box-shadow: 0 0 0 2px #c9a227, inset 0 0 12px rgba(0,0,0,.08);
+  background:
+    repeating-linear-gradient(45deg, #d9c49a 0 8px, #d2bb8e 8px 16px);
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+#charSheetOverlay .cs-portrait-card .char-sheet-imgframe img,
+#charSheetOverlay .char-sheet-imgframe img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: min(58vw, 340px);
+  object-fit: contain !important;
+  object-position: center center !important;
+  display: block;
+}
+#charSheetOverlay .cs-portrait-name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin: 0 0 4px;
+  color: #4a1c1c;
+  font-family: Georgia, "Times New Roman", serif;
+}
+#charSheetOverlay .cs-portrait-sub {
+  font-size: .86rem;
+  color: #5c4030;
+}
+#charSheetOverlay .cs-bio {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font-size: .92rem;
+  max-height: 320px;
+  overflow: auto;
+  color: #2a1a12;
+  font-family: Georgia, "Times New Roman", serif;
+}
+#charSheetOverlay .char-phys-row {
+  background: rgba(107, 58, 40, .08);
+  border: 1px solid rgba(107, 58, 40, .3);
+  color: #2a1a12;
+}
+#charSheetOverlay .char-phys-row b { color: #6b1f1f; }
+#charSheetOverlay .skill-sheet-img {
+  border: 1px solid #8b5a3c;
+  background: #e8d5b0;
+  object-fit: contain !important;
+}
+#charSheetOverlay button {
+  border-radius: 4px;
+}
+@media (max-width: 779px) {
+  #charSheetOverlay .char-sheet-wrap { padding: 12px 10px 24px; }
+  #charSheetOverlay .cs-portrait-card .char-sheet-imgframe {
+    max-height: min(62vw, 300px);
+  }
+  #charSheetOverlay .cs-portrait-card .char-sheet-imgframe img {
+    max-height: min(62vw, 300px);
+  }
+}
 .char-sheet-wrap { max-width: 960px; margin: 0 auto; }
 .char-sheet-illustrated {
   display: grid;
@@ -2953,15 +3160,25 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 }
 .cs-portrait-card .char-sheet-imgframe {
   width: min(100%, 240px);
-  height: min(52vw, 280px);
+  min-height: 160px;
+  max-height: min(52vw, 280px);
+  height: auto;
   margin: 0 auto 10px;
   border-radius: 16px;
   overflow: hidden;
   border: 2px solid var(--gold, #e8c36a);
   background: var(--panel2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .cs-portrait-card .char-sheet-imgframe img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(52vw, 280px);
+  object-fit: contain !important;
+  object-position: center;
+  display: block;
 }
 .cs-portrait-name {
   font-size: 1.25rem; font-weight: 800; margin: 0 0 4px;
@@ -8725,7 +8942,7 @@ function buildCharSheetHtml(c, opts) {
   return `<div class="char-sheet-wrap">
     <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <div>
-        <div class="kicker">FICHA COMPLETA</div>
+        <div class="kicker">✦ FICHA COMPLETA ✦</div>
         <h2 style="margin:2px 0">${esc(c.name || 'Sem nome')}</h2>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:6px">

@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v86-testsheet';
+const CACHE = 'cronicas-eter-v87-medieval-sheet';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
