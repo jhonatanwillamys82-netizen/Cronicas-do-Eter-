@@ -3309,32 +3309,83 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .char-sheet-illustrated.cs-layout101{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
 .cs-top101{
   display:grid;
-  grid-template-columns:minmax(140px,200px) minmax(0,1fr);
-  gap:14px;
+  grid-template-columns:minmax(120px,168px) minmax(0,1fr);
+  gap:12px 16px;
   align-items:start;
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
 }
 .cs-top101 .cs-portrait-card{
   height:auto;
   display:flex;
   flex-direction:column;
   justify-content:flex-start;
-  padding:10px;
+  padding:8px;
+  min-width:0;
+  max-width:168px;
+  box-sizing:border-box;
 }
 .cs-top101 .char-sheet-imgframe{
   width:100%;
-  max-width:200px;
+  max-width:152px;
   min-height:0;
-  max-height:280px;
+  max-height:200px;
   height:auto;
   margin:0 auto;
   aspect-ratio:3/4;
+  box-sizing:border-box;
 }
 .cs-top101 .char-sheet-imgframe img{
   width:100%;
   height:100%;
-  max-height:280px;
+  max-height:200px;
   object-fit:contain!important;
   object-position:center;
+  display:block;
+}
+.cs-top101 > .cs-panel{
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+.char-sheet-wrap{
+  max-width:min(1100px,100%);
+  width:100%;
+  box-sizing:border-box;
+  overflow-x:hidden;
+}
+.char-sheet-illustrated.cs-layout101{
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  overflow-x:hidden;
+}
+.cs-skills-grid101{
+  width:100%;
+  box-sizing:border-box;
+}
+.cs-skill-card101{
+  max-width:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.cs-skill-card101 .cs-skill-body103{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.cs-skill-type104{display:inline-block;margin-bottom:2px}
+.cs-vitals101,.cs-summary101{max-width:100%;box-sizing:border-box}
+.cs-summary101 .stat{overflow:hidden;text-overflow:ellipsis}
+@media(min-width:901px){
+  .cs-top101{grid-template-columns:minmax(130px,170px) minmax(0,1fr);}
+  .cs-skills-grid101{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .cs-bottom101{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);}
+}
+@media(min-width:1200px){
+  .char-sheet-wrap{max-width:1180px}
+  .cs-top101{grid-template-columns:minmax(140px,180px) minmax(0,1fr);}
 }
 .cs-top101 .cs-portrait-name{font-size:1rem;margin-top:6px}
 .cs-top101 .cs-portrait-sub{font-size:.75rem}
@@ -3385,7 +3436,8 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .ce-stage-hidden-102{display:none!important}
 @media(max-width:700px){
   .cs-top101{grid-template-columns:1fr}
-  .cs-top101 .char-sheet-imgframe{max-width:180px;max-height:240px;margin:0 auto}
+  .cs-top101 .cs-portrait-card{max-width:140px;margin:0 auto}
+  .cs-top101 .char-sheet-imgframe{max-width:140px;max-height:190px;margin:0 auto}
   .cs-skills-grid101{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cs-bottom101{grid-template-columns:1fr}
   .cs-summary101{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -9080,7 +9132,7 @@ function buildCharSheetHtml(c, opts) {
 
   const skillBlocks = skills.map((s, i) => {
     const type = s.useMagic && !s.useStr ? 'Magia' : (s.useStr && !s.useMagic ? 'Força' : (s.useStr && s.useMagic ? 'Força + Magia' : (s.type === 'magic' ? 'Magia' : 'Força')));
-    const meta = `<div class="cs-skill-meta101"><b>Poder ${s.power ?? 0}</b> · <b>Mana ${s.cost ?? 0}</b>${s.cooldown ? ` · <b>Recarga ${s.cooldown}</b>` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`;
+    const meta = `<div class="cs-skill-meta101"><span class="cs-skill-type104">Tipo: <b>${esc(type)}</b></span><br>Potência: <b>${s.power ?? 0}</b> · Mana: <b>${s.cost ?? 0}</b>${s.cooldown != null && s.cooldown !== '' ? ` · Recarga: <b>${s.cooldown}</b>` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`;
     const extras = [s.aoeEnemies ? 'Afeta múltiplos alvos' : '', s.ignoreDefense ? `Ignora defesa: ${s.ignoreDefenseMode === 'fixed' ? (s.ignoreDefenseValue + ' pts') : 'total'}` : '', s.recoverHp || s.canHealHp ? 'Recupera HP' : '', s.recoverMana || s.canHealMana ? 'Recupera Mana' : '', s.drainMana || s.canDrainMana ? 'Drena Mana' : '', s.effectName ? `Efeito: ${s.effectName}${s.effectTurns ? ` (${s.effectTurns} turnos)` : ''}${s.effectDesc ? ' — ' + s.effectDesc : ''}` : ''].filter(Boolean);
     return `<article class="cs-skill-card101"><div class="cs-skill-img101">${s.image ? `<img src="${esc(s.image)}" alt="Imagem de ${esc(s.name || 'habilidade')}">` : '<span class="cs-skill-noimg101">Sem img</span>'}</div><div class="cs-skill-body103"><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b>${meta}${s.description ? `<p class="small muted">${esc(s.description)}</p>` : ''}${extras.map(x=>`<div class="tiny">${esc(x)}</div>`).join('')}</div></article>`;
   }).join('') || '<p class="small muted">Nenhuma habilidade cadastrada.</p>';
@@ -13296,7 +13348,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
   const sd = (label, a, b) => { const x = num(a), y = num(b); if (x === undefined || y === undefined) return ''; const d = Math.round((x - y) * 100) / 100; return `${label} ${d > 0 ? '+' + d : d}`; };
   function skillDetail(s) {
-    const parts = [`Poder ${num(s.power) ?? 0}`, `Mana ${num(s.cost) ?? 0}`, `CD ${num(s.cooldown) ?? 0}`];
+    const parts = [`Potência ${num(s.power) ?? 0}`, `Mana ${num(s.cost) ?? 0}`, `CD ${num(s.cooldown) ?? 0}`];
     const attrs = [s.useStr ? 'Força' : '', s.useMagic ? 'Magia' : ''].filter(Boolean).join('+');
     const fl = [s.aoeEnemies && 'afeta todos', (s.recoverHp || s.canHealHp) && 'recupera HP', (s.recoverMana || s.canHealMana) && 'recupera Mana', s.ignoreDefense && 'ignora Defesa', s.canAttr && 'altera atributos', s.canDrainMana && 'drena Mana'].filter(Boolean);
     return esc2(parts.join(' · ')) + (attrs ? `<span class="cmp-sub">Atributos: ${esc2(attrs)}</span>` : '') + (s.effectName ? `<span class="cmp-sub">Efeito: ${esc2(s.effectName)} (${esc2(num(s.effectTurns) || 1)} t)</span>` : '') + (fl.length ? `<span class="cmp-sub">${esc2(fl.join(', '))}</span>` : '');
@@ -13330,10 +13382,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (num(a.regenMana) || num(b.regenMana)) h += rowNum('Regeneração de Mana', num(a.regenMana) ?? 0, num(b.regenMana) ?? 0);
     if (num(a.turnSlots) !== undefined || num(b.turnSlots) !== undefined) h += rowNum('Ações por turno', num(a.turnSlots), num(b.turnSlots));
     const ba = a.basicAttack, bb = b.basicAttack;
-    if (ba || bb) h += rowNum('Poder do ataque básico', ba ? num(ba.power) : undefined, bb ? num(bb.power) : undefined);
+    if (ba || bb) h += rowNum('Potência do ataque básico', ba ? num(ba.power) : undefined, bb ? num(bb.power) : undefined);
     if (num(a.rewardXp) || num(b.rewardXp) || num(a.rewardCoins) || num(b.rewardCoins)) h += rowNum('XP ao derrotar', num(a.rewardXp) ?? 0, num(b.rewardXp) ?? 0) + rowNum('Moedas ao derrotar', num(a.rewardCoins) ?? 0, num(b.rewardCoins) ?? 0);
     // habilidades
-    const sk = unionRows(a.skills, b.skills, skillDetail, (x, y) => [sd('Poder', x.power, y.power), sd('Mana', x.cost, y.cost), sd('CD', x.cooldown, y.cooldown)].filter(Boolean).join(' · '));
+    const sk = unionRows(a.skills, b.skills, skillDetail, (x, y) => [sd('Potência', x.power, y.power), sd('Mana', x.cost, y.cost), sd('CD', x.cooldown, y.cooldown)].filter(Boolean).join(' · '));
     h += sec('Habilidades de combate') + (sk || rowHtml('—', '', '', '<span class="cmp-st na">nenhuma</span>'));
     h += rowNum('Quantidade de habilidades de combate', (Array.isArray(a.skills) ? a.skills.length : undefined), (Array.isArray(b.skills) ? b.skills.length : undefined));
     const ac = unionRows(a.passives, b.passives, activeDetail, (x, y) => sd('Usos máx.', x.max, y.max));
