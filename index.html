@@ -3333,7 +3333,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   max-height:200px;
   height:auto;
   margin:0 auto;
-  aspect-ratio:3/4;
+  aspect-ratio:auto;
   box-sizing:border-box;
 }
 .cs-top101 .char-sheet-imgframe img{
@@ -3433,13 +3433,25 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .cs-panel-stack101{display:grid;gap:10px;align-content:start;}
 .cs-panel-stack101 .cs-panel{margin:0;}
 .cs-bio101{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;}
+
+/* Atualização 106 — blocos superiores equilibrados */
+.cs-top101 .cs-portrait-card{
+  align-self:start !important;
+  height:auto !important;
+  max-height:none !important;
+}
+.cs-top101 > .cs-panel{
+  align-self:start !important;
+  height:auto !important;
+}
+
 .ce-stage-hidden-102{display:none!important}
 /* Atualização 105: imagem à esquerda + dados à direita (mesmo em celular) */
 .cs-top101{
   display:grid !important;
   grid-template-columns: minmax(100px, 132px) minmax(0, 1fr) !important;
   gap: 10px 12px !important;
-  align-items: start !important;
+  align-items: start !important; /* evita coluna da imagem esticada com vazio embaixo */
 }
 .cs-top101 .cs-portrait-card{
   max-width: 132px !important;
@@ -3478,12 +3490,66 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   .cs-top101 .char-sheet-imgframe{ max-width: 100px !important; max-height: 140px !important; }
   .cs-skills-grid101{grid-template-columns:1fr}
 }
-.ce-battle-stage.ce-stage-hidden-102,#ceBattleStage66.ce-stage-hidden-102,.ce-float-stage83.ce-stage-hidden-102,.ce-battle-stage-wrap.ce-stage-hidden-102,.ce-stage-float.ce-stage-hidden-102{display:none!important}
+.ce-battle-stage.ce-stage-hidden-102,#ceBattleStage66.ce-stage-hidden-102,.ce-float-stage83.ce-stage-hidden-102,.ce-battle-stage-wrap.ce-stage-hidden-102,.ce-stage-float
+/* Atualização 106 — blocos superiores equilibrados */
+.cs-top101 .cs-portrait-card{
+  align-self:start !important;
+  height:auto !important;
+  max-height:none !important;
+}
+.cs-top101 > .cs-panel{
+  align-self:start !important;
+  height:auto !important;
+}
+
+.ce-stage-hidden-102{display:none!important}
 .battle-lanes.ce-lanes-hidden{display:none!important} /* legado: só se aplicado explicitamente */
 #restoreParticipantsBtn{display:none}
 #restoreParticipantsBtn.visible{display:inline-flex}
 .notes-list101{display:grid;gap:7px;margin:10px 0}.notes-item101{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 .notes-item101 button{flex:0 0 auto}
+
+
+/* Atualização 106 — legibilidade modo menor na ficha */
+html[data-text-size="menor"] .cs-skill-card101 .cs-skill-body103 > b,
+html[data-text-size="menor"] .cs-skill-card101 b {
+  font-size: 1.05rem !important;
+  line-height: 1.3 !important;
+}
+html[data-text-size="menor"] .cs-skill-meta101 {
+  font-size: 0.88rem !important;
+  line-height: 1.4 !important;
+}
+html[data-text-size="menor"] .cs-skill-card101 .small,
+html[data-text-size="menor"] .cs-skill-card101 .tiny {
+  font-size: 0.86rem !important;
+  line-height: 1.4 !important;
+}
+html[data-text-size="menor"] .cs-name101,
+html[data-text-size="menor"] .cs-portrait-name {
+  font-size: 1.15rem !important;
+}
+html[data-text-size="menor"] .char-sheet-section h3,
+html[data-text-size="menor"] .cs-panel h4 {
+  font-size: 0.95rem !important;
+}
+html[data-text-size="menor"] .cs-summary101 .stat {
+  font-size: 0.88rem !important;
+}
+html[data-text-size="menor"] .cs-summary101 .stat b {
+  font-size: 1.1rem !important;
+}
+
+
+/* Atualização 106 — animação suave HP/Mana nas fichas de batalha */
+.unit .bar > i,
+.unit .hp-fill,
+.unit .mana-fill,
+.ce-party-hud .bar > i,
+.ce-hud-bar > i,
+[data-bar] > i {
+  transition: width 0.55s cubic-bezier(0.22, 0.8, 0.25, 1) !important;
+}
 
 </style>
 
@@ -6215,7 +6281,7 @@ function openUnit(index = null, opts = {}) {
         ...deepClone(origSk), // Atualização 54: campos que o formulário não edita são preservados
         name: el.querySelector('[data-s=name]').value.trim(),
         description: el.querySelector('[data-s=description]').value.trim(),
-        image: (el.querySelector('[data-s=image]')?.value || origSk.image || ''),
+        image: (el.querySelector('[data-s=image]') ? String(el.querySelector('[data-s=image]').value || '') : (origSk.image || '')),
         type: useMagic && !useStr ? 'magic' : 'physical',
         power: +el.querySelector('[data-s=power]').value || 0,
         cost: +el.querySelector('[data-s=cost]').value || 0,
@@ -9267,9 +9333,9 @@ function buildCharSheetHtml(c, opts) {
         <div class="cs-portrait-card"><div class="char-sheet-imgframe">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name || '')}">` : '<span class="muted">Sem imagem</span>'}</div><div class="cs-portrait-name">${esc(c.name || 'Sem nome')}</div><div class="cs-portrait-sub">${raceLine} · ${classLine}</div><div class="cs-portrait-sub">Nv. ${c.level || 1}${c.team ? ' · Equipe '+esc(c.team) : ''}</div></div>
         <div class="cs-panel"><div class="cs-identity101"><div class="cs-name101">${esc(c.name || 'Sem nome')}</div><div class="cs-tags101"><b>${esc(c.race || '—')}</b>${c.subRace ? ' · <b>'+esc(c.subRace)+'</b>' : ''} · <b>${esc(c.className || '—')}</b>${c.subClass ? ' · '+esc(c.subClass) : ''}</div><div class="cs-phys101">${[c.age ? c.age + (String(c.age).match(/ano/i)?'':' anos') : '', c.height || '', c.weight || '', c.team ? 'Equipe '+c.team : ''].filter(Boolean).map(esc).join(' · ') || '—'}</div></div><div class="cs-vitals101"><div class="cs-vital101"><span>HP</span><span></span><span>${hpNow} / ${hpMax}</span><div class="cs-vital-track101 hp"><i style="width:${pct(hpNow,hpMax)}%"></i></div></div><div class="cs-vital101"><span>MANA</span><span></span><span>${manaNow} / ${manaMax}</span><div class="cs-vital-track101 mana"><i style="width:${pct(manaNow,manaMax)}%"></i></div></div><div class="cs-vital101"><span>XP</span><span></span><span>${xpNow} / ${xpMax}</span><div class="cs-vital-track101 xp"><i style="width:${pct(xpNow,xpMax)}%"></i></div></div></div><div class="cs-summary101"><div class="stat">FORÇA<br><b>${c.str||0}</b></div><div class="stat">MAGIA<br><b>${c.magic||0}</b></div><div class="stat">DEFESA<br><b>${c.def||0}</b></div><div class="stat">INTELIGÊNCIA<br><b>${Number(c.intelligence)||0}</b></div><div class="stat">ATAQUE BÁSICO<br><b>${(ba && ba.power != null) ? ba.power : 0}</b></div><div class="stat">MOEDAS<br><b>${Number(c.coins)||0}</b></div></div><div class="cs-basic101"><h4>Ataque básico</h4>${basicAttackBlock}</div></div>
       </section>
-      <section class="cs-panel"><h4>Habilidades ativas (${skills.length})</h4><div class="cs-skills-grid101">${skillBlocks}</div></section>
-      <section class="cs-bottom101"><div class="cs-panel-stack101"><div class="cs-panel"><h4>Habilidades passivas (${loreList.length})</h4>${lorePassiveBlocks}</div>${bioText ? `<div class="cs-panel"><h4>Biografia</h4><div class="cs-bio101">${esc(bioText)}</div></div>` : ''}</div><div class="cs-panel-stack101"><div class="cs-panel"><h4>Equipamentos</h4>${equipBlocks}</div><div class="cs-panel"><h4>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h4>${itemBlocks}</div><div class="cs-panel"><h4>Efeitos ativos (${effects.length})</h4>${effectBlocks}</div></div></section>
-      ${passives.length ? `<section class="cs-panel"><h4>Habilidades de uso limitado (${passives.length})</h4>${passiveBlocks}</section>` : ''}
+      <section class="cs-panel"><h4>Habilidades especiais (${skills.length})</h4><div class="cs-skills-grid101">${skillBlocks}</div></section>
+      ${passives.length ? `<section class="cs-panel"><h4>Habilidades ativas (${passives.length})</h4>${passiveBlocks}</section>` : ''}
+      <section class="cs-bottom101"><div class="cs-panel-stack101"><div class="cs-panel"><h4>Equipamentos</h4>${equipBlocks}</div><div class="cs-panel"><h4>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h4>${itemBlocks}</div></div><div class="cs-panel-stack101"><div class="cs-panel"><h4>Efeitos ativos (${effects.length})</h4>${effectBlocks}</div><div class="cs-panel"><h4>Habilidades passivas (${loreList.length})</h4>${lorePassiveBlocks}</div>${bioText ? `<div class="cs-panel"><h4>Biografia</h4><div class="cs-bio101">${esc(bioText)}</div></div>` : ''}</div></section>
     </div></div>`;
 }
 
@@ -9671,7 +9737,7 @@ function openCharLibEditor(id = null) {
       useStr: c.basicAttack ? !!c.basicAttack.useStr : true,
       useMagic: c.basicAttack ? !!c.basicAttack.useMagic : false,
       description: (d.basicDesc || '').trim(),
-      image: (d.basicImage || (c.basicAttack && c.basicAttack.image) || '')
+      image: (d.basicImage != null && d.basicImage !== undefined) ? String(d.basicImage || '') : ((c.basicAttack && c.basicAttack.image) || '')
     };
     if (!obj.name) { alert('Informe o nome.'); return; }
     document.querySelectorAll('#charSkillList .skill').forEach(skEl => {
@@ -9683,7 +9749,7 @@ function openCharLibEditor(id = null) {
         ...deepClone(origSk), // Atualização 54: preserva campos que o formulário não edita (ex.: ressuscitar, efeitos)
         name,
         description: get('description')?.value || '',
-        image: (get('image')?.value || origSk.image || ''),
+        image: (get('image') ? String(get('image').value || '') : (origSk.image || '')),
         power: Number(get('power')?.value) || 0,
         cost: Number(get('cost')?.value) || 0,
         cooldown: Number(get('cooldown')?.value) || 0,
@@ -10095,7 +10161,7 @@ function openCreatureEditor(id = null) {
         ...deepClone(origSk), // Atualização 54: preserva campos que o formulário não edita (ex.: ressuscitar, efeitos)
         name,
         description: get('description')?.value || '',
-        image: (get('image')?.value || origSk.image || ''),
+        image: (get('image') ? String(get('image').value || '') : (origSk.image || '')),
         power: Number(get('power')?.value) || 0,
         cost: Number(get('cost')?.value) || 0,
         cooldown: Number(get('cooldown')?.value) || 0,
