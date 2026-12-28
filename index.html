@@ -3434,18 +3434,52 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .cs-panel-stack101 .cs-panel{margin:0;}
 .cs-bio101{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;}
 .ce-stage-hidden-102{display:none!important}
+/* Atualização 105: imagem à esquerda + dados à direita (mesmo em celular) */
+.cs-top101{
+  display:grid !important;
+  grid-template-columns: minmax(100px, 132px) minmax(0, 1fr) !important;
+  gap: 10px 12px !important;
+  align-items: start !important;
+}
+.cs-top101 .cs-portrait-card{
+  max-width: 132px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  justify-self: start;
+}
+.cs-top101 .char-sheet-imgframe{
+  max-width: 120px !important;
+  max-height: 160px !important;
+  margin: 0 auto !important;
+}
+.cs-top101 > .cs-panel{
+  min-width: 0 !important;
+  width: 100% !important;
+}
+@media(min-width:701px){
+  .cs-top101{
+    grid-template-columns: minmax(130px, 168px) minmax(0, 1fr) !important;
+    gap: 12px 16px !important;
+  }
+  .cs-top101 .cs-portrait-card{ max-width: 168px !important; }
+  .cs-top101 .char-sheet-imgframe{ max-width: 152px !important; max-height: 200px !important; }
+}
 @media(max-width:700px){
-  .cs-top101{grid-template-columns:1fr}
-  .cs-top101 .cs-portrait-card{max-width:140px;margin:0 auto}
-  .cs-top101 .char-sheet-imgframe{max-width:140px;max-height:190px;margin:0 auto}
   .cs-skills-grid101{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cs-bottom101{grid-template-columns:1fr}
   .cs-summary101{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cs-identity101 .cs-name101{font-size:1.1rem}
 }
 @media(max-width:420px){
+  .cs-top101{
+    grid-template-columns: minmax(88px, 110px) minmax(0, 1fr) !important;
+  }
+  .cs-top101 .cs-portrait-card{ max-width: 110px !important; }
+  .cs-top101 .char-sheet-imgframe{ max-width: 100px !important; max-height: 140px !important; }
   .cs-skills-grid101{grid-template-columns:1fr}
 }
-.battle-lanes.ce-lanes-hidden,.ce-battle-stage.ce-stage-hidden-102,#ceBattleStage66.ce-stage-hidden-102{display:none!important}
+.ce-battle-stage.ce-stage-hidden-102,#ceBattleStage66.ce-stage-hidden-102,.ce-float-stage83.ce-stage-hidden-102,.ce-battle-stage-wrap.ce-stage-hidden-102,.ce-stage-float.ce-stage-hidden-102{display:none!important}
+.battle-lanes.ce-lanes-hidden{display:none!important} /* legado: só se aplicado explicitamente */
 #restoreParticipantsBtn{display:none}
 #restoreParticipantsBtn.visible{display:inline-flex}
 .notes-list101{display:grid;gap:7px;margin:10px 0}.notes-item101{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
@@ -16505,13 +16539,14 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   if(!hide||!restore)return;
   let hidden=false;try{hidden=localStorage.getItem('ce_stage_hidden_102')==='1'||localStorage.getItem('ce_participants_hidden_101')==='1'}catch(e){}
   const apply=()=>{
-    if(lanes)lanes.classList.toggle('ce-lanes-hidden',hidden);
-    if(hud)hud.classList.toggle('ce-lanes-hidden',hidden);
+    // Atualização 105: ocultar SOMENTE o campo de confronto, nunca as fichas dos participantes
     if(stage)stage.classList.toggle('ce-stage-hidden-102',hidden);
-    // também esconde wrappers flutuantes do campo de confronto, se existirem
-    document.querySelectorAll('.ce-float-stage83,.ce-battle-stage-wrap,.ce-stage-float').forEach(el=>{
+    document.querySelectorAll('.ce-float-stage83,.ce-battle-stage-wrap,.ce-stage-float,#ceOpenConfrontModal,.ce-confront-modal').forEach(el=>{
       el.classList.toggle('ce-stage-hidden-102',hidden);
     });
+    // NÃO ocultar .battle-lanes nem #cePartyHud66 — fichas dos participantes permanecem visíveis
+    if(lanes)lanes.classList.remove('ce-lanes-hidden');
+    if(hud)hud.classList.remove('ce-lanes-hidden');
     restore.classList.toggle('visible',hidden);
     hide.textContent=hidden?'Mostrar campo de confronto':'Ocultar campo de confronto';
     hide.style.display=hidden?'none':'';
