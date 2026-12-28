@@ -3358,12 +3358,26 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .cs-basic101{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .cs-basic101 h4{margin:0 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,var(--gold))}
 .cs-skills-grid101{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;}
-.cs-skill-card101{min-width:0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;}
-.cs-skill-card101 .cs-skill-img101{width:100%;height:140px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:var(--unit-bg);border:1px solid var(--line);}
+.cs-skill-card101{
+  min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel2);display:flex;flex-direction:row;align-items:flex-start;gap:10px;
+}
+.cs-skill-card101 .cs-skill-img101{
+  flex:0 0 72px;width:72px;height:72px;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;border-radius:10px;background:var(--unit-bg);border:1px solid var(--line);
+}
 .cs-skill-card101 .cs-skill-img101 img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;}
-.cs-skill-card101 .cs-skill-noimg101{height:28px;display:grid;place-items:center;color:var(--muted);font-size:.75rem;}
-.cs-skill-meta101{font-size:.78rem;color:var(--muted)}
+.cs-skill-card101 .cs-skill-noimg101{
+  width:100%;height:100%;display:grid;place-items:center;color:var(--muted);font-size:.65rem;text-align:center;padding:4px;
+}
+.cs-skill-card101 .cs-skill-body103{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cs-skill-card101 .cs-skill-body103 > b{font-size:.92rem;line-height:1.25}
+.cs-skill-card101 .cs-skill-body103 .small{margin:0!important;font-size:.78rem;line-height:1.35}
+.cs-skill-meta101{font-size:.75rem;color:var(--muted)}
 .cs-skill-meta101 b{color:var(--text)}
+@media(max-width:420px){
+  .cs-skill-card101 .cs-skill-img101{flex-basis:56px;width:56px;height:56px}
+}
 .cs-bottom101{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;}
 .cs-panel-stack101{display:grid;gap:10px;align-content:start;}
 .cs-panel-stack101 .cs-panel{margin:0;}
@@ -3380,8 +3394,8 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
   .cs-skills-grid101{grid-template-columns:1fr}
 }
 .battle-lanes.ce-lanes-hidden,.ce-battle-stage.ce-stage-hidden-102,#ceBattleStage66.ce-stage-hidden-102{display:none!important}
-#restoreParticipantsBtn{position:fixed;right:12px;bottom:14px;z-index:12000;display:none;box-shadow:0 5px 18px #0005}
-#restoreParticipantsBtn.visible{display:block}
+#restoreParticipantsBtn{display:none}
+#restoreParticipantsBtn.visible{display:inline-flex}
 .notes-list101{display:grid;gap:7px;margin:10px 0}.notes-item101{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 .notes-item101 button{flex:0 0 auto}
 
@@ -3708,7 +3722,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     <div class="row between" style="flex-wrap:wrap;gap:8px;margin-top:4px">
       <div>
         <h2 style="margin:0">Campo de confronto</h2>
-        <div class="tiny">Arraste ☰ nos cartões para reordenar a ordem dos turnos.</div><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="secondary small-btn" id="hideParticipantsBtn">Ocultar campo de confronto</button></div>
+        <div class="tiny">Arraste ☰ nos cartões para reordenar a ordem dos turnos.</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="secondary small-btn" id="hideParticipantsBtn">Ocultar campo de confronto</button><button type="button" class="secondary small-btn" id="restoreParticipantsBtn">Mostrar campo de confronto</button></div>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:6px">
         <button id="addHero">+ Personagem</button>
@@ -3775,7 +3789,6 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     <div class="cards" id="units" style="display:none" aria-hidden="true"></div>
   </section>
 
-  <button type="button" id="restoreParticipantsBtn" class="secondary small-btn">Mostrar campo de confronto</button>
 
   <section class="panel">
     <h2>Ações do turno</h2>
@@ -4201,9 +4214,12 @@ function playSfx(kind) {
       return;
     }
     if (kind === 'diceFail') {
-      // Resultado mínimo — tom baixo e seco
-      _noiseBurst(0.1, 0.06, 0, 200);
-      _tone(140, 0.16, 'triangle', 0.08, 0, 70);
+      // Resultado mínimo — falha crítica perceptível (grave, metálico, sem distorção alta)
+      _noiseBurst(0.14, 0.07, 0, 160);
+      _tone(95, 0.22, 'sawtooth', 0.07, 0, 48);
+      _tone(70, 0.28, 'triangle', 0.08, 0.04, 35);
+      _tone(55, 0.32, 'sine', 0.06, 0.1, 28);
+      _tone(180, 0.12, 'square', 0.035, 0.18, 90);
       return;
     }
     if (kind === 'diceCrit') {
@@ -9066,7 +9082,7 @@ function buildCharSheetHtml(c, opts) {
     const type = s.useMagic && !s.useStr ? 'Magia' : (s.useStr && !s.useMagic ? 'Força' : (s.useStr && s.useMagic ? 'Força + Magia' : (s.type === 'magic' ? 'Magia' : 'Força')));
     const meta = `<div class="cs-skill-meta101"><b>Poder ${s.power ?? 0}</b> · <b>Mana ${s.cost ?? 0}</b>${s.cooldown ? ` · <b>Recarga ${s.cooldown}</b>` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`;
     const extras = [s.aoeEnemies ? 'Afeta múltiplos alvos' : '', s.ignoreDefense ? `Ignora defesa: ${s.ignoreDefenseMode === 'fixed' ? (s.ignoreDefenseValue + ' pts') : 'total'}` : '', s.recoverHp || s.canHealHp ? 'Recupera HP' : '', s.recoverMana || s.canHealMana ? 'Recupera Mana' : '', s.drainMana || s.canDrainMana ? 'Drena Mana' : '', s.effectName ? `Efeito: ${s.effectName}${s.effectTurns ? ` (${s.effectTurns} turnos)` : ''}${s.effectDesc ? ' — ' + s.effectDesc : ''}` : ''].filter(Boolean);
-    return `<article class="cs-skill-card101"><div class="cs-skill-img101">${s.image ? `<img src="${esc(s.image)}" alt="Imagem de ${esc(s.name || 'habilidade')}">` : '<span class="cs-skill-noimg101">Sem imagem</span>'}</div><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b>${meta}${s.description ? `<p class="small muted" style="margin:2px 0">${esc(s.description)}</p>` : ''}${extras.map(x=>`<div class="tiny">${esc(x)}</div>`).join('')}</article>`;
+    return `<article class="cs-skill-card101"><div class="cs-skill-img101">${s.image ? `<img src="${esc(s.image)}" alt="Imagem de ${esc(s.name || 'habilidade')}">` : '<span class="cs-skill-noimg101">Sem img</span>'}</div><div class="cs-skill-body103"><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b>${meta}${s.description ? `<p class="small muted">${esc(s.description)}</p>` : ''}${extras.map(x=>`<div class="tiny">${esc(x)}</div>`).join('')}</div></article>`;
   }).join('') || '<p class="small muted">Nenhuma habilidade cadastrada.</p>';
 
   const ba = c.basicAttack && typeof c.basicAttack === 'object' ? c.basicAttack : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false };
@@ -15743,6 +15759,14 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     launcher.textContent='⛶ Abrir campo de confronto';
     launcher.setAttribute('aria-haspopup','dialog');
     if(heading && heading.parentElement) heading.parentElement.appendChild(launcher);
+
+    // Atualização 103: manter "Mostrar campo" perto de "Abrir campo"
+    try {
+      const rest = document.getElementById('restoreParticipantsBtn');
+      if (rest && launcher.parentElement && rest.parentElement !== launcher.parentElement) {
+        launcher.parentElement.appendChild(rest);
+      }
+    } catch (e) {}
     const modal=document.createElement('div');
     modal.id='ceConfrontModal82';
     modal.setAttribute('role','dialog');
