@@ -3305,31 +3305,81 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 
 
 
-/* ATUALIZAÇÃO 101 — ficha completa reorganizada conforme referência */
+/* ATUALIZAÇÃO 102 — ficha completa estilo referência (imagem menor, barras verdes/azuis/amarelas) */
 .char-sheet-illustrated.cs-layout101{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
-.cs-top101{display:grid;grid-template-columns:minmax(240px,.88fr) minmax(0,1.12fr);gap:14px;align-items:stretch;}
-.cs-top101 .cs-portrait-card{height:100%;display:flex;flex-direction:column;justify-content:center;}
-.cs-top101 .char-sheet-imgframe{width:100%;max-width:none;min-height:260px;max-height:520px;height:100%;}
-.cs-top101 .char-sheet-imgframe img{width:100%;height:100%;max-height:500px;object-fit:contain!important;}
+.cs-top101{
+  display:grid;
+  grid-template-columns:minmax(140px,200px) minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+}
+.cs-top101 .cs-portrait-card{
+  height:auto;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  padding:10px;
+}
+.cs-top101 .char-sheet-imgframe{
+  width:100%;
+  max-width:200px;
+  min-height:0;
+  max-height:280px;
+  height:auto;
+  margin:0 auto;
+  aspect-ratio:3/4;
+}
+.cs-top101 .char-sheet-imgframe img{
+  width:100%;
+  height:100%;
+  max-height:280px;
+  object-fit:contain!important;
+  object-position:center;
+}
+.cs-top101 .cs-portrait-name{font-size:1rem;margin-top:6px}
+.cs-top101 .cs-portrait-sub{font-size:.75rem}
+.cs-identity101{margin-bottom:6px}
+.cs-identity101 .cs-name101{font-size:1.35rem;font-weight:800;margin:0 0 4px;line-height:1.2}
+.cs-identity101 .cs-tags101{font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.cs-identity101 .cs-tags101 b{color:var(--accent,var(--gold));font-weight:700}
+.cs-identity101 .cs-phys101{font-size:.8rem;color:var(--muted)}
 .cs-summary101{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;}
 .cs-summary101 .stat{min-width:0;text-align:center;padding:9px 5px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);}
+.cs-summary101 .stat b{font-size:1.15rem}
 .cs-vitals101{display:grid;gap:9px;margin:12px 0;}
-.cs-vital101{display:grid;gap:4px;font-size:.8rem;font-weight:800;}
-.cs-vital-track101{height:13px;border-radius:20px;overflow:hidden;background:var(--bar-bg);}
+.cs-vital101{display:grid;grid-template-columns:64px 1fr auto;gap:6px;align-items:center;font-size:.8rem;font-weight:800;}
+.cs-vital101 > span:first-child{letter-spacing:.04em}
+.cs-vital-track101{height:13px;border-radius:20px;overflow:hidden;background:rgba(127,127,127,.22);grid-column:1/-1}
 .cs-vital-track101 i{height:100%;display:block;border-radius:inherit;transition:width 850ms cubic-bezier(.22,.8,.25,1);}
-.cs-vital-track101.hp i{background:#e52c4f}.cs-vital-track101.mana i{background:#4386ff}.cs-vital-track101.xp i{background:#f4b942}
+/* Cores fixas legíveis em qualquer tema */
+.cs-vital-track101.hp i{background:linear-gradient(90deg,#22c55e,#16a34a)!important}
+.cs-vital-track101.mana i{background:linear-gradient(90deg,#3b82f6,#2563eb)!important}
+.cs-vital-track101.xp i{background:linear-gradient(90deg,#eab308,#ca8a04)!important}
+.cs-basic101{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.cs-basic101 h4{margin:0 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent,var(--gold))}
 .cs-skills-grid101{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;}
 .cs-skill-card101{min-width:0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;}
-.cs-skill-card101 .cs-skill-img101{width:100%;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:var(--unit-bg);border:1px solid var(--line);}
+.cs-skill-card101 .cs-skill-img101{width:100%;height:140px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:var(--unit-bg);border:1px solid var(--line);}
 .cs-skill-card101 .cs-skill-img101 img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;}
-.cs-skill-card101 .cs-skill-noimg101{height:30px;display:grid;place-items:center;color:var(--muted);font-size:.75rem;}
-.cs-bottom101{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:14px;}
+.cs-skill-card101 .cs-skill-noimg101{height:28px;display:grid;place-items:center;color:var(--muted);font-size:.75rem;}
+.cs-skill-meta101{font-size:.78rem;color:var(--muted)}
+.cs-skill-meta101 b{color:var(--text)}
+.cs-bottom101{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;}
 .cs-panel-stack101{display:grid;gap:10px;align-content:start;}
 .cs-panel-stack101 .cs-panel{margin:0;}
 .cs-bio101{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;}
-@media(max-width:700px){.cs-top101{grid-template-columns:1fr}.cs-top101 .char-sheet-imgframe{min-height:220px;max-height:390px}.cs-skills-grid101{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-bottom101{grid-template-columns:1fr}}
-@media(max-width:430px){.cs-skills-grid101{grid-template-columns:1fr}.cs-skill-card101 .cs-skill-img101{height:180px}.cs-summary101{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.battle-lanes.ce-lanes-hidden{display:none!important}
+.ce-stage-hidden-102{display:none!important}
+@media(max-width:700px){
+  .cs-top101{grid-template-columns:1fr}
+  .cs-top101 .char-sheet-imgframe{max-width:180px;max-height:240px;margin:0 auto}
+  .cs-skills-grid101{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cs-bottom101{grid-template-columns:1fr}
+  .cs-summary101{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){
+  .cs-skills-grid101{grid-template-columns:1fr}
+}
+.battle-lanes.ce-lanes-hidden,.ce-battle-stage.ce-stage-hidden-102,#ceBattleStage66.ce-stage-hidden-102{display:none!important}
 #restoreParticipantsBtn{position:fixed;right:12px;bottom:14px;z-index:12000;display:none;box-shadow:0 5px 18px #0005}
 #restoreParticipantsBtn.visible{display:block}
 .notes-list101{display:grid;gap:7px;margin:10px 0}.notes-item101{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
@@ -3658,7 +3708,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     <div class="row between" style="flex-wrap:wrap;gap:8px;margin-top:4px">
       <div>
         <h2 style="margin:0">Campo de confronto</h2>
-        <div class="tiny">Arraste ☰ nos cartões para reordenar a ordem dos turnos.</div><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="secondary small-btn" id="hideParticipantsBtn">Ocultar participantes</button></div>
+        <div class="tiny">Arraste ☰ nos cartões para reordenar a ordem dos turnos.</div><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="secondary small-btn" id="hideParticipantsBtn">Ocultar campo de confronto</button></div>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:6px">
         <button id="addHero">+ Personagem</button>
@@ -3725,7 +3775,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     <div class="cards" id="units" style="display:none" aria-hidden="true"></div>
   </section>
 
-  <button type="button" id="restoreParticipantsBtn" class="secondary small-btn">Mostrar participantes</button>
+  <button type="button" id="restoreParticipantsBtn" class="secondary small-btn">Mostrar campo de confronto</button>
 
   <section class="panel">
     <h2>Ações do turno</h2>
@@ -9014,7 +9064,7 @@ function buildCharSheetHtml(c, opts) {
 
   const skillBlocks = skills.map((s, i) => {
     const type = s.useMagic && !s.useStr ? 'Magia' : (s.useStr && !s.useMagic ? 'Força' : (s.useStr && s.useMagic ? 'Força + Magia' : (s.type === 'magic' ? 'Magia' : 'Força')));
-    const meta = `<div class="tiny"><b>Tipo:</b> ${esc(type)}</div><div class="tiny"><b>Potência:</b> ${s.power ?? 0} · <b>Mana:</b> ${s.cost ?? 0}${s.cooldown ? ` · <b>Recarga:</b> ${s.cooldown}` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`;
+    const meta = `<div class="cs-skill-meta101"><b>Poder ${s.power ?? 0}</b> · <b>Mana ${s.cost ?? 0}</b>${s.cooldown ? ` · <b>Recarga ${s.cooldown}</b>` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`;
     const extras = [s.aoeEnemies ? 'Afeta múltiplos alvos' : '', s.ignoreDefense ? `Ignora defesa: ${s.ignoreDefenseMode === 'fixed' ? (s.ignoreDefenseValue + ' pts') : 'total'}` : '', s.recoverHp || s.canHealHp ? 'Recupera HP' : '', s.recoverMana || s.canHealMana ? 'Recupera Mana' : '', s.drainMana || s.canDrainMana ? 'Drena Mana' : '', s.effectName ? `Efeito: ${s.effectName}${s.effectTurns ? ` (${s.effectTurns} turnos)` : ''}${s.effectDesc ? ' — ' + s.effectDesc : ''}` : ''].filter(Boolean);
     return `<article class="cs-skill-card101"><div class="cs-skill-img101">${s.image ? `<img src="${esc(s.image)}" alt="Imagem de ${esc(s.name || 'habilidade')}">` : '<span class="cs-skill-noimg101">Sem imagem</span>'}</div><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b>${meta}${s.description ? `<p class="small muted" style="margin:2px 0">${esc(s.description)}</p>` : ''}${extras.map(x=>`<div class="tiny">${esc(x)}</div>`).join('')}</article>`;
   }).join('') || '<p class="small muted">Nenhuma habilidade cadastrada.</p>';
@@ -9113,7 +9163,7 @@ function buildCharSheetHtml(c, opts) {
     <div class="char-sheet-illustrated cs-layout101">
       <section class="cs-top101">
         <div class="cs-portrait-card"><div class="char-sheet-imgframe">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name || '')}">` : '<span class="muted">Sem imagem</span>'}</div><div class="cs-portrait-name">${esc(c.name || 'Sem nome')}</div><div class="cs-portrait-sub">${raceLine} · ${classLine}</div><div class="cs-portrait-sub">Nv. ${c.level || 1}${c.team ? ' · Equipe '+esc(c.team) : ''}</div></div>
-        <div class="cs-panel"><h4>Informações do personagem</h4><div class="small"><b>Raça:</b> ${raceLine}</div><div class="small"><b>Classe:</b> ${classLine}</div>${physBits ? `<div class="char-phys-row">${physBits}</div>` : ''}<div class="cs-vitals101"><div class="cs-vital101">HP <span>${hpNow} / ${hpMax}</span><div class="cs-vital-track101 hp"><i style="width:${pct(hpNow,hpMax)}%"></i></div></div><div class="cs-vital101">MANA <span>${manaNow} / ${manaMax}</span><div class="cs-vital-track101 mana"><i style="width:${pct(manaNow,manaMax)}%"></i></div></div><div class="cs-vital101">XP <span>${xpNow} / ${xpMax}</span><div class="cs-vital-track101 xp"><i style="width:${pct(xpNow,xpMax)}%"></i></div></div></div><div class="cs-summary101"><div class="stat">Força<br><b>${c.str||0}</b></div><div class="stat">Magia<br><b>${c.magic||0}</b></div><div class="stat">Defesa<br><b>${c.def||0}</b></div><div class="stat">Inteligência<br><b>${Number(c.intelligence)||0}</b></div><div class="stat">Moedas<br><b>${Number(c.coins)||0}</b></div><div class="stat">Nível<br><b>${c.level||1}</b></div></div><div style="margin-top:12px"><h4>Ataque básico</h4>${basicAttackBlock}</div></div>
+        <div class="cs-panel"><div class="cs-identity101"><div class="cs-name101">${esc(c.name || 'Sem nome')}</div><div class="cs-tags101"><b>${esc(c.race || '—')}</b>${c.subRace ? ' · <b>'+esc(c.subRace)+'</b>' : ''} · <b>${esc(c.className || '—')}</b>${c.subClass ? ' · '+esc(c.subClass) : ''}</div><div class="cs-phys101">${[c.age ? c.age + (String(c.age).match(/ano/i)?'':' anos') : '', c.height || '', c.weight || '', c.team ? 'Equipe '+c.team : ''].filter(Boolean).map(esc).join(' · ') || '—'}</div></div><div class="cs-vitals101"><div class="cs-vital101"><span>HP</span><span></span><span>${hpNow} / ${hpMax}</span><div class="cs-vital-track101 hp"><i style="width:${pct(hpNow,hpMax)}%"></i></div></div><div class="cs-vital101"><span>MANA</span><span></span><span>${manaNow} / ${manaMax}</span><div class="cs-vital-track101 mana"><i style="width:${pct(manaNow,manaMax)}%"></i></div></div><div class="cs-vital101"><span>XP</span><span></span><span>${xpNow} / ${xpMax}</span><div class="cs-vital-track101 xp"><i style="width:${pct(xpNow,xpMax)}%"></i></div></div></div><div class="cs-summary101"><div class="stat">FORÇA<br><b>${c.str||0}</b></div><div class="stat">MAGIA<br><b>${c.magic||0}</b></div><div class="stat">DEFESA<br><b>${c.def||0}</b></div><div class="stat">INTELIGÊNCIA<br><b>${Number(c.intelligence)||0}</b></div><div class="stat">ATAQUE BÁSICO<br><b>${(ba && ba.power != null) ? ba.power : 0}</b></div><div class="stat">MOEDAS<br><b>${Number(c.coins)||0}</b></div></div><div class="cs-basic101"><h4>Ataque básico</h4>${basicAttackBlock}</div></div>
       </section>
       <section class="cs-panel"><h4>Habilidades ativas (${skills.length})</h4><div class="cs-skills-grid101">${skillBlocks}</div></section>
       <section class="cs-bottom101"><div class="cs-panel-stack101"><div class="cs-panel"><h4>Habilidades passivas (${loreList.length})</h4>${lorePassiveBlocks}</div>${bioText ? `<div class="cs-panel"><h4>Biografia</h4><div class="cs-bio101">${esc(bioText)}</div></div>` : ''}</div><div class="cs-panel-stack101"><div class="cs-panel"><h4>Equipamentos</h4>${equipBlocks}</div><div class="cs-panel"><h4>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h4>${itemBlocks}</div><div class="cs-panel"><h4>Efeitos ativos (${effects.length})</h4>${effectBlocks}</div></div></section>
@@ -16375,12 +16425,23 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 // Atualização 101 — ocultar/restaurar painel de participantes sem perder o estado
 (function initParticipantVisibility101(){
-  const lanes=document.querySelector('.battle-lanes'),hud=document.getElementById('cePartyHud66'),hide=document.getElementById('hideParticipantsBtn'),restore=document.getElementById('restoreParticipantsBtn');
-  if(!lanes||!hide||!restore)return;
-  let hidden=false;try{hidden=localStorage.getItem('ce_participants_hidden_101')==='1'}catch(e){}
-  const apply=()=>{lanes.classList.toggle('ce-lanes-hidden',hidden);if(hud)hud.classList.toggle('ce-lanes-hidden',hidden);restore.classList.toggle('visible',hidden);hide.textContent=hidden?'Participantes ocultos':'Ocultar participantes';};
-  hide.addEventListener('click',()=>{hidden=true;try{localStorage.setItem('ce_participants_hidden_101','1')}catch(e){}apply()});
-  restore.addEventListener('click',()=>{hidden=false;try{localStorage.setItem('ce_participants_hidden_101','0')}catch(e){}apply()});
+  const lanes=document.querySelector('.battle-lanes'),hud=document.getElementById('cePartyHud66'),stage=document.getElementById('ceBattleStage66'),hide=document.getElementById('hideParticipantsBtn'),restore=document.getElementById('restoreParticipantsBtn');
+  if(!hide||!restore)return;
+  let hidden=false;try{hidden=localStorage.getItem('ce_stage_hidden_102')==='1'||localStorage.getItem('ce_participants_hidden_101')==='1'}catch(e){}
+  const apply=()=>{
+    if(lanes)lanes.classList.toggle('ce-lanes-hidden',hidden);
+    if(hud)hud.classList.toggle('ce-lanes-hidden',hidden);
+    if(stage)stage.classList.toggle('ce-stage-hidden-102',hidden);
+    // também esconde wrappers flutuantes do campo de confronto, se existirem
+    document.querySelectorAll('.ce-float-stage83,.ce-battle-stage-wrap,.ce-stage-float').forEach(el=>{
+      el.classList.toggle('ce-stage-hidden-102',hidden);
+    });
+    restore.classList.toggle('visible',hidden);
+    hide.textContent=hidden?'Mostrar campo de confronto':'Ocultar campo de confronto';
+    hide.style.display=hidden?'none':'';
+  };
+  hide.addEventListener('click',()=>{hidden=true;try{localStorage.setItem('ce_stage_hidden_102','1');localStorage.setItem('ce_participants_hidden_101','0')}catch(e){}apply()});
+  restore.addEventListener('click',()=>{hidden=false;try{localStorage.setItem('ce_stage_hidden_102','0');localStorage.setItem('ce_participants_hidden_101','0')}catch(e){}apply()});
   apply();
 })();
 
