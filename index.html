@@ -2912,7 +2912,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 .char-phys-row span { font-size: .85rem; }
 .char-phys-row b { color: var(--gold, #e8c36a); }
 .skill-sheet-img {
-  width: 56px; height: 56px; object-fit: cover; border-radius: 10px;
+  width: 56px; height: 56px; object-fit: contain; border-radius: 10px;
   border: 1px solid var(--line); background: var(--panel2); flex: 0 0 auto;
 }
 .skill-sheet-head { display: flex; gap: 10px; align-items: flex-start; }
@@ -3304,6 +3304,37 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
 }
 
 
+
+/* ATUALIZAÇÃO 101 — ficha completa reorganizada conforme referência */
+.char-sheet-illustrated.cs-layout101{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+.cs-top101{display:grid;grid-template-columns:minmax(240px,.88fr) minmax(0,1.12fr);gap:14px;align-items:stretch;}
+.cs-top101 .cs-portrait-card{height:100%;display:flex;flex-direction:column;justify-content:center;}
+.cs-top101 .char-sheet-imgframe{width:100%;max-width:none;min-height:260px;max-height:520px;height:100%;}
+.cs-top101 .char-sheet-imgframe img{width:100%;height:100%;max-height:500px;object-fit:contain!important;}
+.cs-summary101{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;}
+.cs-summary101 .stat{min-width:0;text-align:center;padding:9px 5px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);}
+.cs-vitals101{display:grid;gap:9px;margin:12px 0;}
+.cs-vital101{display:grid;gap:4px;font-size:.8rem;font-weight:800;}
+.cs-vital-track101{height:13px;border-radius:20px;overflow:hidden;background:var(--bar-bg);}
+.cs-vital-track101 i{height:100%;display:block;border-radius:inherit;transition:width 850ms cubic-bezier(.22,.8,.25,1);}
+.cs-vital-track101.hp i{background:#e52c4f}.cs-vital-track101.mana i{background:#4386ff}.cs-vital-track101.xp i{background:#f4b942}
+.cs-skills-grid101{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;}
+.cs-skill-card101{min-width:0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;}
+.cs-skill-card101 .cs-skill-img101{width:100%;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:var(--unit-bg);border:1px solid var(--line);}
+.cs-skill-card101 .cs-skill-img101 img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;}
+.cs-skill-card101 .cs-skill-noimg101{height:30px;display:grid;place-items:center;color:var(--muted);font-size:.75rem;}
+.cs-bottom101{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:14px;}
+.cs-panel-stack101{display:grid;gap:10px;align-content:start;}
+.cs-panel-stack101 .cs-panel{margin:0;}
+.cs-bio101{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;}
+@media(max-width:700px){.cs-top101{grid-template-columns:1fr}.cs-top101 .char-sheet-imgframe{min-height:220px;max-height:390px}.cs-skills-grid101{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-bottom101{grid-template-columns:1fr}}
+@media(max-width:430px){.cs-skills-grid101{grid-template-columns:1fr}.cs-skill-card101 .cs-skill-img101{height:180px}.cs-summary101{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.battle-lanes.ce-lanes-hidden{display:none!important}
+#restoreParticipantsBtn{position:fixed;right:12px;bottom:14px;z-index:12000;display:none;box-shadow:0 5px 18px #0005}
+#restoreParticipantsBtn.visible{display:block}
+.notes-list101{display:grid;gap:7px;margin:10px 0}.notes-item101{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.notes-item101 button{flex:0 0 auto}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -3427,6 +3458,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
       <button type="button" class="secondary small-btn" id="openTestSheetBtn" title="Fichas teste experimentais">🧪 Ficha Teste</button>
       <button type="button" class="secondary small-btn" id="openBestiaryBtn" title="Abrir Biblioteca de Inimigos" aria-label="Biblioteca de Inimigos">📖 Biblioteca de Inimigos</button>
       <button type="button" class="secondary small-btn" id="openMapsBtn" title="Mapas" aria-label="Abrir Mapas">🗺️ Mapas</button>
+      <button type="button" class="secondary small-btn" id="openNotesBtn" title="Bloco de notas">📝 Anotações</button>
       <button type="button" class="secondary small-btn" id="openQuestsBtn" title="Diário de Missões" aria-label="Abrir Diário de Missões">📜 Missões</button>
       <button type="button" class="secondary small-btn" id="a11yTextBtn" title="Tamanho do texto" aria-label="Tamanho do texto" aria-haspopup="true">🔤 Texto</button>
       <button type="button" class="secondary small-btn" id="openShopBtn" title="Abrir Loja">🏪 Loja</button>
@@ -3626,7 +3658,7 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     <div class="row between" style="flex-wrap:wrap;gap:8px;margin-top:4px">
       <div>
         <h2 style="margin:0">Campo de confronto</h2>
-        <div class="tiny">Arraste ☰ nos cartões para reordenar a ordem dos turnos.</div>
+        <div class="tiny">Arraste ☰ nos cartões para reordenar a ordem dos turnos.</div><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="secondary small-btn" id="hideParticipantsBtn">Ocultar participantes</button></div>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:6px">
         <button id="addHero">+ Personagem</button>
@@ -3692,6 +3724,8 @@ html[data-text-size="menor"] .ce-attack-item .desc { font-size: 0.82rem !importa
     </div>
     <div class="cards" id="units" style="display:none" aria-hidden="true"></div>
   </section>
+
+  <button type="button" id="restoreParticipantsBtn" class="secondary small-btn">Mostrar participantes</button>
 
   <section class="panel">
     <h2>Ações do turno</h2>
@@ -3881,6 +3915,41 @@ const NEW_THEMES = [
   { id: 'dourado-escuro',     label: 'Dourado escuro',      mode: 'dark',  bg: '#0f0c06', base: '#1f180a', accent: '#b8860b', btn: '#5c4a12', btnBorder: '#9a7b0a', btnText: '#f5e6b8', text: '#e8d9a0', muted: '#a89050' },
   { id: 'dourado-luminoso',   label: 'Dourado luminoso',    mode: 'dark',  bg: '#1a1505', base: '#3a2e0c', accent: '#ffe566', btn: '#c9a000', btnBorder: '#ffe566', btnText: '#1a1500', text: '#fff8d0', muted: '#e0c860' },
   { id: 'eter-prismatico',    label: 'Éter Prismático',     mode: 'dark',  bg: '#0a0618', base: '#1a1040', accent: '#f0abfc', btn: '#5b21b6', btnBorder: '#22d3ee', btnText: '#faf5ff', text: '#f5f3ff', muted: '#c4b5fd' },
+  // Atualização 101 — coleção expandida e easter eggs de Crônicas do Éter
+  { id:'yusei-portador',label:'✦ Yusei — O Portador (secreto)',mode:'dark',bg:'#160914',base:'#2b1223',accent:'#ff6b83',btn:'#8f183d',btnBorder:'#ff9aac',btnText:'#fff2f5',text:'#fff0f3',muted:'#d9aab8' },
+  { id:'atreus-abissal',label:'Atreus — Abismo (secreto)',mode:'dark',bg:'#10050a',base:'#2c1019',accent:'#ff4b35',btn:'#8e1d22',btnBorder:'#ff795e',btnText:'#fff2ed',text:'#fff0ec',muted:'#d9aaa2' },
+  { id:'seyar-tempestade',label:'Seyar — Tempestade (secreto)',mode:'dark',bg:'#07101d',base:'#102b45',accent:'#67d9ff',btn:'#155b83',btnBorder:'#67d9ff',btnText:'#effaff',text:'#eaf8ff',muted:'#a8c9db' },
+  { id:'zorui-seis-essencias',label:'Zorui — Seis Essências (secreto)',mode:'dark',bg:'#100b20',base:'#251a42',accent:'#d4a8ff',btn:'#58358f',btnBorder:'#d4a8ff',btnText:'#fff7ff',text:'#f7efff',muted:'#c9b5dc' },
+  { id:'ades-crepusculo',label:'Ades — Crepúsculo (secreto)',mode:'dark',bg:'#0d101a',base:'#20253a',accent:'#e5c6a2',btn:'#665044',btnBorder:'#e5c6a2',btnText:'#fff9f1',text:'#f5f1eb',muted:'#c5b9aa' },
+  { id:'aldren-arcano',label:'Mestre Aldren — Arcano (secreto)',mode:'dark',bg:'#0b1420',base:'#182c40',accent:'#e6c77b',btn:'#4d6577',btnBorder:'#e6c77b',btnText:'#fffbea',text:'#f2f5f7',muted:'#b8c6d0' },
+  { id:'mirela-voss',label:'Mirela Voss — Maré Real (secreto)',mode:'dark',bg:'#071a22',base:'#103642',accent:'#75e3d4',btn:'#176879',btnBorder:'#75e3d4',btnText:'#efffff',text:'#e9ffff',muted:'#a8d2d1' },
+  { id:'noite-estelar',label:'Noite Estelar',mode:'dark',bg:'#080b20',base:'#171b3c',accent:'#8faaff',btn:'#394b9b',btnBorder:'#8faaff',btnText:'#f4f6ff',text:'#eef1ff',muted:'#aeb8df' },
+  { id:'aurora-boreal',label:'Aurora Boreal',mode:'dark',bg:'#061a1b',base:'#103537',accent:'#7ef5d2',btn:'#16766e',btnBorder:'#7ef5d2',btnText:'#edfffa',text:'#eafff8',muted:'#a5d8cb' },
+  { id:'biblioteca-antiga',label:'Biblioteca Antiga',mode:'light',bg:'#d8c8a6',base:'#f0e5cb',accent:'#704b2b',btn:'#76502e',btnBorder:'#4d321d',btnText:'#fff7e8',text:'#302316',muted:'#66513a' },
+  { id:'floresta-esmeralda',label:'Floresta Esmeralda',mode:'dark',bg:'#06130d',base:'#10281b',accent:'#83d69a',btn:'#23613c',btnBorder:'#83d69a',btnText:'#f1fff4',text:'#eaffef',muted:'#a9cbb1' },
+  { id:'vulcao',label:'Vulcão',mode:'dark',bg:'#1a0804',base:'#35130b',accent:'#ff9b42',btn:'#a63813',btnBorder:'#ff9b42',btnText:'#fff5e9',text:'#fff0e6',muted:'#d9b09a' },
+  { id:'gelo-eterno',label:'Gelo Eterno',mode:'dark',bg:'#071521',base:'#15334a',accent:'#9be8ff',btn:'#236b8e',btnBorder:'#9be8ff',btnText:'#f2fcff',text:'#e9faff',muted:'#b1d1df' },
+  { id:'ouro-celestial',label:'Ouro Celestial',mode:'dark',bg:'#171205',base:'#34280b',accent:'#ffe18a',btn:'#8c6815',btnBorder:'#ffe18a',btnText:'#fff9e7',text:'#fff5d9',muted:'#d6c38e' },
+  { id:'sangue-real',label:'Sangue Real',mode:'dark',bg:'#1b0509',base:'#390c16',accent:'#f05b71',btn:'#9c1934',btnBorder:'#f05b71',btnText:'#fff0f2',text:'#ffedf0',muted:'#d9a4ae' },
+  { id:'jade-oriental',label:'Jade Oriental',mode:'dark',bg:'#071713',base:'#12372c',accent:'#a6e6b5',btn:'#28765a',btnBorder:'#a6e6b5',btnText:'#f2fff5',text:'#eaffef',muted:'#afd0b8' },
+  { id:'neon-cyber',label:'Neon Cyber',mode:'dark',bg:'#050713',base:'#11172d',accent:'#00f5d4',btn:'#263c9c',btnBorder:'#00f5d4',btnText:'#f2fffd',text:'#e9fffd',muted:'#a6c5d1' },
+  { id:'rosa-nevoa',label:'Rosa Névoa',mode:'light',bg:'#ead9e5',base:'#fff0f8',accent:'#a33b75',btn:'#b64e8b',btnBorder:'#87305f',btnText:'#fff7fc',text:'#321b2b',muted:'#75566b' },
+  { id:'oceano-profundo',label:'Oceano Profundo',mode:'dark',bg:'#04131d',base:'#0b2a3b',accent:'#52c8ee',btn:'#12618a',btnBorder:'#52c8ee',btnText:'#effbff',text:'#e9f8ff',muted:'#a2c9d9' },
+  { id:'lavica-obsidiana',label:'Lava & Obsidiana',mode:'dark',bg:'#080707',base:'#21100d',accent:'#ff6a2b',btn:'#8b2d16',btnBorder:'#ff6a2b',btnText:'#fff3ed',text:'#f8eeea',muted:'#c8aaa0' },
+  { id:'ceu-primaveril',label:'Céu Primaveril',mode:'light',bg:'#d9edf5',base:'#f1fbff',accent:'#397d9d',btn:'#4e91b1',btnBorder:'#28627d',btnText:'#ffffff',text:'#173341',muted:'#55717d' },
+  { id:'ameixa-real',label:'Ameixa Real',mode:'dark',bg:'#17091b',base:'#32153a',accent:'#e4a4e8',btn:'#783b83',btnBorder:'#e4a4e8',btnText:'#fff5ff',text:'#faedfb',muted:'#cba9ce' },
+  { id:'areia-deserto',label:'Areia do Deserto',mode:'light',bg:'#d9c19b',base:'#f4e6c9',accent:'#88572e',btn:'#99652f',btnBorder:'#71451f',btnText:'#fff8ec',text:'#382718',muted:'#73583f' },
+  { id:'prisma-lunar',label:'Prisma Lunar',mode:'dark',bg:'#0d1020',base:'#222642',accent:'#c5d3ff',btn:'#4c5d9b',btnBorder:'#c5d3ff',btnText:'#f7f8ff',text:'#f0f2ff',muted:'#b8c0dc' },
+  { id:'papoula',label:'Papoula',mode:'dark',bg:'#1a080b',base:'#35131a',accent:'#ff8793',btn:'#a52c44',btnBorder:'#ff8793',btnText:'#fff4f5',text:'#fff0f1',muted:'#d7a9ad' },
+  { id:'cinza-titanio',label:'Titânio',mode:'dark',bg:'#101318',base:'#242a32',accent:'#c5d0dc',btn:'#4b5968',btnBorder:'#c5d0dc',btnText:'#f8fafc',text:'#f1f4f7',muted:'#b0bac5' },
+  { id:'sol-dourado',label:'Sol Dourado',mode:'light',bg:'#f2d98e',base:'#fff2c5',accent:'#8a5b00',btn:'#b77b08',btnBorder:'#805300',btnText:'#fffdf5',text:'#3b2a08',muted:'#79602c' },
+  { id:'crepusculo-violeta',label:'Crepúsculo Violeta',mode:'dark',bg:'#12091e',base:'#2a1740',accent:'#d4a0ff',btn:'#653b9b',btnBorder:'#d4a0ff',btnText:'#fff5ff',text:'#f5edff',muted:'#c2afd6' },
+  { id:'menta-fresca',label:'Menta Fresca',mode:'light',bg:'#cde9df',base:'#effbf6',accent:'#28775b',btn:'#398a6a',btnBorder:'#21664c',btnText:'#f4fff9',text:'#16382b',muted:'#55796b' },
+  { id:'chama-azul',label:'Chama Azul',mode:'dark',bg:'#06101d',base:'#102b4b',accent:'#7bc7ff',btn:'#205eae',btnBorder:'#7bc7ff',btnText:'#f1f8ff',text:'#eaf5ff',muted:'#a9c4df' },
+  { id:'reino-sombrio',label:'Reino Sombrio',mode:'dark',bg:'#08060d',base:'#1b1424',accent:'#a68acb',btn:'#49365f',btnBorder:'#a68acb',btnText:'#f8f2ff',text:'#f1ebf8',muted:'#b9abc9' },
+  { id:'coral-tropical',label:'Coral Tropical',mode:'light',bg:'#f2d7cf',base:'#fff0e9',accent:'#a94d45',btn:'#d16a5c',btnBorder:'#93443b',btnText:'#fffaf7',text:'#3a211e',muted:'#805b55' },
+  { id:'verde-veneno',label:'Verde Venenoso',mode:'dark',bg:'#0b1604',base:'#1c2d0b',accent:'#c3f45b',btn:'#5a8b18',btnBorder:'#c3f45b',btnText:'#f8ffe8',text:'#f2ffe0',muted:'#bfd39a' },
+  { id:'cristal-rosa',label:'Cristal Rosa',mode:'dark',bg:'#1b0b1b',base:'#351b36',accent:'#ffb8e7',btn:'#994d83',btnBorder:'#ffb8e7',btnText:'#fff6fc',text:'#fff0fa',muted:'#d6b3cb' }
 ];
 (function registerNewThemes() {
   const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -3957,7 +4026,7 @@ try {
   if (raw && typeof raw === 'object') {
     sfxCfg.enabled = raw.enabled !== false;
     sfxCfg.volume = Math.max(0, Math.min(1, Number.isFinite(Number(raw.volume)) ? Number(raw.volume) : 0.85));
-    if (raw.style === 'crystal' || raw.style === 'soft' || raw.style === 'classic' || raw.style === 'ether') sfxCfg.style = raw.style;
+    if (['crystal','soft','classic','ether','epic','shadow','arcane','nature'].includes(raw.style)) sfxCfg.style = raw.style;
   }
 } catch (e) {}
 function saveSfxCfg() {
@@ -4046,6 +4115,14 @@ function playKeyClick(variant) {
     _tone(700, 0.03, 'square', 0.08);
   } else if (st === 'soft') {
     _tone(420, 0.05, 'sine', 0.05);
+  } else if (st === 'epic') {
+    _tone(220, .07, 'triangle', .07); _tone(440, .09, 'sawtooth', .045, .035);
+  } else if (st === 'shadow') {
+    _tone(180, .08, 'sawtooth', .045); _tone(260, .1, 'sine', .035, .04);
+  } else if (st === 'arcane') {
+    _tone(740, .06, 'sine', .045); _tone(1110, .1, 'triangle', .04, .045);
+  } else if (st === 'nature') {
+    _tone(520, .08, 'sine', .04); _tone(660, .1, 'triangle', .035, .05);
   } else {
     // ether — mágico suave
     if (variant === 2) {
@@ -4087,6 +4164,14 @@ function playSfx(kind) {
       _tone(1560, 0.1, 'sine', 0.03, 0.2);
       return;
     }
+    if (kind === 'magic') { _tone(520,.12,'sine',.07); _tone(780,.18,'triangle',.06,.08); _tone(1040,.2,'sine',.04,.16); return; }
+    if (kind === 'impact') { _noiseBurst(.12,.12,0,180); _tone(95,.18,'sawtooth',.09,0,55); return; }
+    if (kind === 'ice') { _tone(1100,.12,'sine',.05); _tone(1450,.18,'triangle',.045,.08); _noiseBurst(.1,.035,.04,2400); return; }
+    if (kind === 'fire') { _noiseBurst(.22,.10,0,520); _tone(150,.16,'sawtooth',.05,.03,75); return; }
+    if (kind === 'heal') { _tone(660,.12,'sine',.06); _tone(880,.16,'sine',.06,.1); _tone(1320,.2,'triangle',.035,.2); return; }
+    if (kind === 'warning') { _tone(440,.13,'square',.045); _tone(330,.16,'square',.045,.18); return; }
+    if (kind === 'victory') { [523,659,784,1046].forEach((f,i)=>_tone(f,.2,'triangle',.05,i*.11)); return; }
+    if (kind === 'defeat') { [392,330,262].forEach((f,i)=>_tone(f,.22,'triangle',.055,i*.16)); return; }
     // Todo o restante: som de tecla
     if (kind === 'confirm' || kind === 'turn') playKeyClick(2);
     else if (kind === 'cancel') playKeyClick(3);
@@ -8928,24 +9013,11 @@ function buildCharSheetHtml(c, opts) {
   const effects = Array.isArray(c.effects) ? c.effects : [];
 
   const skillBlocks = skills.map((s, i) => {
-    const lines = [];
     const type = s.useMagic && !s.useStr ? 'Magia' : (s.useStr && !s.useMagic ? 'Força' : (s.useStr && s.useMagic ? 'Força + Magia' : (s.type === 'magic' ? 'Magia' : 'Força')));
-    lines.push(`<div class="tiny"><b>Tipo:</b> ${esc(type)}</div>`);
-    lines.push(`<div class="tiny"><b>Potência:</b> ${s.power ?? 0} · <b>Custo de Mana:</b> ${s.cost ?? 0}${s.cooldown ? ` · <b>Recarga:</b> ${s.cooldown}` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`);
-    if (s.aoeEnemies) lines.push('<div class="tiny">Afeta múltiplos alvos</div>');
-    if (s.ignoreDefense) lines.push(`<div class="tiny">Ignora defesa: ${s.ignoreDefenseMode === 'fixed' ? (s.ignoreDefenseValue + ' pts') : 'total'}</div>`);
-    if (s.recoverHp || s.canHealHp) lines.push('<div class="tiny">Recupera HP</div>');
-    if (s.recoverMana || s.canHealMana) lines.push('<div class="tiny">Recupera Mana</div>');
-    if (s.drainMana || s.canDrainMana) lines.push('<div class="tiny">Drena Mana</div>');
-    if (s.canAttr) lines.push(`<div class="tiny">Modifica atributos${s.allowedAttrs && s.allowedAttrs.length ? ': ' + s.allowedAttrs.join(', ') : ''}${s.effectTargetMode === 'individual' ? ' (alvos individuais)' : ''}</div>`);
-    if (s.effectName) lines.push(`<div class="tiny"><b>Efeito:</b> ${esc(s.effectName)}${s.effectTurns ? ` (${s.effectTurns} turnos)` : ''}${s.effectDesc ? ' — ' + esc(s.effectDesc) : ''}</div>`);
-    const img = s.image ? `<img class="skill-sheet-img" src="${esc(s.image)}" alt="">` : '';
-    return `<div class="char-sheet-block">
-      <div class="skill-sheet-head">${img}<div style="flex:1;min-width:0"><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b>
-      ${s.description ? `<p class="small muted" style="margin:4px 0">${esc(s.description)}</p>` : ''}
-      ${lines.join('')}</div></div>
-    </div>`;
-  }).join('') || '<p class="small muted">Nenhuma habilidade especial.</p>';
+    const meta = `<div class="tiny"><b>Tipo:</b> ${esc(type)}</div><div class="tiny"><b>Potência:</b> ${s.power ?? 0} · <b>Mana:</b> ${s.cost ?? 0}${s.cooldown ? ` · <b>Recarga:</b> ${s.cooldown}` : ''}${s.cooldownLeft > 0 ? ` · em recarga (${s.cooldownLeft})` : ''}</div>`;
+    const extras = [s.aoeEnemies ? 'Afeta múltiplos alvos' : '', s.ignoreDefense ? `Ignora defesa: ${s.ignoreDefenseMode === 'fixed' ? (s.ignoreDefenseValue + ' pts') : 'total'}` : '', s.recoverHp || s.canHealHp ? 'Recupera HP' : '', s.recoverMana || s.canHealMana ? 'Recupera Mana' : '', s.drainMana || s.canDrainMana ? 'Drena Mana' : '', s.effectName ? `Efeito: ${s.effectName}${s.effectTurns ? ` (${s.effectTurns} turnos)` : ''}${s.effectDesc ? ' — ' + s.effectDesc : ''}` : ''].filter(Boolean);
+    return `<article class="cs-skill-card101"><div class="cs-skill-img101">${s.image ? `<img src="${esc(s.image)}" alt="Imagem de ${esc(s.name || 'habilidade')}">` : '<span class="cs-skill-noimg101">Sem imagem</span>'}</div><b>${esc(s.name || ('Habilidade ' + (i+1)))}</b>${meta}${s.description ? `<p class="small muted" style="margin:2px 0">${esc(s.description)}</p>` : ''}${extras.map(x=>`<div class="tiny">${esc(x)}</div>`).join('')}</article>`;
+  }).join('') || '<p class="small muted">Nenhuma habilidade cadastrada.</p>';
 
   const ba = c.basicAttack && typeof c.basicAttack === 'object' ? c.basicAttack : { name: 'Ataque básico', power: 5, useStr: true, useMagic: false };
   const baAttr = ba.useStr && ba.useMagic ? 'Força + Magia' : (ba.useMagic ? 'Magia' : 'Força');
@@ -9032,99 +9104,21 @@ function buildCharSheetHtml(c, opts) {
     c.weight ? `<span><b>Peso</b> ${esc(c.weight)}</span>` : ''
   ].filter(Boolean).join('');
 
+  const hpNow = Number(c.hp ?? c.maxHp ?? 0), hpMax = Math.max(1, Number(c.maxHp)||1);
+  const manaNow = Number(c.mana ?? c.maxMana ?? 0), manaMax = Math.max(1, Number(c.maxMana)||1);
+  const xpNow = Math.max(0, Number(c.xp)||0), xpMax = Math.max(1, Number(c.xpNext)||100);
+  const pct = (v,m) => Math.max(0,Math.min(100,v/m*100));
   return `<div class="char-sheet-wrap">
-    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
-      <div>
-        <div class="kicker">✦ FICHA COMPLETA ✦</div>
-        <h2 style="margin:2px 0">${esc(c.name || 'Sem nome')}</h2>
-      </div>
-      <div class="row" style="flex-wrap:wrap;gap:6px">
-        <button type="button" class="secondary small-btn" id="charSheetDownload">Baixar ficha</button>
-        ${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetEdit">Editar</button>'}
-        ${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetBattle">+ Batalha</button>'}
-        <button type="button" id="charSheetClose">Fechar</button>
-      </div>
-    </div>
-
-    <div class="char-sheet-illustrated">
-      <div class="cs-col-left">
-        <div class="cs-panel">
-          <h4>Identidade</h4>
-          <div class="small"><b>Raça:</b> ${raceLine}</div>
-          <div class="small"><b>Classe:</b> ${classLine}</div>
-          <div class="small"><b>Nível:</b> ${c.level || 1} · XP ${c.xp || 0}/${c.xpNext || 100}</div>
-          <div class="small">Moedas ${c.coins || 0} · Pontos ${c.points || 0}</div>
-          ${physBits ? `<div class="char-phys-row" style="margin-top:8px">${physBits}</div>` : ''}
-        </div>
-        <div class="cs-panel">
-          <h4>Status</h4>
-          <div class="grid2">
-            <div class="stat">HP <b>${c.hp != null ? c.hp : (c.maxHp || 0)}/${c.maxHp || 0}</b></div>
-            <div class="stat">Mana <b>${c.mana != null ? c.mana : (c.maxMana || 0)}/${c.maxMana || 0}</b></div>
-          </div>
-          ${(c.regenHp || c.regenMana) ? `<div class="tiny muted" style="margin-top:6px">Regen: HP ${c.regenHp||0}/t · Mana ${c.regenMana||0}/t</div>` : ''}
-        </div>
-        <div class="cs-panel">
-          <h4>Atributos</h4>
-          <div class="grid3">
-            <div class="stat">Força<br><b>${c.str || 0}</b></div>
-            <div class="stat">Magia<br><b>${c.magic || 0}</b></div>
-            <div class="stat">Inteligência<br><b>${Number(c.intelligence) || 0}</b></div>
-            <div class="stat">Defesa<br><b>${c.def || 0}</b></div>
-          </div>
-        </div>
-        <div class="cs-panel">
-          <h4>Ataque básico</h4>
-          ${basicAttackBlock}
-        </div>
-      </div>
-
-      <div class="cs-col-center">
-        <div class="cs-portrait-card">
-          ${c.image
-            ? `<div class="char-sheet-imgframe"><img src="${esc(c.image)}" alt="${esc(c.name || '')}"></div>`
-            : `<div class="char-sheet-imgframe" style="display:grid;place-items:center"><span class="muted">Sem imagem</span></div>`}
-          <div class="cs-portrait-name">${esc(c.name || 'Sem nome')}</div>
-          <div class="cs-portrait-sub">${raceLine} · ${classLine}</div>
-          <div class="cs-portrait-sub" style="margin-top:4px">Nv. ${c.level || 1}</div>
-        </div>
-        ${bioText ? `<div class="cs-panel" style="margin-top:10px"><h4>Biografia</h4><div class="cs-bio">${esc(bioText)}</div></div>` : ''}
-      </div>
-
-      <div class="cs-col-right">
-        <div class="cs-panel">
-          <h4>Habilidades especiais (${skills.length})</h4>
-          ${skillBlocks}
-        </div>
-        <div class="cs-panel">
-          <h4>Habilidades ativas (${passives.length})</h4>
-          <p class="tiny muted">Com limite de utilizações em combate.</p>
-          ${passiveBlocks}
-        </div>
-        <div class="cs-panel">
-          <h4>Habilidades passivas (${(Array.isArray(c.lorePassives)?c.lorePassives:[]).length})</h4>
-          <p class="tiny muted">Somente descritivas.</p>
-          ${lorePassiveBlocks}
-        </div>
-      </div>
-
-      <div class="cs-col-bottom">
-        <div class="cs-panel">
-          <h4>Equipamentos</h4>
-          ${equipBlocks}
-        </div>
-        <div class="cs-panel">
-          <h4>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h4>
-          ${itemBlocks}
-        </div>
-        <div class="cs-panel">
-          <h4>Efeitos ativos (${effects.length})</h4>
-          ${effectBlocks}
-        </div>
-      </div>
-    </div>
-  </div>`;
-
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><div><div class="kicker">✦ FICHA COMPLETA ✦</div><h2 style="margin:2px 0">${esc(c.name || 'Sem nome')}</h2></div><div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="secondary small-btn" id="charSheetDownload">Baixar ficha</button>${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetEdit">Editar</button>'}${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetBattle">+ Batalha</button>'}<button type="button" id="charSheetClose">Fechar</button></div></div>
+    <div class="char-sheet-illustrated cs-layout101">
+      <section class="cs-top101">
+        <div class="cs-portrait-card"><div class="char-sheet-imgframe">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name || '')}">` : '<span class="muted">Sem imagem</span>'}</div><div class="cs-portrait-name">${esc(c.name || 'Sem nome')}</div><div class="cs-portrait-sub">${raceLine} · ${classLine}</div><div class="cs-portrait-sub">Nv. ${c.level || 1}${c.team ? ' · Equipe '+esc(c.team) : ''}</div></div>
+        <div class="cs-panel"><h4>Informações do personagem</h4><div class="small"><b>Raça:</b> ${raceLine}</div><div class="small"><b>Classe:</b> ${classLine}</div>${physBits ? `<div class="char-phys-row">${physBits}</div>` : ''}<div class="cs-vitals101"><div class="cs-vital101">HP <span>${hpNow} / ${hpMax}</span><div class="cs-vital-track101 hp"><i style="width:${pct(hpNow,hpMax)}%"></i></div></div><div class="cs-vital101">MANA <span>${manaNow} / ${manaMax}</span><div class="cs-vital-track101 mana"><i style="width:${pct(manaNow,manaMax)}%"></i></div></div><div class="cs-vital101">XP <span>${xpNow} / ${xpMax}</span><div class="cs-vital-track101 xp"><i style="width:${pct(xpNow,xpMax)}%"></i></div></div></div><div class="cs-summary101"><div class="stat">Força<br><b>${c.str||0}</b></div><div class="stat">Magia<br><b>${c.magic||0}</b></div><div class="stat">Defesa<br><b>${c.def||0}</b></div><div class="stat">Inteligência<br><b>${Number(c.intelligence)||0}</b></div><div class="stat">Moedas<br><b>${Number(c.coins)||0}</b></div><div class="stat">Nível<br><b>${c.level||1}</b></div></div><div style="margin-top:12px"><h4>Ataque básico</h4>${basicAttackBlock}</div></div>
+      </section>
+      <section class="cs-panel"><h4>Habilidades ativas (${skills.length})</h4><div class="cs-skills-grid101">${skillBlocks}</div></section>
+      <section class="cs-bottom101"><div class="cs-panel-stack101"><div class="cs-panel"><h4>Habilidades passivas (${loreList.length})</h4>${lorePassiveBlocks}</div>${bioText ? `<div class="cs-panel"><h4>Biografia</h4><div class="cs-bio101">${esc(bioText)}</div></div>` : ''}</div><div class="cs-panel-stack101"><div class="cs-panel"><h4>Equipamentos</h4>${equipBlocks}</div><div class="cs-panel"><h4>Inventário (${inv.reduce((n,it)=>n+(Number(it.qty)||0),0)} itens)</h4>${itemBlocks}</div><div class="cs-panel"><h4>Efeitos ativos (${effects.length})</h4>${effectBlocks}</div></div></section>
+      ${passives.length ? `<section class="cs-panel"><h4>Habilidades de uso limitado (${passives.length})</h4>${passiveBlocks}</section>` : ''}
+    </div></div>`;
 }
 
 function openCharSheetOverlay(htmlContent) {
@@ -12207,6 +12201,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       <option value="crystal">Cristal</option>
       <option value="soft">Suave</option>
       <option value="classic">Clássico</option>
+      <option value="epic">Épico</option>
+      <option value="shadow">Sombrio</option>
+      <option value="arcane">Arcano</option>
+      <option value="nature">Natureza</option>
     </select>`;
     volLabel.parentElement.insertBefore(wrap, volLabel.nextSibling);
     const sel = document.getElementById('ceSfxStyle48');
@@ -16350,6 +16348,40 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   });
 
   console.info('[Crônicas do Éter] Atualização 86 — ficha ilustrada + Ficha Teste');
+})();
+
+
+// Atualização 101 — Bloco de notas persistente
+(function initNotes101(){
+  const KEY='ce_notes_101';
+  const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
+  const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){alert('Não foi possível salvar as anotações neste dispositivo.')}};
+  function openNotes(){
+    const notes=read();
+    const body=`<div class="formstack"><div class="row between"><b>Suas anotações</b><button type="button" id="noteNew101">+ Nova anotação</button></div><div id="notesList101" class="notes-list101"></div><label>Título<input id="noteTitle101" maxlength="100" placeholder="Título da anotação"></label><label>Texto<textarea id="noteBody101" rows="12" placeholder="Escreva suas anotações aqui..."></textarea></label><div class="row"><button type="button" id="noteSave101">Salvar</button><button type="button" class="danger" id="noteDelete101">Excluir</button></div><div class="tiny muted" id="noteStatus101">As alterações são salvas ao clicar em Salvar.</div></div>`;
+    modal('Bloco de notas',body);
+    let current=null;
+    const list=document.getElementById('notesList101'),title=document.getElementById('noteTitle101'),text=document.getElementById('noteBody101');
+    const draw=()=>{const arr=read();list.innerHTML=arr.map(n=>`<div class="notes-item101"><button type="button" class="secondary small-btn" data-note-open="${n.id}">${String(n.title||'Sem título').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</button><span class="tiny muted">${new Date(n.updated||Date.now()).toLocaleDateString('pt-BR')}</span></div>`).join('')||'<div class="tiny muted">Nenhuma anotação criada.</div>';list.querySelectorAll('[data-note-open]').forEach(b=>b.onclick=()=>{const n=read().find(x=>x.id===b.dataset.noteOpen);if(!n)return;current=n.id;title.value=n.title||'';text.value=n.text||'';});};
+    const persistDraft=()=>{if(!current&&!title.value.trim()&&!text.value.trim())return;const arr=read();const item={id:current||('note_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),title:title.value.trim()||'Sem título',text:text.value,updated:Date.now()};const i=arr.findIndex(n=>n.id===item.id);if(i>=0)arr[i]=item;else arr.unshift(item);current=item.id;write(arr);document.getElementById('noteStatus101').textContent='Salvamento automático ativado.';};
+    title.addEventListener('input',persistDraft);text.addEventListener('input',persistDraft);
+    document.getElementById('noteNew101').onclick=()=>{current=null;title.value='';text.value='';title.focus()};
+    document.getElementById('noteSave101').onclick=()=>{persistDraft();draw();document.getElementById('noteStatus101').textContent='Salvo.';};
+    document.getElementById('noteDelete101').onclick=()=>{if(!current){title.value='';text.value='';return}if(!confirm('Excluir esta anotação?'))return;write(read().filter(n=>n.id!==current));current=null;title.value='';text.value='';draw()};
+    draw();
+  }
+  const btn=document.getElementById('openNotesBtn');if(btn)btn.addEventListener('click',openNotes);
+})();
+
+// Atualização 101 — ocultar/restaurar painel de participantes sem perder o estado
+(function initParticipantVisibility101(){
+  const lanes=document.querySelector('.battle-lanes'),hud=document.getElementById('cePartyHud66'),hide=document.getElementById('hideParticipantsBtn'),restore=document.getElementById('restoreParticipantsBtn');
+  if(!lanes||!hide||!restore)return;
+  let hidden=false;try{hidden=localStorage.getItem('ce_participants_hidden_101')==='1'}catch(e){}
+  const apply=()=>{lanes.classList.toggle('ce-lanes-hidden',hidden);if(hud)hud.classList.toggle('ce-lanes-hidden',hidden);restore.classList.toggle('visible',hidden);hide.textContent=hidden?'Participantes ocultos':'Ocultar participantes';};
+  hide.addEventListener('click',()=>{hidden=true;try{localStorage.setItem('ce_participants_hidden_101','1')}catch(e){}apply()});
+  restore.addEventListener('click',()=>{hidden=false;try{localStorage.setItem('ce_participants_hidden_101','0')}catch(e){}apply()});
+  apply();
 })();
 
 </script>
