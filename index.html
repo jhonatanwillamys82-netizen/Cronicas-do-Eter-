@@ -16467,263 +16467,126 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
    Integrado aos participantes, dados, habilidades, efeitos,
    histórico e avanço de turnos existentes.
    ========================================================== */
-(function initBattleBots108(){
+(function initBattleBots111(){
   'use strict';
-  const BOT_KEY = 'ce_battle_bots_v108';
-  const BOT_STYLES = ['Ofensivo','Defensivo','Equilibrado','Suporte'];
-  const BOT_ACTIONS = ['Ataques básicos','Habilidades especiais','Ambos'];
-  const DEFAULT_CFG = () => ({
-    control:'manual', style:'Equilibrado', actions:'Ambos',
-    priorities:['cura','defesa','habilidade','ataque'],
-    conserveMana:true, healPriority:true, manaPriority:false,
-    eliminatePriority:true, controlPreference:true,
-    defensivePreference:true, useItems:false
-  });
-  let botBusy = false;
-  let botTimer = null;
-  let botTurnToken = '';
-  let botLog = [];
-  try { botLog = JSON.parse(localStorage.getItem('ce_bot_log_v108')||'[]'); if(!Array.isArray(botLog))botLog=[]; } catch(e){botLog=[];}
-  const esc108 = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function cfgOf(u){
-    if(!u.botConfig || typeof u.botConfig!=='object')u.botConfig=DEFAULT_CFG();
-    const d=DEFAULT_CFG(); u.botConfig={...d,...u.botConfig};
-    if(!Array.isArray(u.botConfig.priorities))u.botConfig.priorities=d.priorities.slice();
-    return u.botConfig;
-  }
-  function persistLog(entry){
-    botLog.unshift({...entry,at:Date.now()}); botLog=botLog.slice(0,100);
-    try{localStorage.setItem('ce_bot_log_v108',JSON.stringify(botLog));}catch(e){}
-  }
-  function botStatus(u){
-    const c=cfgOf(u);
-    return c.control==='bot'?'BOT':c.control==='inactive'?'INATIVO':'MANUAL';
-  }
-  function injectBotStyles(){
-    if(document.getElementById('ceBotStyles108'))return;
-    const st=document.createElement('style');st.id='ceBotStyles108';
-    st.textContent=`
-      .ce-bot-controls108{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:7px 0}
-      .ce-bot-pill108{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:20px;background:#26334a;color:#d9e8ff;border:1px solid #58749d}
-      .ce-bot-pill108.bot{background:#173b32;color:#a9f2d5;border-color:#398a70}
-      .ce-bot-pill108.inactive{background:#403b2b;color:#f5dfa0;border-color:#907b3d}
-      .ce-bot-config108{font-size:12px!important;padding:5px 9px!important}
-      .ce-bot-feed108{margin:10px 0;padding:10px;border:1px solid var(--line,#455);border-radius:10px;background:rgba(90,110,140,.08)}
-      .ce-bot-feed108 h4{margin:0 0 7px}.ce-bot-entry108{padding:7px 0;border-top:1px solid rgba(130,150,180,.2);font-size:12px}
-      .ce-bot-form108{display:grid;gap:10px}.ce-bot-form108 label{display:grid;gap:4px}
-      .ce-bot-form108 select,.ce-bot-form108 input{max-width:100%}
-      .ce-bot-priorities108{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-    `;
-    document.head.appendChild(st);
-  }
-  function addControlsToUnits(){
-    const host=document.getElementById('units');if(!host)return;
-    host.querySelectorAll('[data-unit-index]').forEach(card=>{
-      if(card.querySelector('.ce-bot-controls108'))return;
-      const idx=Number(card.getAttribute('data-unit-index')),u=state.units[idx];if(!u)return;
-      const c=cfgOf(u),bar=document.createElement('div');bar.className='ce-bot-controls108';
-      const pill=document.createElement('span');pill.className='ce-bot-pill108 '+(c.control==='bot'?'bot':c.control==='inactive'?'inactive':'');pill.textContent=botStatus(u);
-      const sel=document.createElement('select');sel.className='ce-bot-config108';sel.setAttribute('aria-label','Controle de '+u.name);
-      [['manual','Manual'],['bot','Bot'],['inactive','Inativo']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;o.selected=c.control===v;sel.appendChild(o);});
-      sel.addEventListener('change',()=>{c.control=sel.value;save();scheduleBotTurn(80);});
-      const cfg=document.createElement('button');cfg.type='button';cfg.className='secondary ce-bot-config108';cfg.textContent='Configurar bot';cfg.addEventListener('click',()=>openBotConfig(idx));
-      bar.append(pill,sel,cfg);
-      const anchor=card.querySelector('.row.between')||card.firstElementChild;
-      if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',bar);else card.prepend(bar);
-    });
-  }
+  const STYLES=['Ofensivo','Defensivo','Equilibrado','Suporte'];
+  const PRIORITY_KEYS=['cura','mana','defesa','habilidade','item','ataque'];
+  const PRIORITY_LABELS={cura:'Curar aliados',mana:'Recuperar Mana',defesa:'Defesa / proteção',habilidade:'Habilidades ofensivas',item:'Itens consumíveis',ataque:'Ataque básico'};
+  const DEFAULT_CFG=()=>({control:'manual',style:'Equilibrado',allowBasic:true,allowSkills:true,allowItems:false,enabledSkills:null,priorities:PRIORITY_KEYS.slice(),healBelow:55,manaBelow:40,conserveMana:true,healPriority:true,manaPriority:false,eliminatePriority:true,controlPreference:true,defensivePreference:true,useItems:false});
+  let botBusy=false,botTimer=null,botTurnToken='',botLog=[];
+  try{botLog=JSON.parse(localStorage.getItem('ce_bot_log_v111')||localStorage.getItem('ce_bot_log_v108')||'[]');if(!Array.isArray(botLog))botLog=[];}catch(e){botLog=[];}
+  const escB=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function cfgOf(u){if(!u||typeof u!=='object')return DEFAULT_CFG();if(!u.botConfig||typeof u.botConfig!=='object')u.botConfig=DEFAULT_CFG();const d=DEFAULT_CFG();const c={...d,...u.botConfig};if(c.actions==='Ataques básicos'){c.allowBasic=true;c.allowSkills=false;}if(c.actions==='Habilidades especiais'){c.allowBasic=false;c.allowSkills=true;}if(c.actions==='Ambos'){c.allowBasic=true;c.allowSkills=true;}if(!Array.isArray(c.priorities)||!c.priorities.length)c.priorities=d.priorities.slice();const ordered=[];PRIORITY_KEYS.forEach(k=>{if(c.priorities.includes(k)&&!ordered.includes(k))ordered.push(k);});c.priorities.forEach(k=>{if(!ordered.includes(k))ordered.push(k);});c.priorities=ordered;c.healBelow=Math.max(5,Math.min(95,Number(c.healBelow)||55));c.manaBelow=Math.max(5,Math.min(95,Number(c.manaBelow)||40));if(c.useItems)c.allowItems=true;u.botConfig=c;return c;}
+  function persistLog(entry){botLog.unshift({...entry,at:Date.now()});botLog=botLog.slice(0,120);try{localStorage.setItem('ce_bot_log_v111',JSON.stringify(botLog));}catch(e){}}
+  function botStatus(u){const c=cfgOf(u);return c.control==='bot'?'BOT':c.control==='inactive'?'INATIVO':'MANUAL';}
+  function injectBotStyles(){if(document.getElementById('ceBotStyles111'))return;const st=document.createElement('style');st.id='ceBotStyles111';st.textContent=`.ce-bot-controls111{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:7px 0}.ce-bot-pill111{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:20px;background:#26334a;color:#d9e8ff;border:1px solid #58749d}.ce-bot-pill111.bot{background:#173b32;color:#a9f2d5;border-color:#398a70}.ce-bot-pill111.inactive{background:#403b2b;color:#f5dfa0;border-color:#907b3d}.ce-bot-sel111,.ce-bot-cfg-btn111{font-size:12px!important;padding:5px 9px!important}.ce-bot-feed111{margin:10px 0;padding:10px;border:1px solid var(--line,#455);border-radius:10px;background:rgba(90,110,140,.08)}.ce-bot-feed111 h4{margin:0 0 7px}.ce-bot-entry111{padding:7px 0;border-top:1px solid rgba(130,150,180,.2);font-size:12px}.ce-bot-entry111 .tag-bot{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:8px;background:#1b3a30;color:#9fecc9;font-size:10px;font-weight:700}.ce-bot-form111{display:grid;gap:10px}.ce-bot-form111 label{display:grid;gap:4px}.ce-bot-priorities111{display:grid;gap:6px}.ce-bot-prio-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ce-bot-skills111{max-height:180px;overflow:auto;border:1px solid var(--line,#455);border-radius:8px;padding:8px;display:grid;gap:6px}.ce-bot-skills111 label{display:flex!important;flex-direction:row;align-items:flex-start;gap:8px}`;document.head.appendChild(st);}
+  function addControlsToUnits(){document.querySelectorAll('.unit[data-unit-index]').forEach(card=>{const idx=+card.dataset.unitIndex;const u=state.units[idx];if(!u)return;let bar=card.querySelector('.ce-bot-controls111');if(!bar){bar=document.createElement('div');bar.className='ce-bot-controls111';const anchor=card.querySelector('.row.between')||card.firstElementChild;if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',bar);else card.prepend(bar);}bar.innerHTML='';const c=cfgOf(u);const pill=document.createElement('span');pill.className='ce-bot-pill111 '+(c.control==='bot'?'bot':c.control==='inactive'?'inactive':'');pill.textContent=botStatus(u);const sel=document.createElement('select');sel.className='ce-bot-sel111';sel.setAttribute('aria-label','Controle de '+(u.name||''));[['manual','Manual'],['bot','Bot'],['inactive','Inativo']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;if(c.control===v)o.selected=true;sel.appendChild(o);});sel.addEventListener('change',()=>{cfgOf(u).control=sel.value;try{save();render();}catch(e){}if(sel.value==='bot')scheduleBotTurn(200);});const cfgBtn=document.createElement('button');cfgBtn.type='button';cfgBtn.className='secondary ce-bot-cfg-btn111';cfgBtn.textContent='Configurar bot';cfgBtn.style.display=c.control==='bot'?'':'none';cfgBtn.addEventListener('click',()=>openBotConfig(idx));bar.append(pill,sel,cfgBtn);});}
   function openBotConfig(idx){
-    const u=state.units[idx];if(!u)return;const c=cfgOf(u);
-    const checks=(key,label)=>`<label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="ceBot_${key}108" ${c[key]?'checked':''}>${label}</label>`;
-    const priorityLabels={cura:'Cura quando necessário',defesa:'Defesa e proteção',habilidade:'Habilidades especiais',ataque:'Ataque básico',mana:'Recuperar Mana',item:'Item consumível'};
-    const html=`<div class="ce-bot-form108">
-      <div class="notice">Configurações exclusivas de <b>${esc108(u.name)}</b>. As regras de combate e os dados originais são mantidos.</div>
-      <label>Estilo de combate<select id="ceBot_style108">${BOT_STYLES.map(x=>`<option ${c.style===x?'selected':''}>${x}</option>`).join('')}</select></label>
-      <label>Ações permitidas<select id="ceBot_actions108">${BOT_ACTIONS.map(x=>`<option ${c.actions===x?'selected':''}>${x}</option>`).join('')}</select></label>
-      <b>Prioridade das ações</b><div class="ce-bot-priorities108">${Object.entries(priorityLabels).map(([k,v])=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="ceBotPriority108" value="${k}" ${c.priorities.includes(k)?'checked':''}>${v}</label>`).join('')}</div>
-      <b>Comportamento</b>
-      ${checks('conserveMana','Economizar Mana')}
-      ${checks('healPriority','Priorizar cura de aliados')}
-      ${checks('manaPriority','Priorizar recuperação de Mana')}
-      ${checks('eliminatePriority','Priorizar adversários com pouco HP')}
-      ${checks('controlPreference','Preferir efeitos de controle')}
-      ${checks('defensivePreference','Preferir habilidades defensivas')}
-      ${checks('useItems','Permitir itens consumíveis (quando reconhecidos pelo inventário)')}
-      <div class="row"><button type="button" id="ceBotSave108">Salvar configurações</button></div>
-    </div>`;
-    modal('Bot de batalha — '+u.name,html,{floating:true});
-    document.getElementById('ceBotSave108')?.addEventListener('click',()=>{
-      c.style=document.getElementById('ceBot_style108').value;
-      c.actions=document.getElementById('ceBot_actions108').value;
-      c.priorities=[...document.querySelectorAll('.ceBotPriority108:checked')].map(x=>x.value);
-      ['conserveMana','healPriority','manaPriority','eliminatePriority','controlPreference','defensivePreference','useItems'].forEach(k=>{const el=document.getElementById('ceBot_'+k+'108');if(el)c[k]=el.checked;});
-      save();close();scheduleBotTurn(80);
+    const u=state.units[idx];if(!u)return;const c=cfgOf(u);const skills=Array.isArray(u.skills)?u.skills:[];const enabledSet=Array.isArray(c.enabledSkills)?new Set(c.enabledSkills):null;
+    const skillRows=skills.length?skills.map((sk,i)=>{const nm=sk.name||('Habilidade '+(i+1));const checked=enabledSet?enabledSet.has(nm):true;const meta=`Mana ${sk.cost??0} · Potência ${sk.power??0} · CD ${sk.cooldown??0}${sk.aoeEnemies?' · AoE':''}${sk.recoverHp?' · Cura':''}${sk.recoverMana?' · +Mana':''}`;return `<label><input type="checkbox" class="ceBotSkill111" value="${escB(nm)}" ${checked?'checked':''}><span><b>${escB(nm)}</b><br><span class="tiny muted">${escB(meta)}</span></span></label>`;}).join(''):'<div class="tiny muted">Nenhuma habilidade especial nesta ficha.</div>';
+    const prioHtml=c.priorities.map((k,i)=>`<div class="ce-bot-prio-row" data-prio="${escB(k)}"><span style="min-width:1.5em;font-weight:700">${i+1}.</span><span style="flex:1">${PRIORITY_LABELS[k]||k}</span><button type="button" class="secondary small-btn ceBotPrioUp111" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary small-btn ceBotPrioDown111" ${i===c.priorities.length-1?'disabled':''}>↓</button></div>`).join('');
+    const html=`<div class="ce-bot-form111"><div class="notice">Configuração individual de <b>${escB(u.name)}</b>. Não altera regras de combate.</div>
+      <label>Estilo de combate<select id="ceBot_style111">${STYLES.map(x=>`<option ${c.style===x?'selected':''}>${x}</option>`).join('')}</select></label>
+      <b>Ações permitidas</b>
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ceBot_allowBasic111" ${c.allowBasic?'checked':''}> Ataques básicos</label>
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ceBot_allowSkills111" ${c.allowSkills?'checked':''}> Habilidades especiais</label>
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ceBot_allowItems111" ${c.allowItems||c.useItems?'checked':''}> Itens consumíveis</label>
+      <b>Habilidades que o bot pode usar</b><div class="ce-bot-skills111">${skillRows}</div>
+      <b>Prioridade das ações</b><div class="ce-bot-priorities111" id="ceBotPrioList111">${prioHtml}</div>
+      <b>Condições</b>
+      <label>Usar cura com HP abaixo de (%) <input type="number" id="ceBot_healBelow111" min="5" max="95" value="${c.healBelow}"></label>
+      <label>Recuperar Mana abaixo de (%) <input type="number" id="ceBot_manaBelow111" min="5" max="95" value="${c.manaBelow}"></label>
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ceBot_conserveMana111" ${c.conserveMana?'checked':''}> Economizar Mana com recursos baixos</label>
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ceBot_eliminate111" ${c.eliminatePriority?'checked':''}> Priorizar adversários com pouco HP</label>
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ceBot_control111" ${c.controlPreference?'checked':''}> Preferir efeitos de controle</label>
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ceBot_defensive111" ${c.defensivePreference?'checked':''}> Preferir defesa em situação desfavorável</label>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="ceBotSave111">Salvar configurações</button><button type="button" class="secondary" id="ceBotClose111">Fechar</button></div></div>`;
+    modal('Configurar bot — '+u.name,html,{floating:true});
+    const list=document.getElementById('ceBotPrioList111');
+    const refreshPrio=()=>{const keys=[...list.querySelectorAll('[data-prio]')].map(el=>el.dataset.prio);list.innerHTML=keys.map((k,i)=>`<div class="ce-bot-prio-row" data-prio="${escB(k)}"><span style="min-width:1.5em;font-weight:700">${i+1}.</span><span style="flex:1">${PRIORITY_LABELS[k]||k}</span><button type="button" class="secondary small-btn ceBotPrioUp111" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary small-btn ceBotPrioDown111" ${i===keys.length-1?'disabled':''}>↓</button></div>`).join('');bindPrio();};
+    const bindPrio=()=>{list.querySelectorAll('.ceBotPrioUp111').forEach(btn=>{btn.onclick=()=>{const row=btn.closest('[data-prio]');const prev=row.previousElementSibling;if(prev){list.insertBefore(row,prev);refreshPrio();};});list.querySelectorAll('.ceBotPrioDown111').forEach(btn=>{btn.onclick=()=>{const row=btn.closest('[data-prio]');const next=row.nextElementSibling;if(next){list.insertBefore(next,row);refreshPrio();};});};
+    bindPrio();
+    document.getElementById('ceBotClose111')?.addEventListener('click',()=>{try{close();}catch(e){}});
+    document.getElementById('ceBotSave111')?.addEventListener('click',()=>{
+      c.style=document.getElementById('ceBot_style111').value;
+      c.allowBasic=!!document.getElementById('ceBot_allowBasic111').checked;
+      c.allowSkills=!!document.getElementById('ceBot_allowSkills111').checked;
+      c.allowItems=!!document.getElementById('ceBot_allowItems111').checked;c.useItems=c.allowItems;
+      c.priorities=[...list.querySelectorAll('[data-prio]')].map(el=>el.dataset.prio);
+      c.healBelow=Math.max(5,Math.min(95,+document.getElementById('ceBot_healBelow111').value||55));
+      c.manaBelow=Math.max(5,Math.min(95,+document.getElementById('ceBot_manaBelow111').value||40));
+      c.conserveMana=!!document.getElementById('ceBot_conserveMana111').checked;
+      c.eliminatePriority=!!document.getElementById('ceBot_eliminate111').checked;
+      c.controlPreference=!!document.getElementById('ceBot_control111').checked;
+      c.defensivePreference=!!document.getElementById('ceBot_defensive111').checked;
+      const boxes=[...document.querySelectorAll('.ceBotSkill111')];
+      if(boxes.length){const all=boxes.every(x=>x.checked);c.enabledSkills=all?null:boxes.filter(x=>x.checked).map(x=>x.value);}
+      try{save();close();render();}catch(e){}
     });
   }
-  function validTargetIndices(actorIdx,skill){
-    const actor=state.units[actorIdx],enemies=getEnemyIndices(actorIdx),allies=getAllyIndices(actorIdx);
-    if(skill && (skill.recoverHp||skill.recoverMana||skill.attrModTarget==='self'||skill.effectTargetMode==='ally'))return [actorIdx,...allies].filter(i=>state.units[i]&&state.units[i].hp>0);
-    if(skill && (skill.aoeEnemies||skill.targetMode==='allEnemies'))return enemies.filter(i=>state.units[i]&&state.units[i].hp>0);
-    return enemies.filter(i=>state.units[i]&&state.units[i].hp>0);
+  function rollD6Bot(){const die=1+Math.floor(Math.random()*6);let result,label;if(die===1){result='criticalFail';label='Erro crítico';}else if(die<=3){result='fail';label='Falha';}else if(die===6){result='critical';label='Acerto crítico';}else{result='normal';label='Acerto';}return{die,result,label};}
+  function isHealSkill(sk){return !!(sk&&(sk.recoverHp||/cura|heal|restaur/i.test(String(sk.name||'')+String(sk.description||''))));}
+  function isManaSkill(sk){return !!(sk&&sk.recoverMana);}
+  function isDrainMana(sk){return !!(sk&&sk.drainMana);}
+  function isOffensive(sk){return !!(sk&&!isHealSkill(sk)&&!isManaSkill(sk)&&(Number(sk.power)||0)>0);}
+  function skillEnabled(c,sk){if(!sk)return false;if(!Array.isArray(c.enabledSkills))return true;return c.enabledSkills.includes(sk.name);}
+  function chooseTarget(actorIdx,sk,c){
+    const actor=state.units[actorIdx];if(!actor)return -1;
+    const enemies=(typeof getEnemyIndices==='function'?getEnemyIndices(actorIdx):[]).filter(i=>state.units[i]&&Number(state.units[i].hp)>0);
+    const allies=[actorIdx,...(typeof getAllyIndices==='function'?getAllyIndices(actorIdx):[])].filter(i=>state.units[i]&&Number(state.units[i].hp)>0);
+    if(sk&&(isHealSkill(sk)||isManaSkill(sk))){const pool=allies.length?allies:[actorIdx];if(isManaSkill(sk))pool.sort((a,b)=>(state.units[a].mana/Math.max(1,state.units[a].maxMana))-(state.units[b].mana/Math.max(1,state.units[b].maxMana)));else pool.sort((a,b)=>(state.units[a].hp/Math.max(1,state.units[a].maxHp))-(state.units[b].hp/Math.max(1,state.units[b].maxHp)));return pool[0]??-1;}
+    if(sk&&isDrainMana(sk)){if(!enemies.length)return -1;enemies.sort((a,b)=>(state.units[b].mana||0)-(state.units[a].mana||0));return enemies[0];}
+    if(!enemies.length)return -1;if(c.eliminatePriority)enemies.sort((a,b)=>(state.units[a].hp/Math.max(1,state.units[a].maxHp))-(state.units[b].hp/Math.max(1,state.units[b].maxHp)));return enemies[0];
   }
-  function chooseTarget(actorIdx,skill,c){
-    const actor=state.units[actorIdx], enemies=getEnemyIndices(actorIdx), allies=[actorIdx,...getAllyIndices(actorIdx)].filter(i=>state.units[i]&&state.units[i].hp>0);
-    if(skill && (skill.recoverHp||skill.recoverMana)){
-      const candidates=allies.filter(i=>{const t=state.units[i];return (skill.recoverHp&&t.hp<t.maxHp)||(skill.recoverMana&&t.mana<t.maxMana);});
-      candidates.sort((a,b)=>{const x=state.units[a],y=state.units[b];return (x.hp/Math.max(1,x.maxHp))-(y.hp/Math.max(1,y.maxHp));});
-      if(candidates.length)return candidates[0];
-    }
-    if(skill && skill.attrModTarget==='self')return actorIdx;
-    const valid=validTargetIndices(actorIdx,skill);
-    if(!valid.length)return -1;
-    if(c.style==='Defensivo')valid.sort((a,b)=>effectiveStats(state.units[b]).def-effectiveStats(state.units[a]).def);
-    else if(c.eliminatePriority)valid.sort((a,b)=>(state.units[a].hp/Math.max(1,state.units[a].maxHp))-(state.units[b].hp/Math.max(1,state.units[b].maxHp)));
-    else valid.sort((a,b)=>state.units[a].hp-state.units[b].hp);
-    return valid[0];
-  }
-  function classifyD6(){
-    const die=Math.floor(Math.random()*6)+1;
-    return {die,result:die===1?'criticalFail':die<=3?'fail':die<=5?'normal':'critical',
-      label:die===1?'Falha crítica':die<=3?'Falha normal':die<=5?'Acerto normal':'Acerto crítico'};
-  }
-  function applyDirectSkillEffects(actor,target,skill){
-    const msgs=[];
-    if(skill.recoverHp){const amount=Math.max(0,Math.floor(Number(skill.recoverHpAmount??skill.healAmount??skill.power)||0));if(amount){const before=target.hp;target.hp=Math.min(target.maxHp,target.hp+amount);msgs.push(`HP +${target.hp-before}`);}}
-    if(skill.recoverMana){const amount=Math.max(0,Math.floor(Number(skill.recoverManaAmount??skill.manaAmount??skill.power)||0));if(amount){const before=target.mana;target.mana=Math.min(target.maxMana,target.mana+amount);msgs.push(`Mana +${target.mana-before}`);}}
-    if(skill.drainMana){const amount=Math.max(0,Math.floor(Number(skill.drainManaAmount??skill.power)||0));const actual=Math.min(target.mana,amount);target.mana-=actual;msgs.push(`Mana drenada ${actual}`);}
-    if(hasSkillEffect(skill)){const m=applySkillEffect(actor,target,skill);if(m)msgs.push(m);}
-    if(skill.attrModOn){const m=applyAttrModFromSkill(actor,target,skill);if(m)msgs.push(m);}
-    return msgs;
-  }
-  function doBotAction(actorIdx,action){
-    const actor=state.units[actorIdx],c=cfgOf(actor);if(!actor||actor.hp<=0)return false;
-    if(action.item){
-      const it=action.item;
-      if(!c.useItems||it.kind!=='consumable'||Number(it.qty||0)<1)return false;
-      pushUndoSnapshot(`${actor.name} — ${it.name} [BOT]`);
-      const oldHp=actor.hp,oldMana=actor.mana;
-      actor.hp=Math.min(actor.maxHp,actor.hp+Math.max(0,Number(it.hp)||0));
-      actor.mana=Math.min(actor.maxMana,actor.mana+Math.max(0,Number(it.mana)||0));
-      it.qty=Math.max(0,Number(it.qty||0)-1);
-      if(it.qty<=0)actor.inventory.splice(actor.inventory.indexOf(it),1);
-      const detail=`Recuperou ${actor.hp-oldHp} HP e ${actor.mana-oldMana} Mana; consumiu 1 unidade.`;
-      persistLog({actor:actor.name,action:it.name,target:actor.name,die:'—',result:'Item consumível',detail,mana:0});
-      save();showBotFeed();return true;
-    }
-    const skill=action.skill||null,targetIdx=action.target,target=state.units[targetIdx];
-    if(!target||target.hp<=0)return false;
-    if(skill && (Number(actor.mana)||0)<(Number(skill.cost)||0))return false;
-    if(skill && Number(skill.cooldownLeft)>0)return false;
-    const data=skill?{...skill}:{...(actor.basicAttack||{name:'Ataque básico',power:5,useStr:true,useMagic:false,cost:0})};
-    data.name=String(data.name||'Ataque básico');data.power=Math.max(0,Number(data.power)||0);
-    data.cost=Math.max(0,Number(data.cost)||0);
-    if(!skill){data.cost=0;data.useStr=data.useStr!==false;data.useMagic=!!data.useMagic;}
-    const roll=classifyD6(),strBonus=data.useStr?(Number(effectiveStats(actor).str)||0):0,magBonus=data.useMagic?(Number(effectiveStats(actor).magic)||0):0;
-    pushUndoSnapshot(`${actor.name} — ${data.name} [BOT]`);
-    actor.mana=Math.max(0,actor.mana-data.cost);
-    let effectText='',damage=0;
-    if(roll.result==='criticalFail'){
-      damage=criticalFailDamageFrom(target);actor.hp=Math.max(0,actor.hp-damage);markDefeatedIfNeeded(actor);
-      effectText=`Erro crítico: ${actor.name} recebe ${damage} de dano.`;
-    } else if(roll.result==='fail'){
-      effectText='Falha normal: nenhum efeito aplicado.';
-    } else {
-      const targets=(skill&&skill.aoeEnemies)?getEnemyIndices(actorIdx).filter(i=>state.units[i].hp>0):[targetIdx];
-      const details=[];
-      targets.forEach(ti=>{
-        const t=state.units[ti];
-        if(skill && (skill.recoverHp||skill.recoverMana||skill.drainMana||hasSkillEffect(skill)||skill.attrModOn)){
-          const msgs=applyDirectSkillEffects(actor,t,skill);if(msgs.length)details.push(`${t.name}: ${msgs.join('; ')}`);
-        }
-        if(data.power>0 && !(skill&&skill.recoverHp&&!skill.canDmgHp)){
-          const base=Math.max(1,data.power+strBonus+magBonus-skillEffectiveDefense(t,data,actor));
-          const dealt=roll.result==='critical'?base*2:base;
-          t.hp=Math.max(0,t.hp-dealt);markDefeatedIfNeeded(t);grantEnemyRewardsIfDefeated(t);details.push(`${t.name}: ${dealt} dano`);
-        }
-        if(skill&&skill.attrModOn&&skill.attrModTarget==='self'&&t!==actor){const m=applyAttrModFromSkill(actor,actor,skill);if(m)details.push(m);}
-      });
-      damage=targets.reduce((sum,i)=>sum,0);
-      effectText=details.join(' • ')||'Ação concluída sem alteração numérica.';
-      if(skill&&Number(skill.cooldown)>0)skill.cooldownLeft=Number(skill.cooldown);
-    }
-    try{applyTurnRegen(actor);}catch(e){}
-    const entry={actor:actor.name,action:data.name,target:(skill&&skill.aoeEnemies)?getEnemyIndices(actorIdx).map(i=>state.units[i].name).join(', '):target.name,die:roll.die,result:roll.label,detail:effectText,mana:data.cost};
-    persistLog(entry);
-    save();
-    showBotFeed();
-    return true;
-  }
+  function availableSkills(actor,c){return (actor.skills||[]).filter(sk=>skillEnabled(c,sk)&&Number(sk.cooldownLeft||0)<=0&&Number(actor.mana||0)>=Number(sk.cost||0));}
   function selectAction(idx){
-    const actor=state.units[idx],c=cfgOf(actor),canBasic=c.actions!=='Habilidades especiais',canSkill=c.actions!=='Ataques básicos';
-    const skills=(actor.skills||[]).filter(sk=>Number(sk.cooldownLeft||0)<=0 && Number(actor.mana||0)>=Number(sk.cost||0));
-    const ordered=c.priorities||[];
-    const hpRatio=actor.hp/Math.max(1,actor.maxHp);
-    const allies=[idx,...getAllyIndices(idx)].map(i=>state.units[i]).filter(u=>u&&u.hp>0);
-    for(const p of ordered){
-      if(p==='item' && c.useItems){
-        const item=(actor.inventory||[]).find(it=>it&&it.kind==='consumable'&&Number(it.qty||0)>0&&
-          ((Number(it.hp||0)>0&&actor.hp<actor.maxHp*.7)||(Number(it.mana||0)>0&&actor.mana<actor.maxMana*.35)));
-        if(item)return {item};
-      }
-      if(p==='cura' && c.healPriority && canSkill){
-        const sk=skills.find(x=>x.recoverHp);
-        if(sk){const t=chooseTarget(idx,sk,c);if(t>=0&&state.units[t].hp<state.units[t].maxHp)return {skill:sk,target:t};}
-      }
-      if(p==='mana' && c.manaPriority && canSkill){
-        const sk=skills.find(x=>x.recoverMana);
-        if(sk){const t=chooseTarget(idx,sk,c);if(t>=0&&state.units[t].mana<state.units[t].maxMana)return {skill:sk,target:t};}
-      }
-      if(p==='defesa' && c.defensivePreference && canSkill){
-        const sk=skills.find(x=>x.attrModOn||x.effectName);
-        if(sk&&hpRatio<.65){const t=sk.attrModTarget==='self'?idx:chooseTarget(idx,sk,c);if(t>=0)return {skill:sk,target:t};}
-      }
-      if(p==='habilidade' && canSkill){
-        const sk=skills.find(x=>!x.recoverHp&&!x.recoverMana&&(!c.conserveMana||actor.mana-Number(x.cost||0)>=Math.max(0,actor.maxMana*.15)));
-        if(sk){const t=chooseTarget(idx,sk,c);if(t>=0)return {skill:sk,target:t};}
-      }
-      if(p==='ataque'&&canBasic){
-        const t=chooseTarget(idx,null,c);if(t>=0)return {target:t};
-      }
+    const actor=state.units[idx];if(!actor||actor.hp<=0)return null;const c=cfgOf(actor);const skills=availableSkills(actor,c);
+    const hpRatio=actor.hp/Math.max(1,actor.maxHp);const manaRatio=actor.mana/Math.max(1,actor.maxMana);let order=(c.priorities||[]).slice();
+    if(c.style==='Ofensivo')order=['habilidade','ataque'].concat(order.filter(k=>k!=='habilidade'&&k!=='ataque'));
+    else if(c.style==='Defensivo')order=['cura','defesa','item','mana','habilidade','ataque'];
+    else if(c.style==='Suporte')order=['cura','mana','item','defesa','habilidade','ataque'];
+    if(hpRatio*100<c.healBelow)order=['cura','item'].concat(order.filter(k=>k!=='cura'&&k!=='item'));
+    if(manaRatio*100<c.manaBelow)order=['mana'].concat(order.filter(k=>k!=='mana'));
+    for(const p of order){
+      if(p==='item'&&c.allowItems){const item=(actor.inventory||[]).find(it=>it&&(it.kind==='consumable'||it.category==='consumable'||it.consumable)&&Number(it.qty||0)>0&&((Number(it.hp||it.healHp||0)>0&&hpRatio*100<c.healBelow)||(Number(it.mana||it.healMana||0)>0&&manaRatio*100<c.manaBelow)));if(item)return{type:'item',item};}
+      if(p==='cura'&&c.allowSkills){const sk=skills.find(isHealSkill);if(sk){const t=chooseTarget(idx,sk,c);if(t>=0&&state.units[t].hp<state.units[t].maxHp)return{type:'skill',skill:sk,target:t};}}
+      if(p==='mana'&&c.allowSkills){const sk=skills.find(isManaSkill);if(sk){const t=chooseTarget(idx,sk,c);if(t>=0)return{type:'skill',skill:sk,target:t};}}
+      if(p==='defesa'&&c.allowSkills&&c.defensivePreference&&hpRatio<.65){const sk=skills.find(x=>x.effectName||x.attrModOn||x.canAttr);if(sk){const ti=chooseTarget(idx,sk,c);if(ti>=0)return{type:'skill',skill:sk,target:ti};}}
+      if(p==='habilidade'&&c.allowSkills){let pool=skills.filter(sk=>isOffensive(sk)||isDrainMana(sk)||(!isHealSkill(sk)&&!isManaSkill(sk)));if(c.controlPreference){const ctrl=pool.filter(sk=>sk.effectName||sk.aoeEnemies);if(ctrl.length)pool=ctrl.concat(pool.filter(sk=>!ctrl.includes(sk)));}if(c.conserveMana&&manaRatio<.35)pool=pool.filter(sk=>Number(sk.cost||0)<=Math.max(5,actor.maxMana*.2));const sk=pool[0];if(sk){const t=chooseTarget(idx,sk,c);if(t>=0)return{type:'skill',skill:sk,target:t};}}
+      if(p==='ataque'&&c.allowBasic){const t=chooseTarget(idx,null,c);if(t>=0)return{type:'basic',target:t};}
     }
-    if(canBasic){const t=chooseTarget(idx,null,c);if(t>=0)return {target:t};}
-    if(canSkill){const sk=skills[0];if(sk){const t=chooseTarget(idx,sk,c);if(t>=0)return {skill:sk,target:t};}}
+    if(c.allowBasic){const t=chooseTarget(idx,null,c);if(t>=0)return{type:'basic',target:t};}
+    if(c.allowSkills&&skills[0]){const t=chooseTarget(idx,skills[0],c);if(t>=0)return{type:'skill',skill:skills[0],target:t};}
     return null;
   }
-  function turnKey(){const u=active();return u?`${state.currentBattleId||'b'}:${state.round}:${state.active}:${u.id||u.name}`:'';}
-  function scheduleBotTurn(delay=250){
-    clearTimeout(botTimer);
-    botTimer=setTimeout(runBotTurn,delay);
+  function applyHealOrManaFromSkill(actor,target,sk){const logs=[];if(sk.recoverHp){const amount=Math.max(0,Number(sk.recoverHpValue!=null?sk.recoverHpValue:sk.power)||0);if(amount>0){const before=target.hp;target.hp=Math.min(target.maxHp,(Number(target.hp)||0)+amount);logs.push(`+${target.hp-before} HP em ${target.name}`);}}if(sk.recoverMana){const amount=Math.max(0,Number(sk.recoverManaValue!=null?sk.recoverManaValue:Math.floor((Number(sk.power)||0)/2))||0);if(amount>0){const before=target.mana;target.mana=Math.min(target.maxMana,(Number(target.mana)||0)+amount);logs.push(`+${target.mana-before} Mana em ${target.name}`);}}if(sk.drainMana){const amount=Math.max(0,Number(sk.drainManaValue!=null?sk.drainManaValue:sk.power)||0);if(amount>0){const lost=Math.min(Number(target.mana)||0,amount);target.mana=Math.max(0,(Number(target.mana)||0)-lost);logs.push(`−${lost} Mana de ${target.name}`);}}return logs.join('; ');}
+  function doBotAction(idx,action){
+    const actor=state.units[idx];if(!actor||!action)return false;const roll=rollD6Bot();
+    if(action.type==='item'&&action.item){const it=action.item;if(Number(it.qty||0)<=0)return false;pushUndoSnapshot(`[BOT] ${actor.name} — item ${it.name}`);const healHp=Math.max(0,Number(it.hp||it.healHp||0));const healMana=Math.max(0,Number(it.mana||it.healMana||0));if(healHp)actor.hp=Math.min(actor.maxHp,(Number(actor.hp)||0)+healHp);if(healMana)actor.mana=Math.min(actor.maxMana,(Number(actor.mana)||0)+healMana);it.qty=Math.max(0,Number(it.qty||0)-1);if(typeof clamp==='function')clamp(actor);persistLog({actor:actor.name,action:'[BOT] Item '+it.name,target:actor.name,die:'—',result:'Item',detail:`HP+${healHp} Mana+${healMana}`,mana:0});save();showBotFeed();return true;}
+    const targetIdx=Number(action.target);const target=state.units[targetIdx];if(!target)return false;
+    const isSkill=action.type==='skill'&&action.skill;const sk=isSkill?action.skill:null;const ba=actor.basicAttack||{name:'Ataque básico',power:5,useStr:true,useMagic:false};
+    const data=isSkill?{name:sk.name||'Habilidade',power:Math.max(0,Number(sk.power)||0),cost:Math.max(0,Number(sk.cost)||0),useStr:!!sk.useStr,useMagic:!!sk.useMagic,cooldown:Number(sk.cooldown)||0,ignoreDefense:!!sk.ignoreDefense,ignoreDefenseMode:sk.ignoreDefenseMode,ignoreDefenseValue:sk.ignoreDefenseValue,recoverHp:!!sk.recoverHp,recoverMana:!!sk.recoverMana,drainMana:!!sk.drainMana,effectName:sk.effectName,effectTurns:sk.effectTurns,effectDesc:sk.effectDesc,aoeEnemies:!!sk.aoeEnemies}:{name:ba.name||'Ataque básico',power:Math.max(0,Number(ba.power)||0),cost:0,useStr:ba.useStr!==false,useMagic:!!ba.useMagic,cooldown:0};
+    pushUndoSnapshot(`[BOT] ${actor.name} — ${data.name}`);
+    if(roll.result==='fail'||roll.result==='criticalFail'){actor.mana=Math.max(0,(Number(actor.mana)||0)-data.cost);let detail='Sem dano.';if(roll.result==='criticalFail'){let dmg=0;try{dmg=typeof criticalFailDamageFrom==='function'?criticalFailDamageFrom(target):Math.max(1,Number(effectiveStats(target).str)||1);}catch(e){dmg=1;}actor.hp=Math.max(0,(Number(actor.hp)||0)-dmg);if(typeof markDefeatedIfNeeded==='function')markDefeatedIfNeeded(actor);detail=`Erro crítico: ${actor.name} sofreu ${dmg} de dano.`;}if(sk&&data.cooldown>0)sk.cooldownLeft=data.cooldown;if(typeof clamp==='function')clamp(actor);persistLog({actor:actor.name,action:'[BOT] '+data.name,target:target.name,die:roll.die,result:roll.label,detail,mana:data.cost});save();showBotFeed();return true;}
+    if(isSkill&&(data.recoverHp||data.recoverMana||data.drainMana)&&data.power<=0&&!data.useStr&&!data.useMagic){actor.mana=Math.max(0,(Number(actor.mana)||0)-data.cost);const effectText=applyHealOrManaFromSkill(actor,target,sk)||'Efeito de suporte.';if(sk&&data.cooldown>0)sk.cooldownLeft=data.cooldown;if(typeof clamp==='function'){clamp(actor);clamp(target);}persistLog({actor:actor.name,action:'[BOT] '+data.name,target:target.name,die:roll.die,result:roll.label,detail:effectText,mana:data.cost});save();showBotFeed();return true;}
+    const strBonus=data.useStr?(Number(effectiveStats(actor).str)||0):0;const magBonus=data.useMagic?(Number(effectiveStats(actor).magic)||0):0;let usedDef=Number(effectiveStats(target).def)||0;try{if(typeof skillEffectiveDefense==='function')usedDef=skillEffectiveDefense(target,data,actor);}catch(e){}
+    const targets=(isSkill&&sk&&sk.aoeEnemies)?(typeof getEnemyIndices==='function'?getEnemyIndices(idx):[]).filter(i=>state.units[i]&&state.units[i].hp>0):[targetIdx];
+    actor.mana=Math.max(0,(Number(actor.mana)||0)-data.cost);const details=[];
+    targets.forEach(ti=>{const t=state.units[ti];if(!t)return;let ud=usedDef;try{if(typeof skillEffectiveDefense==='function')ud=skillEffectiveDefense(t,data,actor);}catch(e){}let b=Math.max(1,data.power+strBonus+magBonus-ud);let dmg=roll.result==='critical'?b*2:b;t.hp=Math.max(0,(Number(t.hp)||0)-dmg);if(typeof markDefeatedIfNeeded==='function')markDefeatedIfNeeded(t);if(typeof clamp==='function')clamp(t);try{if(typeof applySkillEffect==='function')applySkillEffect(actor,t,data);}catch(e){}details.push(`${t.name} −${dmg} HP`);});
+    if(isSkill){const support=applyHealOrManaFromSkill(actor,target,sk);if(support)details.push(support);if(sk&&data.cooldown>0)sk.cooldownLeft=data.cooldown;}
+    if(typeof clamp==='function')clamp(actor);
+    persistLog({actor:actor.name,action:'[BOT] '+data.name,target:targets.length>1?(targets.length+' alvos'):target.name,die:roll.die,result:roll.label,detail:details.join(' · ')||'Ação aplicada',mana:data.cost});save();showBotFeed();return true;
   }
-  function runBotTurn(){
-    if(botBusy||!state.units.length)return;
-    const actor=active();if(!actor||cfgOf(actor).control!=='bot'||actor.hp<=0)return;
-    const token=turnKey();if(botTurnToken===token)return;
-    botTurnToken=token;botBusy=true;
-    try{
-      const action=selectAction(state.active);
-      if(action){doBotAction(state.active,action);}
-      else{persistLog({actor:actor.name,action:'Turno sem ação válida',target:'—',die:'—',result:'Sem ação',detail:'Nenhuma ação permitida e válida encontrada.',mana:0});save();showBotFeed();}
-    }catch(err){console.error('[Bot 108]',err);persistLog({actor:actor.name,action:'Ação cancelada',target:'—',die:'—',result:'Erro controlado',detail:String(err.message||err),mana:0});}
-    botBusy=false;
-    setTimeout(()=>{if(state.units.length&&active()===actor&&cfgOf(actor).control==='bot')advance(1);},180);
-  }
-  function showBotFeed(){
-    let feed=document.getElementById('ceBotFeed108');if(!feed){
-      const parent=document.getElementById('units');if(!parent)return;
-      feed=document.createElement('section');feed.id='ceBotFeed108';feed.className='ce-bot-feed108';parent.parentNode.insertBefore(feed,parent.nextSibling);
-    }
-    feed.innerHTML=`<h4>Histórico dos bots</h4>${botLog.slice(0,8).map(x=>`<div class="ce-bot-entry108"><b>${esc108(x.actor)}</b> — ${esc108(x.action)} → ${esc108(x.target)}<br><span class="muted">D6: ${esc108(x.die)} (${esc108(x.result)}) · ${esc108(x.detail)} · Mana: ${esc108(x.mana)}</span></div>`).join('')||'<div class="tiny muted">Nenhuma ação de bot registrada nesta sessão.</div>'}`;
-  }
-  const originalRender108=render;
-  render=function(...args){const r=originalRender108.apply(this,args);try{injectBotStyles();addControlsToUnits();showBotFeed();}catch(e){console.warn('Bot UI',e);}return r;};
-  const originalAdvance108=advance;
-  advance=function(dir){originalAdvance108(dir);if(dir>0)scheduleBotTurn(260);else{botTurnToken='';scheduleBotTurn(260);}};
-  // Se o controle muda para manual/inativo no meio do turno, o motor não atua.
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleBotTurn(120);});
-  window.addEventListener('focus',()=>scheduleBotTurn(120));
-  // Persistência das configurações e ativação após carregar o estado.
-  try{state.units.forEach(u=>{if(u.botConfig)cfgOf(u);});}catch(e){}
-  setTimeout(()=>{try{render();scheduleBotTurn(500);}catch(e){}},350);
+  function turnKey(){const u=active();return u?`${state.currentBattleId||'b'}:${state.round}:${state.active}:${u.id||u.name}:${u.turnsLeft||0}`:'';}
+  function scheduleBotTurn(delay=280){clearTimeout(botTimer);botTimer=setTimeout(runBotTurn,delay);}
+  function runBotTurn(){if(botBusy||!state.units.length)return;const actor=active();if(!actor||cfgOf(actor).control!=='bot'||Number(actor.hp)<=0)return;const token=turnKey();if(botTurnToken===token)return;botTurnToken=token;botBusy=true;try{const action=selectAction(state.active);if(action)doBotAction(state.active,action);else{persistLog({actor:actor.name,action:'[BOT] Sem ação',target:'—',die:'—',result:'—',detail:'Nenhuma ação válida nas configurações.',mana:0});save();showBotFeed();}}catch(err){console.error('[Bot 111]',err);persistLog({actor:actor.name,action:'[BOT] Erro',target:'—',die:'—',result:'Erro',detail:String(err.message||err),mana:0});}botBusy=false;setTimeout(()=>{try{if(state.units.length&&active()===actor&&cfgOf(actor).control==='bot')advance(1);}catch(e){}},220);}
+  function showBotFeed(){let feed=document.getElementById('ceBotFeed111');if(!feed){const parent=document.getElementById('units')||document.getElementById('unitsAllies64');if(!parent)return;feed=document.createElement('section');feed.id='ceBotFeed111';feed.className='ce-bot-feed111';(parent.parentNode||parent).appendChild(feed);}feed.innerHTML=`<h4>Histórico dos bots</h4>${botLog.slice(0,10).map(x=>`<div class="ce-bot-entry111"><span class="tag-bot">BOT</span><b>${escB(x.actor)}</b> — ${escB(x.action)} → ${escB(x.target)}<br><span class="muted">D6: ${escB(x.die)} (${escB(x.result)}) · ${escB(x.detail)} · Mana: ${escB(x.mana)}</span></div>`).join('')||'<div class="tiny muted">Nenhuma ação de bot registrada nesta sessão.</div>'}`;}
+  if(typeof render==='function'){const originalRender=render;render=function(...args){const r=originalRender.apply(this,args);try{injectBotStyles();addControlsToUnits();showBotFeed();}catch(e){console.warn('Bot UI 111',e);}try{scheduleBotTurn(350);}catch(e){}return r;};}
+  if(typeof advance==='function'){const originalAdvance=advance;advance=function(dir){originalAdvance(dir);botTurnToken='';scheduleBotTurn(dir>0?300:200);};}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleBotTurn(150);});
+  window.addEventListener('focus',()=>scheduleBotTurn(150));
+  try{state.units.forEach(u=>cfgOf(u));}catch(e){}
+  setTimeout(()=>{try{injectBotStyles();render();scheduleBotTurn(500);}catch(e){}},400);
 })();
 
 </script>
