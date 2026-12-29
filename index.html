@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="metaThemeColor" content="#171923">
 <meta name="description" content="Simulador de combate do RPG Crônicas do Éter">
-<link rel="manifest" href="./manifest.webmanifest?v=89">
+<link rel="manifest" href="./manifest.webmanifest?v=108">
 <title>Crônicas do Éter</title>
 <meta name="application-name" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-title" content="Crônicas do Éter">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="./icon-192.png?v=89" type="image/png" sizes="192x192">
-<link rel="icon" href="./favicon-32.png?v=89" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="./icon-180.png?v=89" sizes="180x180">
+<link rel="icon" href="./icon-192.png?v=108" type="image/png" sizes="192x192">
+<link rel="icon" href="./favicon-32.png?v=108" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icon-180.png?v=108" sizes="180x180">
 <style>
 :root,
 :root[data-theme="default"],
@@ -3399,6 +3399,17 @@ button,input,select,textarea{font-size:inherit}
 :root[data-theme="medieval-pergaminho"] .cs-top101{background:rgba(255,248,225,.55);border-color:#8b5a3c;color:#2a1a12}
 :root[data-theme="medieval-pergaminho"] .cs-top101 .char-sheet-imgframe{border:2px solid #8b5a3c;background:#f0e0bd}
 :root[data-theme="medieval-pergaminho"] .cs-fields101 dt{color:#6a4a32}
+
+/* ATUALIZAÇÃO 108 — visualizador 3D integrado às fichas */
+.cs3d-stage{position:relative;width:100%;height:clamp(300px,48vw,520px);min-height:300px;background:radial-gradient(ellipse at 50% 35%,#30394b 0%,#151a26 58%,#0c1019 100%);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+.cs3d-stage canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.cs3d-status{position:absolute;inset:auto 10px 10px 10px;padding:7px 10px;border-radius:8px;background:#080b12cc;color:#f3f0e8;font-size:12px;text-align:center;pointer-events:none}
+.cs3d-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.cs3d-fallback{display:flex;align-items:center;justify-content:center;min-height:300px;width:100%;background:radial-gradient(ellipse,#30394b,#10141e);border-radius:12px;overflow:hidden}
+.cs3d-fallback img{max-width:100%;max-height:480px;object-fit:contain}
+.cs-portrait101 .char-sheet-imgframe{width:100%}
+@media(max-width:600px){.cs3d-stage{height:360px;min-height:300px}.cs3d-fallback{min-height:280px}}
+
 </style>
 
 <style id="ce63EvolutionStyles">
@@ -5240,6 +5251,7 @@ function render() {
     openCharSheetOverlay(buildCharSheetHtml(u, { fromBattle: true }));
     document.getElementById('charSheetClose').onclick = closeCharSheetOverlay;
     document.getElementById('charSheetDownload').onclick = () => exportCharSheet(u);
+    const cfg3d = document.getElementById('charSheet3DConfig'); if (cfg3d) cfg3d.onclick = () => ce3dConfigureCharacter(u, true);
   });
 
   setupUnitDragAndDrop();
@@ -9175,10 +9187,10 @@ function buildCharSheetHtml(c, opts) {
   const xpNow = Math.max(0, Number(c.xp)||0), xpMax = Math.max(1, Number(c.xpNext)||100);
   const pct = (v,m) => Math.max(0,Math.min(100,v/m*100));
   return `<div class="char-sheet-wrap">
-    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><div><div class="kicker">✦ FICHA COMPLETA ✦</div><h2 style="margin:2px 0">${esc(c.name || 'Sem nome')}</h2></div><div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="secondary small-btn" id="charSheetDownload">Baixar ficha</button>${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetEdit">Editar</button>'}${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetBattle">+ Batalha</button>'}<button type="button" id="charSheetClose">Fechar</button></div></div>
+    <div class="row between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><div><div class="kicker">✦ FICHA COMPLETA ✦</div><h2 style="margin:2px 0">${esc(c.name || 'Sem nome')}</h2></div><div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="secondary small-btn" id="charSheetDownload">Baixar ficha</button><button type="button" class="secondary small-btn" id="charSheet3DConfig">Modelo 3D</button>${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetEdit">Editar</button>'}${fromBattle ? '' : '<button type="button" class="secondary small-btn" id="charSheetBattle">+ Batalha</button>'}<button type="button" id="charSheetClose">Fechar</button></div></div>
     <div class="char-sheet-illustrated cs-layout101">
       <section class="cs-top101">
-        <div class="cs-portrait101"><div class="char-sheet-imgframe">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name || '')}">` : '<span class="muted">Sem imagem</span>'}</div></div>
+        <div class="cs-portrait101"><div class="char-sheet-imgframe cs3d-host" data-character-id="${esc(c.id || '')}" data-character-name="${esc(c.name || '')}">${c.model3d && c.model3d.url ? `<div class="cs3d-stage" data-cs3d data-model-url="${esc(c.model3d.url)}" data-fallback-src="${esc(c.image || '')}" data-model-config="${esc(JSON.stringify(c.model3d))}"><div class="cs3d-status">Preparando visualizador 3D…</div></div><div class="cs3d-tools"><button type="button" class="secondary small-btn" data-cs3d-reset>↺ Centralizar</button><button type="button" class="secondary small-btn" data-cs3d-zoom="in">＋ Zoom</button><button type="button" class="secondary small-btn" data-cs3d-zoom="out">− Zoom</button></div>` : `<div class="cs3d-fallback">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name || '')}">` : '<span class="muted">Sem imagem ou modelo 3D cadastrado</span>'}</div>`}</div></div>
         <div class="cs-info101">
           <div class="cs-name101">${esc(c.name || 'Sem nome')}</div>
           <dl class="cs-fields101">${[['Raça',c.race],['Sub-raça',c.subRace],['Classe',c.className],['Subclasse',c.subClass],['Nível',c.level||1],['Equipe',c.team],['Idade',c.age ? c.age + (String(c.age).match(/ano/i)?'':' anos') : ''],['Altura',c.height],['Peso',c.weight]].filter(f=>f[1]!==undefined&&f[1]!==null&&String(f[1]).trim()!=='').map(f=>`<div><dt>${f[0]}</dt><dd>${esc(String(f[1]))}</dd></div>`).join('')}</dl>
@@ -9195,6 +9207,97 @@ function buildCharSheetHtml(c, opts) {
     </div></div>`;
 }
 
+
+// ATUALIZAÇÃO 108 — Three.js + GLTFLoader. Configuração opcional por ficha.
+// model3d: {id,url,scale,position:{x,y,z},camera:{distance},animations:{idle}}
+const CE3D = { viewers:new Set(), modules:null };
+function ce3dDisposeAll(){ for(const v of [...CE3D.viewers]){ try{v.dispose();}catch(e){} } CE3D.viewers.clear(); }
+async function ce3dLoadModules(){
+  if(!CE3D.modules) CE3D.modules=Promise.all([
+    import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js'),
+    import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js')
+  ]).then(([THREE,loader])=>({THREE,GLTFLoader:loader.GLTFLoader}));
+  return CE3D.modules;
+}
+function ce3dInitAll(root){
+  if(!root)return;
+  root.querySelectorAll('[data-cs3d]').forEach(stage=>ce3dInit(stage));
+}
+async function ce3dInit(stage){
+  const status=stage.querySelector('.cs3d-status');
+  const say=t=>{if(status)status.textContent=t};
+  const url=stage.dataset.modelUrl;
+  if(!url){say('Modelo 3D não associado.');return;}
+  if(!/^https?:\/\//i.test(url) && !url.startsWith('./') && !url.startsWith('../') && !url.startsWith('/')){say('Endereço do modelo inválido.');return;}
+  let renderer,raf=0,observer,mixer=null,clock,model=null,disposed=false,THREE,scene,camera;
+  try{
+    say('Carregando recursos 3D…');
+    ({THREE,GLTFLoader}=await ce3dLoadModules());
+    if(!stage.isConnected)return;
+    scene=new THREE.Scene(); scene.background=new THREE.Color(0x151b28);
+    camera=new THREE.PerspectiveCamera(32,1,.1,1000);
+    const cfg=JSON.parse(stage.dataset.modelConfig||'{}');
+    const distance=Math.max(1,Number(cfg.camera?.distance)||5.2); camera.position.set(0,1.15,distance);
+    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    stage.insertBefore(renderer.domElement,status||null);
+    scene.add(new THREE.HemisphereLight(0xc9dcff,0x33291e,2.0));
+    const key=new THREE.DirectionalLight(0xffe4bd,3.0);key.position.set(3,6,4);key.castShadow=true;scene.add(key);
+    const fill=new THREE.DirectionalLight(0x8eafff,1.4);fill.position.set(-4,2,-3);scene.add(fill);
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(2,48),new THREE.MeshStandardMaterial({color:0x252b38,roughness:.92}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;floor.receiveShadow=true;scene.add(floor);
+    const resize=()=>{if(disposed)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
+    observer=new ResizeObserver(resize);observer.observe(stage);resize();
+    say('Carregando modelo GLB/GLTF…');
+    const gltf=await new GLTFLoader().loadAsync(url);
+    if(disposed||!stage.isConnected){gltf.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())});return;}
+    model=gltf.scene; model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const scale=Math.max(.001,Math.min(100,Number(cfg.scale)||1));model.scale.setScalar(scale);
+    const pos=cfg.position||{};model.position.set(Number(pos.x)||0,Number(pos.y)||0,Number(pos.z)||0);
+    scene.add(model);
+    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    model.position.sub(center);model.position.y-=box.min.y-center.y;
+    const height=Math.max(size.y,.5);const fov=camera.fov*Math.PI/180;const fit=(height/2)/Math.tan(fov/2)*1.45;
+    camera.position.set(0,height*.48,Math.max(fit,distance*.55));camera.lookAt(0,height*.48,0);
+    if(gltf.animations?.length){mixer=new THREE.AnimationMixer(model);let clip=null;const idle=cfg.animations?.idle; if(idle)clip=gltf.animations.find(a=>a.name===idle);clip=clip||gltf.animations[0];if(clip)mixer.clipAction(clip).play();}
+    clock=new THREE.Clock();let dragging=false,lastX=0,lastY=0,rotY=0,rotX=0;
+    const down=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);};
+    const move=e=>{if(!dragging)return;rotY+=(e.clientX-lastX)*.008;rotX=Math.max(-.35,Math.min(.35,rotX+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;model.rotation.set(rotX,rotY,0);};
+    const up=()=>{dragging=false;};
+    const wheel=e=>{e.preventDefault();camera.position.z=Math.max(height*.7,Math.min(height*8,camera.position.z+e.deltaY*.006));};
+    renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',up);renderer.domElement.addEventListener('wheel',wheel,{passive:false});
+    const controls=stage.parentElement.querySelector('.cs3d-tools');
+    controls?.querySelector('[data-cs3d-reset]')?.addEventListener('click',()=>{model.rotation.set(0,0,0);camera.position.set(0,height*.48,Math.max(fit,distance*.55));camera.lookAt(0,height*.48,0);});
+    controls?.querySelector('[data-cs3d-zoom="in"]')?.addEventListener('click',()=>camera.position.z=Math.max(height*.7,camera.position.z*.85));
+    controls?.querySelector('[data-cs3d-zoom="out"]')?.addEventListener('click',()=>camera.position.z=Math.min(height*8,camera.position.z*1.18));
+    const loop=()=>{if(disposed)return;raf=requestAnimationFrame(loop);if(mixer)mixer.update(clock.getDelta());renderer.render(scene,camera);};loop();say('Arraste para girar • role ou use os botões para zoom');
+    const viewer={dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);observer?.disconnect();renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('pointercancel',up);renderer.domElement.removeEventListener('wheel',wheel);mixer?.stopAllAction();if(model)scene.remove(model);scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'])if(m[k])m[k].dispose();m.dispose();});});renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();CE3D.viewers.delete(viewer);}};
+    CE3D.viewers.add(viewer);
+  }catch(err){console.warn('CE3D load error',err);say('Não foi possível carregar o modelo 3D. Exibindo imagem tradicional quando disponível.');const host=stage.closest('.cs3d-host');const fallback=document.createElement('div');fallback.className='cs3d-fallback';const src=stage.dataset.fallbackSrc;if(src){const img=document.createElement('img');img.src=src;img.alt=host?.dataset.characterName||'Personagem';fallback.appendChild(img);stage.replaceWith(fallback);}else{say('Modelo indisponível. Associe outro arquivo GLB/GLTF ou adicione uma imagem tradicional à ficha.');}}
+}
+function ce3dConfigureCharacter(character,fromBattle){
+  if(!character)return;
+  const current=character.model3d||{};
+  const url=prompt('Endereço/caminho do arquivo GLB ou GLTF (vazio remove a associação):',current.url||'');
+  if(url===null)return;
+  if(url.trim()&&!/^(https?:\/\/|\.\.?\/|\/)/i.test(url.trim())){alert('Informe uma URL HTTP(S) ou um caminho relativo do projeto.');return;}
+  if(!url.trim())delete character.model3d;
+  else{
+    const scale=prompt('Escala do modelo (padrão 1):',String(current.scale??1));if(scale===null)return;
+    const distance=prompt('Distância inicial da câmera (padrão automático):',String(current.camera?.distance??5.2));if(distance===null)return;
+    character.model3d={id:String(current.id||('model-'+String(character.id||'character'))),url:url.trim(),scale:Math.max(.001,Math.min(100,Number(scale)||1)),position:current.position||{x:0,y:0,z:0},camera:{distance:Math.max(1,Number(distance)||5.2)},animations:current.animations||{}};
+  }
+  try{
+    const lib=charLib.find(x=>x.id===character.id);
+    if(lib){if(character.model3d)lib.model3d=JSON.parse(JSON.stringify(character.model3d));else delete lib.model3d;saveCharLib();}
+    if(fromBattle&&typeof CEStore!=='undefined'&&typeof state!=='undefined'){
+      const u=state.units.find(x=>x.id===character.id);if(u){if(character.model3d)u.model3d=JSON.parse(JSON.stringify(character.model3d));else delete u.model3d;CEStore.write('m7state',JSON.stringify(state));}
+    }
+    alert('Associação do modelo 3D salva. Reabra a ficha para carregar o modelo.');
+  }catch(e){console.error(e);alert('Não foi possível salvar a associação do modelo 3D.');}
+}
+
 function openCharSheetOverlay(htmlContent) {
   let ov = document.getElementById('charSheetOverlay');
   if (!ov) {
@@ -9203,13 +9306,16 @@ function openCharSheetOverlay(htmlContent) {
     ov.setAttribute('aria-label', 'Ficha completa');
     document.body.appendChild(ov);
   }
+  ce3dDisposeAll();
   ov.innerHTML = htmlContent;
   ov.classList.add('open');
+  ce3dInitAll(ov);
   ov.scrollTop = 0;
   try { bringPanelToFront(ov); } catch (e) {}
 }
 function closeCharSheetOverlay() {
   const ov = document.getElementById('charSheetOverlay');
+  ce3dDisposeAll();
   if (ov) { ov.classList.remove('open'); ov.innerHTML = ''; }
 }
 
@@ -9220,6 +9326,7 @@ function openCharLibView(id) {
   const bind = (sel, fn) => { const el = document.querySelector(sel); if (el) el.onclick = fn; };
   bind('#charSheetClose', closeCharSheetOverlay);
   bind('#charSheetDownload', () => exportCharSheet(c));
+  bind('#charSheet3DConfig', () => ce3dConfigureCharacter(c, false));
   bind('#charSheetEdit', () => { closeCharSheetOverlay(); openCharLibEditor(id); });
   bind('#charSheetBattle', () => { closeCharSheetOverlay(); addCharFromLib(id); });
 }
