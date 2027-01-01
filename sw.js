@@ -1,4 +1,4 @@
-const CACHE = 'cronicas-eter-v111';
+const CACHE = 'cronicas-eter-v112';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './logo-header.jpg', './logo.jpg',
